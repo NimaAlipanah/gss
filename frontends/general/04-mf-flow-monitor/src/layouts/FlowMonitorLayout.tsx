@@ -21,7 +21,7 @@ import {
   ArrowForward as BackIcon,
   Hub as WorkflowIcon,
 } from '@mui/icons-material'
-import { useAuth, getLevelLabel } from '../context/AuthContext'
+import { useAuth, getLevelLabel, loginHref } from '../context/AuthContext'
 import WorkflowRoleSwitcher from '../components/WorkflowRoleSwitcher'
 import { PanelSidebarContent, MenuItem, HeaderActions } from '@medu/shared-ui'
 
@@ -72,7 +72,7 @@ export default function FlowMonitorLayout({ children }: FlowMonitorLayoutProps) 
 
   useEffect(() => {
     if (accessStatus === 'unauthorized') {
-      window.location.href = '/login'
+      window.location.href = loginHref()
       return
     }
     if (accessStatus === 'denied') {

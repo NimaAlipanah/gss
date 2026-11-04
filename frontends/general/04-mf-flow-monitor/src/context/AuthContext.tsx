@@ -29,6 +29,16 @@ const AuthContext = createContext<AuthContextType | null>(null)
 const TOKEN_KEY = 'medu_auth_token'
 const USER_KEY = 'medu_auth_user'
 
+/**
+ * صفحهٔ ورود SSO با بازگشت به آدرس فعلی. پیش‌فرض `/login` روی همان دامنه (پشت Gateway)؛
+ * در اجرای محلی چندپورتی `VITE_LOGIN_URL` را به آدرس MF-SSO بدهید.
+ */
+export function loginHref(): string {
+  const loginUrl = (import.meta.env.VITE_LOGIN_URL as string | undefined)?.trim() || '/login'
+  const separator = loginUrl.includes('?') ? '&' : '?'
+  return `${loginUrl}${separator}returnUrl=${encodeURIComponent(window.location.href)}`
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null)
   const [token, setToken] = useState<string | null>(null)
@@ -51,7 +61,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(null)
     localStorage.removeItem(TOKEN_KEY)
     localStorage.removeItem(USER_KEY)
-    window.location.href = '/login'
+    window.location.href = loginHref()
   }, [])
 
   return (
