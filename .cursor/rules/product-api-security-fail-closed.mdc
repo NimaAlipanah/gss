@@ -1,0 +1,97 @@
+---
+description: امنیت API محصول — fail-closed؛ بدون اعتماد به فرانت؛ الگوی prereg / improvement / internship
+globs: services/assessment/**,frontends/assessment/**,specs/medu-apps/**,databases/*-*.sql
+alwaysApply: true
+---
+
+# Product API Security — Fail-Closed (بدون دور زدن از فرانت)
+
+**اصل طلایی:** UI/legacy/DevTools فقط UX است. **هر تصمیم بیزینسی، وضعیت، مبلغ، eligibility و authority فقط روی سرور** (با دادهٔ authoritative: DB، inquiry cache، catalog، flow-runtime، org path session).
+
+مرجع پیاده‌سازی:
+- پیش‌ثبت‌نام: `preregWizardSubmitSanitize.ts`, `wizardTrustedInquiryValidation.ts`, `parentWizardFlowEligibility.ts`
+- ترمیم: `registrationCourseSelectionAuthority.ts`, `registrationPaymentConfirmGate.ts`
+- کارورزی: `flowCallbackIssuePermit.ts`, `timingPermissionItemValidation.ts`, `locationRegistrationStatusGuard.ts`
+
+Playbook: `docs/onboarding-product-integration-playbook.md` + rule `product-integration-sandbox.mdc`
+
+---
+
+## 🔴 هرگز از body/query کلاینت trust نکن
+
+| نوع فیلد | رفتار سرور |
+|----------|------------|
+| `status`, `payment_status`, `manager_approved`, `isLocked`, `gateOk`, `*_bypass` | **نادیده / strip / derive از state machine** |
+| `total_cost`, `cost`, `paid_amount`, `action` (create/repair), `courseRoute` | **normalize + recompute از catalog/policy** |
+| `managerName`, `school`, `region`, `province`, territory | **از session + org path + base-entity** |
+| inquiry snapshot، `supervisorInquiryOutcome` | **re-fetch/inquiry سرور؛ client فقط hint** |
+| `flowKey`, `applicant_type`, eligibility flags | **re-validate با student context / policy spec** |
+
+```typescript
+// ❌ BAD — اعتماد مستقیم
+await save({ status: req.body.status, total_cost: req.body.totalCost });
+
+// ✅ GOOD — sanitize → validate authoritative → سپس persist
+const clean = stripClientBypassFields(req.body);
+const normalized = validateAndNormalize(catalog, clean.courses);
+await save({ status: deriveStatus(action), total_cost: normalized.totalCost });
+```
+
+---
+
+## 🟢 چک‌لیست اجباری — هر route mutation (POST/PUT/PATCH/DELETE)
+
+1. **Auth** — بعد از `userFromGatewayHeaders` (نه قبل، مگر flow callback با secret جدا).
+2. **Module ACL** — `assertModuleWriteAccess` / territory / manager scope (الگو: `internshipModuleAccess.ts`, `preregModuleAccess.ts`).
+3. **Ownership / IDOR** — GET `:id` و mutation: مالک، مدرسه، یا expert territory (الگو: `timingCaseViewAccess.ts`).
+4. **State machine** — transition مجاز فقط از وضعیت فعلی DB (الگو: `locationRegistrationStatusGuard.ts`).
+5. **Authoritative validation** — catalog/policy/inquiry قبل از side-effect (finalize, pay, issue permit).
+6. **Strip client meta** — فیلدهای `_…`, `*PolicyAllowSkip`, workflow forged state در draft.
+7. **تست** — حداقل یک test: happy path UI-like + یک test bypass (باید 403/409).
+
+---
+
+## Flow callbacks (`task.send`) — RED برای محصول
+
+- Mount **قبل** auth فقط با **هر دو**:
+  1. `verifyFlowRuntimeInternalSecret` / `x-internal-secret` (flow-runtime باید header بفرستد)
+  2. **Business gate** روی DB mirror (الگو: `assertIssuePermitAllowed` — نه فقط `ok: true`)
+- `continueOnError: true` در spec ≠ امنیت؛ callback باید idempotent و **fail-closed** باشد.
+- Platform: تغییر `runSendTaskFromNodeConfig` فقط با **Platform Touch PR**.
+
+---
+
+## پرداخت و رسید
+
+- مبلغ پرداخت از **ردیف DB تازه** (`total_cost - paid_amount`)، نه body.
+- قبل از `markPaid`: `resolvePaymentConfirmBasketGate` + تطبیق `amountRial` درگاه (الگو: `registrationPaymentConfirmGate.ts`).
+- QR/رسید: HMAC/verify سرور؛ secret اختصاصی env (نه fallback DB password).
+
+---
+
+## فرانت (React + legacy prototype)
+
+- `_denyStaffWrite` / `canWrite` = **فقط UX**؛ هر mutation جدید **حتماً** gate سرور دارد.
+- Direct `fetch` به Gateway = bypass UI؛ فرض کن attacker دارد.
+- prototype را برای «امنیت» edit نکن — `legacyGateway.ts` + backend.
+
+---
+
+## env و deploy
+
+- `FLOW_RUNTIME_INTERNAL_SECRET` یکسان: flow-runtime + سرویس محصول.
+- prod: secret خالی = ریسک؛ `INTERNSHIP_REQUIRE_FLOW_CALLBACK_SECRET=1` برای strict (کارورزی).
+- هرگز bypass flag در prod بدون ticket امنیتی.
+
+---
+
+## Definition of Done (امنیت)
+
+- [ ] هیچ فیلد authority از client persist نشده
+- [ ] bypass payload در test رد می‌شود
+- [ ] GET `:id` IDOR ندارد
+- [ ] callback/finalize/pay/issue دارای gate سرور
+- [ ] UX عادی (payload UI) در test پاس می‌شود
+- [ ] Platform RED zone لمس نشده (`platform-readonly.mdc`)
+
+**اگر شک داری:** fail-closed (409/403) بهتر از trust کلاینت.

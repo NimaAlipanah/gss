@@ -1,0 +1,19 @@
+-- Seed pointer — internship classification
+--
+-- منبع حقیقت:
+--   specs/medu-apps/education/internship/runtime/flow-specs/internship.classification.v1.json
+--   specs/medu-apps/education/internship/runtime/form-specs/internship.classification.form.v1.json
+--
+-- سید SQL کامل (تولید از اسپک):
+--   databases/internship-seed-classification-flow-v6.sql
+--   databases/seed-workflow-internship-classification.sql
+--
+-- تولید / اعمال:
+--   node scripts/generate-internship-classification-seed.mjs
+--   node databases/_seed-internship-classification-workflow-from-specs.mjs
+--   psql -d flow_orchestrator -f databases/internship-seed-classification-flow-v6.sql
+--
+-- نتیجه فعلی:
+--   flow: internship.classification.v1 v6 (PUBLISHED)
+--   form: internship.classification.form.v1 v5 (PUBLISHED)
+--   بدون handoff عوامل اداری — side_effect_finalize_class

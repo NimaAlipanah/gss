@@ -1,0 +1,27 @@
+---
+description: استفاده از shared-ui و گیت IAM (componentAccess) در فرانت‌ها
+globs: frontends/**/*.tsx,frontends/**/*.ts,packages/shared-ui/**/*.tsx,packages/shared-ui/**/*.ts
+alwaysApply: false
+---
+
+# shared-ui و دسترسی سطح کامپوننت (IAM)
+
+سند کامل: `docs/ai-guidelines/frontend-shared-ui-and-iam-component-access.md`
+
+## الزامات
+
+- برای **دکمه، دیالوگ، Alert، DataGrid، TablePagination، TextField، IconButton** ترجیحاً از `@integrated-systems/shared-ui`؛ `Button` با `variant`: `primary` | `secondary` | `danger` (نه `contained`/`outlined` مستقیم MUI).
+- هر کنترل حساس که باید با نقش IAM محدود شود: **`componentAccess={{ routePath, componentName }}`** — `routePath` مسیر SPA نسبی همان صفحه؛ `componentName` نام فنی هم‌نام با `meta.components[].name` و fragment در `path_full` IAM.
+- ثابت‌های مسیر و نام فنی را در یک فایل پیکربندی متمرکز نگه دارید (مثل `iamPageComponents.ts`) و با helper `access('jsonExport')` و غیره تکرار رشته نزنید.
+- بلوک بزرگ (مثلاً یک تب): **`RequireComponentAccess`** با همان `routePath` و `componentName`.
+- **Dialog** افزودن/ویرایش: `componentName` را بین `add-form` و `edit-form` سوئیچ کنید؛ حذف: `delete-item`.
+- نام‌های CRUD رایج: `export-json`, `import-json`, `add-form`, `edit-form`, `delete-item`؛ لیست‌ها معمولاً `*-list`.
+- MUI خام فقط برای موارد بدون معادل مناسب در shared-ui (مثلاً `Autocomplete`, `Tabs`, `Chip`, `Select` پیچیده).
+- `Alert` سفارشی shared-ui: فاصله با **`className`** نه `sx` (مگر در Box).
+- گیت UI جایگین اعتبارسنجی سرور نیست؛ API باید جداگانه محافظت شود.
+
+## مرجع کد
+
+- `packages/shared-ui/src/AuthGuard.tsx` — `hasSectionAccess` / `hasComponentAccess`
+- `packages/shared-ui/src/routeAccess.tsx` — `RequireComponentAccess`, `useCanAccessComponent`
+- نمونه: `frontends/general/00-mf-iam/src/config/iamPageComponents.ts`

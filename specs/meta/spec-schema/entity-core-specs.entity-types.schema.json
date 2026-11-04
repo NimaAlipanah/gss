@@ -1,0 +1,120 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://integratedsystems.local/spec-schema/entity-core-specs.entity-types.schema.json",
+  "title": "Entity Core Entity Types Import",
+  "description": "واردات نسخهٔ اولیهٔ entity type و attribute برای دیتابیس. نمونه‌ها: <SPEC_ROOT>/**/runtime/entity-core-specs/*.entity-types.json",
+  "type": "object",
+  "properties": {
+    "entity_types": {
+      "type": "array",
+      "minItems": 1,
+      "description": "فهرست انواع موجودیت و ستون‌های منطقی هر جدول",
+      "items": {
+        "$ref": "#/$defs/entityTypeImport"
+      }
+    }
+  },
+  "required": [
+    "entity_types"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "entityTypeImport": {
+      "type": "object",
+      "description": "یک موجودیت منطقی و جدول دادهٔ متناظر",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "شناسهٔ منطقی دامنه (مثلاً education-history.student_profile، base_entity.person، iam.role)"
+        },
+        "description": {
+          "type": "string",
+          "description": "توضیح کوتاه برای انسان"
+        },
+        "meta": {
+          "description": "متادیتای اختیاری؛ در نمونه‌ها null یا آبجکت (api_resource، frontend_section، parent، nested_under، schema، …)",
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "object",
+              "additionalProperties": true
+            }
+          ]
+        },
+        "data_table_name": {
+          "type": "string",
+          "description": "نام جدول فیزیکی داده (مثلاً dt_education_history_student_profile)"
+        },
+        "attributes": {
+          "type": "array",
+          "minItems": 1,
+          "description": "ستون‌های منطقی این موجودیت",
+          "items": {
+            "$ref": "#/$defs/entityAttributeImport"
+          }
+        }
+      },
+      "required": [
+        "name",
+        "data_table_name",
+        "attributes"
+      ],
+      "additionalProperties": true
+    },
+    "entityAttributeImport": {
+      "type": "object",
+      "description": "یک attribute/ستون در تعریف موجودیت",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "نام منطقی فیلد در دامنه"
+        },
+        "data_type": {
+          "type": "string",
+          "description": "نوع دادهٔ ستون در مدل و مهاجرت",
+          "enum": [
+            "string",
+            "number",
+            "date",
+            "boolean",
+            "json"
+          ]
+        },
+        "is_required": {
+          "type": "boolean",
+          "description": "الزامی بودن مقدار در سطح دامنه/اسکیما"
+        },
+        "sort_order": {
+          "type": "number",
+          "description": "ترتیب نمایش یا اعمال در UI و اسکریپت‌های مهاجرت"
+        },
+        "column_name": {
+          "type": "string",
+          "description": "نام ستون در جدول فیزیکی"
+        },
+        "data_table_name": {
+          "type": "string",
+          "description": "جدول حامل این ستون؛ معمولاً برابر data_table_name همان entity است"
+        },
+        "default_value": {
+          "description": "عبارت SQL پیش‌فرض برای ستون در مهاجرت (مثلاً NOW())",
+          "oneOf": [
+            { "type": "null" },
+            { "type": "string" }
+          ]
+        }
+      },
+      "required": [
+        "name",
+        "data_type",
+        "is_required",
+        "sort_order",
+        "column_name",
+        "data_table_name"
+      ],
+      "additionalProperties": true
+    }
+  }
+}

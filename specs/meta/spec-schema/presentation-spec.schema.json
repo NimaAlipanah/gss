@@ -1,0 +1,862 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://integratedsystems.local/spec-schema/presentation-spec.schema.json",
+  "title": "Runtime Presentation Spec",
+  "description": "قرارداد JSON برای اسپک‌های پرزنتیشن. **متغیرها و `{{…}}`:** نحوهٔ اتصال به `values` زمان اجرا، نگهدارنده‌های رشته، و اولویت «کلید تخت / مسیر نقطه‌ای» در `$defs/presentationValuesAndPlaceholders` آمده است. **رنگ و تم:** برای توکن‌های تم‌محور از فهرست enum در `$defs/presentationMuiPaletteColorToken` استفاده کنید؛ رشتهٔ CSS معتبر هم در رانتایم پذیرفته می‌شود.",
+  "type": "object",
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "description": "اختیاری: URI فایل اسکیما برای ادیتورها (مثلاً مسیر نسبی یا URL این اسکیما).",
+      "x-ui": {
+        "hiddenInForm": true
+      }
+    },
+    "key": {
+      "type": "string",
+      "minLength": 1,
+      "description": "شناسهٔ یکتای اسپک پرزنتیشن؛ معمولاً با پسوند نسخه، مثل `app.entity.view.presentation.v1`. باید با نام فایل `presentation-specs/<key>.json` هم‌خوان باشد."
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1
+    },
+    "description": {
+      "type": "string",
+      "description": "توضیح کوتاه؛ فقط متادیتا."
+    },
+    "settings": {
+      "$ref": "#/$defs/presentationSpecSettings",
+      "x-ui": {
+        "widget": "schema-driven-object-form"
+      }
+    },
+    "templates": {
+      "type": "array",
+      "description": "الگوهای قابل استفاده با نود `type: template`. **`templateData` و `{{…}}`:** `$defs/presentationTemplateDataObject`؛ قرارداد کامل **`values`:** `$defs/presentationValuesAndPlaceholders`. رنگ: `$defs/presentationNodeStyle`، فهرست توکن: `$defs/presentationMuiPaletteColorToken`.",
+      "items": {
+        "$ref": "#/$defs/presentationNode"
+      },
+      "x-ui": {
+        "arrayItemPresentation": "datagrid",
+        "dataGridColumnKeys": [
+          "id",
+          "name",
+          "type"
+        ]
+      }
+    },
+    "slides": {
+      "type": "array",
+      "minItems": 1,
+      "description": "اسلایدهای پرزنتیشن؛ **`values`/`id`/`content`/`{{…}}`/شرط‌ها:** `$defs/presentationValuesAndPlaceholders`. رنگ/تم: `$defs/presentationNodeStyle`, `$defs/presentationTemplateDataObject`؛ توکن‌های پالت: `$defs/presentationMuiPaletteColorToken`.",
+      "items": {
+        "$ref": "#/$defs/presentationNode"
+      },
+      "x-ui": {
+        "arrayItemPresentation": "datagrid",
+        "dataGridColumnKeys": [
+          "id",
+          "name",
+          "type"
+        ]
+      }
+    }
+  },
+  "required": [
+    "key",
+    "name",
+    "slides"
+  ],
+  "additionalProperties": true,
+  "$defs": {
+    "presentationSpecSettings": {
+      "type": "object",
+      "properties": {
+        "dir": {
+          "type": "string",
+          "enum": [
+            "ltr",
+            "rtl"
+          ]
+        },
+        "slidesShowStepper": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": true
+    },
+    "presentationValuesAndPlaceholders": {
+      "title": "مقادیر زنده (values) و نگهدارنده‌های {{کلید}}",
+      "description": "اسپک پرزنتیشن در JSON ثابت است؛ مقادیر پویا از آبجکت **`values`** که رانتایم به `SpecPresentationView` پاس داده می‌شود (ردیف داده، تم، منوی شل، …) تأمین می‌شود.\n\n**۱) اتصال با `id` (مسیر نقطه‌ای یا کلید تخت)**\nبرای **`typography`** متن پایه؛ برای **`list`** مقدار باید **آرایه** باشد و هر عنصر یک `ListItem` می‌سازد (عنصر رشته در `primary`؛ برای عنصر آبجکت اگر `title`/`label`/`displayName`/`name` باشد همان `primary` و `notation` به‌عنوان `secondary` نمایش می‌شود). **`table`** / **`datagrid`** آرایهٔ آبجکت نیاز دارند. برای این نودها مسیر از **`values`** با **`node.id`** طبق `getNestedValue` خوانده می‌شود (مسیر با `.` روی شیءٔ تودرتو، یا کلید تخت روی ریشه). در **`typography`** مقدار برگشتی (حتی رشتهٔ خالی) متن پایه است و **`content`** برای مرحلهٔ بعد نادیده گرفته می‌شود؛ **`list`** فقط آرایه را تکرار می‌کند و **`content`** برای ردیف‌ها به‌کار نمی‌رود.\n\n**۲) نگهدارنده در رشته: `{{ … }}`**\nپس از تعیین متن پایه (از binding بالا یا از **`content`**)، هر زیررشتهٔ شکل `{{کلید}}` (با فاصلهٔ اختیاری داخل آکولاد) با مقادیر **`values`** جایگزین می‌شود. **تفسیر کلید:** اگر روی خودِ آبجکت `values` ویژگی Own با همان نام وجود داشته باشد (مثلاً `theme.color.primary` به‌عنوان یک کلید تخت)، همان مقدار استفاده می‌شود؛ وگرنه کلید به‌عنوان **مسیر نقطه‌ای** روی `values` خوانده می‌شود (مثل `app.user.username`). اگر مقدار `null`/`undefined` باشد، آن بخش در خروجی **خالی** می‌شود.\n\n**۳) کجا `{{…}}` اعمال می‌شود**\n- **`content`** نودهایی مثل typography (بعد از مرحلهٔ پایه).\n- **`templateData`** و درخت بازشدهٔ نود **`type: template`** (ادغام چندمرحله‌ای با دادهٔ تم + `templateData` + در صورت وجود `rowValues`؛ رنگ‌های تم به‌صورت کلیدهای تخت `theme.color.*` تزریق می‌شوند و در `{{theme.color.*}}` قابل استفاده‌اند).\n- هر رشتهٔ برگ دیگر که رانتایم با همان تابع جایگزینی پردازش کند، همان قوانین کلید تخت / مسیر را دارد.\n\n**۴) `showWhen` و شرط‌های حالت (`stateVariants`)**\nفیلد **`field`** در شرط تکی همان قرارداد بالا را دارد: مسیر نقطه‌ای یا کلید تخت روی **`values`**.\n\n**۵) گزینه‌های طراحی**\n- فقط **`content`** با نگهدارنده (مثل `سلام {{app.user.displayName}}`) و **`id`** بدون تداخل با مسیر واقعی در `values`.\n- یا **`id`** برابر مسیر داده (مثل `row.title`) بدون نگهدارنده در `content`.\n- ترکیب: مقدار از `id` + تکمیل با `{{…}}` در همان رشتهٔ حاصل، اگر رانتایم پشتیبانی کند.\n\n**۶) تم مثال منوی کاربر شل**\nکلیدهای رایج که `UserMenu` در `values` می‌گذارد: `app.user.displayName`, `app.user.username`, `app.user.hasRoles`, `app.user.activeRole` (آبجکت با `title` و `notation`), `app.user.activeRoleNotation`, `app.user.activeRoleTitle`, **`app.user.roles`** (آرایهٔ آبجکت نقش) و معادل‌های تخت `user_display_name`, `user_username`, `user_has_roles`, `user_active_role`, `user_active_role_title`, `user_roles`, `user_role_items`.\n\n**۷) منوی بخش‌بندی‌شده سایدبار (`shell-sidebar-nav`)**\nبرای نود `type: shell-sidebar-nav` مقدار از **`id`** (معمولاً `shell.nav_sections`) خوانده می‌شود: آرایهٔ بخش‌ها با `{ id, title, icon?, color?, items: [{ path, title, icon? }] }`. رانتایم `SpecShellLayout` این آرایه را از **`navItems`** فیلترشده + **`frontend.meta.sidebarMenu`** می‌سازد؛ عنوان/آیکون آیتم از **`frontend.pages`** (`title`, `menu_icon`, `path_pattern`) می‌آید نه از JSON پرزنتیشن.\n\n**استایل (presentation):** روی همان نود فیلد **`style`** طبق `$defs/shellSidebarNavNodeStyle` — `gap` (فاصلهٔ بخش‌ها)، `sectionHeader` (دکمهٔ عنوان سکشن)، `sectionItem` (لینک‌های زیرمنو). **رنگ پس‌زمینهٔ هدر** به‌صورت خودکار از `palette[section.color].main` تم (با شفافیت) محاسبه می‌شود؛ **`color` هر سکشن** در `frontend.meta.sidebarMenu.sections[].color` (`primary` | `success` | `info` | …). برای override صریح پس‌زمینه/رنگ از توکن‌های `$defs/presentationMuiPaletteColorToken` در `sectionHeader.backgroundColor` / `color` استفاده کنید — hex ثابت توصیه نمی‌شود.",
+      "type": "object",
+      "maxProperties": 0,
+      "additionalProperties": false
+    },
+    "presentationMuiPaletteColorToken": {
+      "type": "string",
+      "title": "توکن رنگ پالت تم (sx)",
+      "description": "مقادیر رشتهٔ پیشنهادی برای فیلدهای رنگ‌گونه در `style` و در `templateData` وقتی مقدار به `sx`/تم نگاشت می‌شود. رانتایم ممکن است رشتهٔ CSS معتبر هم بپذیرد؛ این enum برای راهنمایی ادیتور/انسان/LLM است. مرجع مفهومی: پالت `createTheme` در MUI.",
+      "enum": [
+        "primary",
+        "primary.main",
+        "primary.light",
+        "primary.dark",
+        "primary.contrastText",
+        "secondary",
+        "secondary.main",
+        "secondary.light",
+        "secondary.dark",
+        "secondary.contrastText",
+        "error",
+        "error.main",
+        "error.light",
+        "error.dark",
+        "error.contrastText",
+        "warning",
+        "warning.main",
+        "warning.light",
+        "warning.dark",
+        "warning.contrastText",
+        "success",
+        "success.main",
+        "success.light",
+        "success.dark",
+        "success.contrastText",
+        "info",
+        "info.main",
+        "info.light",
+        "info.dark",
+        "info.contrastText",
+        "text.primary",
+        "text.secondary",
+        "text.disabled",
+        "background.default",
+        "background.paper",
+        "divider",
+        "action.active",
+        "action.hover",
+        "action.selected",
+        "action.disabled",
+        "action.disabledBackground",
+        "action.focus",
+        "action.focusVisible",
+        "common.black",
+        "common.white",
+        "grey.50",
+        "grey.100",
+        "grey.200",
+        "grey.300",
+        "grey.400",
+        "grey.500",
+        "grey.600",
+        "grey.700",
+        "grey.800",
+        "grey.900",
+        "grey.A100",
+        "grey.A200",
+        "grey.A400",
+        "grey.A700",
+        "AppBar.default",
+        "AppBar.dark"
+      ]
+    },
+    "presentationNodeStyle": {
+      "type": "object",
+      "title": "استایل نود (هم‌راستا با sx تم)",
+      "description": "این شیء برای نودهایی که استایلشان به `sx` نگاشت می‌شود (`panel`, `card`, `typography`, دکمه‌ها، …) معنا دارد؛ زنجیرهٔ رندر: `toAdaptedPresentationSx` + `adaptPresentationNodeStyle` در `SpecPresentationView`.\n\n**رنگ وابسته به تم:** برای مقادیر رشته‌ای مثل `color`، `backgroundColor`، `borderColor`، `borderTopColor` و … از **یکی از مقادیر enum** در `$defs/presentationMuiPaletteColorToken` استفاده کنید (یا در استثناء رشتهٔ CSS معتبر). رانتایم با تم روشن/تاریک و ادغام `frontend-skin` هم‌خوان است.\n\n**پس‌زمینه/حاشیه:** مشابه بالا با `backgroundColor`، `borderColor` و در تم تاریک اصلاحات خودکار `adaptPresentationNodeStyle` اعمال می‌شود.\n\n**نود `icon`:** رنگ روی خود نود `icon` معمولاً به‌صورت **استایل اینلاین** اعمال می‌شود؛ مسیرهای `sx` مثل `primary.main` آنجا حل نمی‌شوند. الگوی توصیه‌شده: `color`/`backgroundColor` را روی **پدر** (`panel` دور آیکون) در `style` با همان توکن‌های enum بگذارید و روی آیکون `color` نگذارید تا آیکون `currentColor` را از پدر به ارث ببرد؛ یا از `templateData` مقدار یکی از همان توکن‌ها را به `{{…}}` داخل `style` والد در قالب برسانید.\n\nدر رشته‌های داخل شیءٔ `style`، اگر رانتایم جایگزینی `{{…}}` اعمال شود (مثل خروجی الگو)، همان قانون کلید تخت / مسیر نقطه‌ای روی ادغام `values`/تم اعمال می‌شود (`$defs/presentationValuesAndPlaceholders`).",
+      "additionalProperties": true,
+      "x-ui": {
+        "widget": "json-monaco-editor",
+        "dir": "ltr"
+      }
+    },
+    "shellSidebarNavNodeStyle": {
+      "type": "object",
+      "title": "استایل نود shell-sidebar-nav",
+      "description": "فقط برای `type: shell-sidebar-nav` (معمولاً `id: shell.nav_sections`). **داده** از `values` می‌آید؛ این شیء فقط layout/styling است.\n\n- **`gap`:** فاصلهٔ عمودی بین سکشن‌ها (مثلاً `\"8px\"`).\n- **`sectionHeader`:** استایل دکمهٔ عنوان سکشن (padding، borderRadius، border، …) — merge روی پیش‌فرض رانتایم. پس‌زمینهٔ رنگی پیش‌فرض از `palette[section.color].main` تم (شفافیت ~۱۰٪) است مگر `backgroundColor` اینجا ست شود.\n- **`sectionItem`:** استایل هر آیتم زیرمنو.\n- **سایر کلیدهای ریشه:** روی container کل منو (مثل `width`).\n\n**رنگ:** `$defs/presentationMuiPaletteColorToken`؛ رنگ نقش هر سکشن در `frontend.meta.sidebarMenu.sections[].color`.",
+      "properties": {
+        "gap": {
+          "type": [
+            "string",
+            "number"
+          ],
+          "title": "فاصله بین سکشن‌ها",
+          "description": "مثلاً \"8px\" یا عدد spacing تم."
+        },
+        "sectionHeader": {
+          "$ref": "#/$defs/presentationNodeStyle",
+          "title": "استایل هدر سکشن",
+          "description": "دکمهٔ collapsible عنوان بخش (مثلاً «داشبورد و ظرفیت»)."
+        },
+        "sectionItem": {
+          "$ref": "#/$defs/presentationNodeStyle",
+          "title": "استایل آیتم زیرمنو",
+          "description": "هر لینک داخل سکشن بازشده."
+        }
+      },
+      "additionalProperties": true,
+      "x-ui": {
+        "widget": "json-monaco-editor",
+        "dir": "ltr"
+      }
+    },
+    "shellSidebarNavSectionRuntimeValue": {
+      "type": "object",
+      "title": "یک بخش در values[shell.nav_sections]",
+      "description": "شکل دادهٔ runtime — در JSON پرزنتیشن تکرار نشود؛ از `frontend.meta.sidebarMenu` + pages ساخته می‌شود.",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "icon": {
+          "type": "string"
+        },
+        "color": {
+          "type": "string",
+          "enum": [
+            "primary",
+            "success",
+            "warning",
+            "info",
+            "secondary"
+          ]
+        },
+        "sort_order": {
+          "type": "number"
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "path": {
+                "type": "string"
+              },
+              "title": {
+                "type": "string"
+              },
+              "icon": {
+                "type": "string"
+              },
+              "sort_order": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "path",
+              "title"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "items"
+      ],
+      "additionalProperties": false
+    },
+    "datetimeCardRuntimeValue": {
+      "type": "object",
+      "title": "مقادیر اختیاری برای نود datetime-card",
+      "description": "نود `type: datetime-card` ساعت را خودکار رندر می‌کند؛ فقط **`outerBg`** (توکن تم یا rgba) از `values` خوانده می‌شود — معمولاً `id: app.datetime` یا `values.app.datetime`. در routeها می‌توان بدون `values` و فقط با `style` نود استفاده کرد.",
+      "properties": {
+        "outerBg": {
+          "type": "string",
+          "description": "پس‌زمینهٔ لایهٔ بیرونی کارت؛ `$defs/presentationMuiPaletteColorToken` یا CSS."
+        }
+      },
+      "additionalProperties": false
+    },
+    "presentationTemplateDataObject": {
+      "type": "object",
+      "title": "templateData (جایگزینی {{…}})",
+      "description": "ورودی‌های نمونهٔ نود `type: template`؛ مقادیر رشته می‌توانند نگهدارنده `{{کلید}}` داشته باشند تا پس از ادغام در رشتهٔ قالب جایگزین شوند (جایگزینی چندمرحله‌ای تا پایان نگهدارنده‌ها).\n\n**ترتیب ادغام داده در رانتایم (الگو):** توکن‌های تم (`theme.color.*` و …) → این `templateData` → در صورت پاس `rowValues` به گسترش الگو. در هر مرحله قانون **کلید تخت اول، وگرنه مسیر نقطه‌ای** روی همان آبجکت ادغام‌شده اعمال می‌شود؛ نمونه: `{{theme.color.warning}}` به کلید تخت تم تکیه می‌کند، `{{app.user.username}}` به مسیر تو در تو.\n\n**رنگ و تم:** هر جایی که خروجی در `style` یک نود sx-محور قرار می‌گیرد، مقدار نهایی باید از **`$defs/presentationMuiPaletteColorToken`** باشد (مستقیم در `templateData` یا از طریق `{{کلید}}`).\n\n**قرارداد کامل متغیرها:** `$defs/presentationValuesAndPlaceholders`.",
+      "additionalProperties": true,
+      "x-ui": {
+        "widget": "json-monaco-editor",
+        "dir": "ltr"
+      }
+    },
+    "comparisonOperator": {
+      "type": "string",
+      "enum": [
+        "eq",
+        "neq",
+        "gt",
+        "gte",
+        "lt",
+        "lte",
+        "in",
+        "nin",
+        "contains",
+        "notContains",
+        "startsWith",
+        "endsWith",
+        "matches",
+        "notMatches",
+        "empty",
+        "notEmpty",
+        "between",
+        "notBetween",
+        "lengthEq",
+        "lengthGt",
+        "lengthLt",
+        "hasKey",
+        "isType"
+      ]
+    },
+    "conditionObject": {
+      "type": "object",
+      "description": "شرط تکی روی `values` زمان اجرا (مثل `showWhen`). فیلد `field` همان کلید تخت یا مسیر نقطه‌ای است؛ نگهدارندهٔ `{{…}}` اینجا **اعمال نمی‌شود** — فقط مسیر دسترسی است.",
+      "properties": {
+        "field": {
+          "type": "string",
+          "minLength": 1,
+          "description": "نام فیلد روی شیء **`values`**؛ می‌تواند کلید تخت (`user_display_name`) یا مسیر با نقطه (`app.user.hasRoles`). با `operator`/`value` مطابقت داده می‌شود."
+        },
+        "operator": {
+          "$ref": "#/$defs/comparisonOperator"
+        },
+        "value": true
+      },
+      "required": [
+        "field",
+        "operator"
+      ],
+      "additionalProperties": false
+    },
+    "conditionGroup": {
+      "type": "object",
+      "description": "ترکیب منطقی چند شرط؛ برگ‌ها همان قرارداد `field` روی **`values`** بدون `{{…}}` (`$defs/conditionObject`).",
+      "properties": {
+        "operator": {
+          "type": "string",
+          "enum": [
+            "and",
+            "or",
+            "not"
+          ]
+        },
+        "conditions": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "oneOf": [
+              {
+                "$ref": "#/$defs/conditionObject"
+              },
+              {
+                "$ref": "#/$defs/conditionGroup"
+              }
+            ]
+          }
+        }
+      },
+      "required": [
+        "operator",
+        "conditions"
+      ],
+      "additionalProperties": false
+    },
+    "presentationNodeStateVariantPatch": {
+      "type": "object",
+      "description": "تفاوت‌های حالت نسبت به نود پایه. برای `style` و `templateData` همان قرارداد `$defs/presentationNodeStyle` و `$defs/presentationTemplateDataObject`؛ فهرست رنگ: `$defs/presentationMuiPaletteColorToken`.",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "content": {
+          "type": "string",
+          "description": "متن پچ؛ در صورت استفاده روی typography پس از ترکیب با `values`، نگهدارنده‌های `{{…}}` مانند نود پایه حل می‌شوند (`$defs/presentationValuesAndPlaceholders`)."
+        },
+        "href": {
+          "type": "string",
+          "description": "مسیر یا URL برای ناوبری سند با `<a href>`. برای ناوبری SPA با React Router از `navigateTo` در patch استفاده کنید."
+        },
+        "navigateTo": {
+          "type": "string",
+          "description": "مسیر SPA برای ناوبری سمت‌کلاینت با React Router؛ اگر در patch باشد برای هدف لینک اولویت دارد."
+        },
+        "components": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/presentationNode"
+          }
+        },
+        "layout": {
+          "$ref": "#/$defs/presentationLayout"
+        },
+        "style": {
+          "$ref": "#/$defs/presentationNodeStyle"
+        },
+        "settings": {
+          "$ref": "#/$defs/nodeSettings",
+          "x-ui": {
+            "widget": "schema-driven-object-form"
+          }
+        },
+        "dataSource": {
+          "$ref": "#/$defs/dataSourceConfig",
+          "x-ui": {
+            "widget": "schema-driven-object-form"
+          }
+        },
+        "template": {
+          "type": "string"
+        },
+        "templateData": {
+          "$ref": "#/$defs/presentationTemplateDataObject"
+        },
+        "fields": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/presentationButtonFormField"
+          }
+        },
+        "formMethod": {
+          "type": "string",
+          "enum": [
+            "get",
+            "post"
+          ]
+        },
+        "formAction": {
+          "type": "string"
+        },
+        "submitService": {
+          "$ref": "#/$defs/presentationSubmitServiceRef"
+        },
+        "showWhen": {
+          "description": "مشابه `showWhen` روی نود اصلی — شرط روی **`values`** بدون `{{…}}` (`$defs/conditionObject`).",
+          "oneOf": [
+            {
+              "$ref": "#/$defs/conditionObject"
+            },
+            {
+              "$ref": "#/$defs/conditionGroup"
+            }
+          ]
+        }
+      },
+      "additionalProperties": true
+    },
+    "presentationNodeStateVariant": {
+      "type": "object",
+      "x-ui": {
+        "widget": "schema-driven-object-form",
+        "objectDefName": "presentationNodeStateVariant"
+      },
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "شناسهٔ خوانا برای حالت (مثل loading, error)."
+        },
+        "priority": {
+          "type": "number",
+          "description": "در همپوشانی حالت‌ها، اولویت بزرگ‌تر برنده است. پیش‌فرض ۰."
+        },
+        "when": {
+          "description": "شرط فعال‌سازی حالت روی **`values`**؛ فیلدها مسیر نقطه‌ای یا کلید تخت اند، بدون پردازش نگهدارنده (`$defs/presentationValuesAndPlaceholders`).",
+          "oneOf": [
+            {
+              "$ref": "#/$defs/conditionObject"
+            },
+            {
+              "$ref": "#/$defs/conditionGroup"
+            }
+          ]
+        },
+        "patch": {
+          "$ref": "#/$defs/presentationNodeStateVariantPatch",
+          "x-ui": {
+            "widget": "schema-driven-object-form"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "when"
+      ],
+      "additionalProperties": false
+    },
+    "nodeSettings": {
+      "type": "object",
+      "properties": {
+        "sanitizeProfile": {
+          "type": "string",
+          "enum": [
+            "strict",
+            "rich"
+          ]
+        },
+        "icon": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": true
+    },
+    "dataSourceConfig": {
+      "description": "یک یا چند ارجاع سرویس؛ همان قرارداد form-spec.serviceRefOrMany (نام سرویس: `name`).",
+      "$ref": "form-spec.schema.json#/$defs/serviceRefOrMany"
+    },
+    "presentationSubmitServiceRef": {
+      "description": "ارسال button-form؛ تک سرویس یا آرایه برای batch (form-spec.serviceRefOrMany).",
+      "$ref": "form-spec.schema.json#/$defs/serviceRefOrMany"
+    },
+    "presentationButtonFormField": {
+      "type": "object",
+      "x-ui": {
+        "widget": "schema-driven-object-form",
+        "objectDefName": "presentationButtonFormField"
+      },
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "type": {
+          "const": "hidden"
+        },
+        "value": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "type"
+      ],
+      "additionalProperties": true
+    },
+    "presentationNodeRef": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "flex": {
+          "type": "string",
+          "enum": [
+            "grow",
+            "auto"
+          ]
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "additionalProperties": false
+    },
+    "presentationLayout": {
+      "type": "object",
+      "x-ui": {
+        "widget": "schema-driven-object-form",
+        "objectDefName": "presentationLayout"
+      },
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "grid",
+            "stack",
+            "split"
+          ]
+        },
+        "direction": {
+          "type": "string",
+          "enum": [
+            "vertical",
+            "horizontal"
+          ]
+        },
+        "gap": {
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "number"
+            }
+          ]
+        },
+        "flexWrap": {
+          "type": "string",
+          "enum": [
+            "nowrap",
+            "wrap",
+            "wrap-reverse"
+          ]
+        },
+        "alignContent": {
+          "type": "string",
+          "enum": [
+            "flex-start",
+            "center",
+            "flex-end",
+            "stretch",
+            "space-between",
+            "space-around"
+          ]
+        },
+        "alignItems": {
+          "type": "string",
+          "enum": [
+            "stretch",
+            "center",
+            "flex-start",
+            "flex-end"
+          ]
+        },
+        "justifyContent": {
+          "type": "string",
+          "enum": [
+            "flex-start",
+            "center",
+            "flex-end",
+            "space-between",
+            "space-around"
+          ]
+        },
+        "gridTemplateColumns": {
+          "type": "string",
+          "description": "فقط برای `grid`: مثلاً repeat(3, minmax(0, 1fr))"
+        },
+        "children": {
+          "type": "array",
+          "x-ui": {
+            "arrayItemPresentation": "accordion"
+          },
+          "items": {
+            "x-ui": {
+              "oneOfItemPresentation": "tab",
+              "widget": "schema-driven-object-form",
+              "objectDefName": "presentationNodeRef"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/$defs/presentationNodeRef",
+                "title": "شناسه نود"
+              },
+              {
+                "$ref": "#/$defs/presentationLayout",
+                "title": "چیدمان"
+              },
+              {
+                "$ref": "#/$defs/presentationNode",
+                "title": "نود"
+              }
+            ]
+          }
+        }
+      },
+      "required": [
+        "kind",
+        "children"
+      ],
+      "additionalProperties": true
+    },
+    "presentationNodeType": {
+      "type": "string",
+      "description": "نوع نود. **رنگ:** اکثر انواع از `style` با توکن‌های `$defs/presentationMuiPaletteColorToken` تغذیه می‌شوند؛ نوع `icon` استثناء است — `$defs/presentationNodeStyle`. **`shell-sidebar-nav`:** داده از `values[id]`؛ استایل از `$defs/shellSidebarNavNodeStyle`. **`datetime-card`:** ساعت/تاریخ زنده؛ اختیاری `outerBg` از `$defs/datetimeCardRuntimeValue`.",
+      "enum": [
+        "card",
+        "datagrid",
+        "typography",
+        "image",
+        "video",
+        "audio",
+        "chart",
+        "table",
+        "list",
+        "territory-tree",
+        "link",
+        "icon",
+        "divider",
+        "spacer",
+        "stacked-bar",
+        "color-dot",
+        "button",
+        "button-form",
+        "button-group",
+        "icon-button",
+        "chip",
+        "tab",
+        "panel",
+        "accordion",
+        "drawer",
+        "modal",
+        "shell-menu",
+        "shell-sidebar-nav",
+        "datetime-card",
+        "shell-role-switcher",
+        "shell-user-menu-profile",
+        "shell-user-menu-roles",
+        "shell-user-menu-logout",
+        "template"
+      ]
+    },
+    "presentationNode": {
+      "type": "object",
+      "description": "گرهٔ پرزنتیشن. **متغیرها:** اتصال `id` به `values`، `content` و نگهدارنده‌های `{{…}}`، الگوی `template` و شرط `showWhen` در `$defs/presentationValuesAndPlaceholders` توضیح داده شده‌اند. **رنگ تم:** در `style` و در مقادیر `templateData` که به `style` می‌رسند از `$defs/presentationMuiPaletteColorToken` استفاده کنید. نود `icon` استثناءٔ رندر است — `$defs/presentationNodeStyle`.",
+      "x-ui": {
+        "widget": "schema-driven-object-form",
+        "objectDefName": "presentationNode"
+      },
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "شناسهٔ یکتا در بین فرزندان یک والد؛ در `layout.children` ارجاع داده می‌شود. برای نودهای داده‌محور (مثل **`typography`**) همزمان کلید دسترسی به **`values`** است: کلید تخت یا مسیر نقطه‌ای (`app.user.displayName`). اگر مقداری برای این مسیر موجود باشد، به‌عنوان متن پایه پیش از جایگزینی `{{…}}` استفاده می‌شود."
+        },
+        "type": {
+          "$ref": "#/$defs/presentationNodeType"
+        },
+        "name": {
+          "type": "string"
+        },
+        "content": {
+          "type": "string",
+          "description": "متن پیش‌فرض زمانی که binding از روی **`id`** مقداری برنگرداند، یا زمانی که `id` را عمداً غیرمسیر قرار می‌دهید. هر دو حالت می‌توانند نگهدارنده‌های **`{{کلید}}`** با قانون کلید تخت / مسیر نقطه‌ای روی **`values`** داشته باشند (`$defs/presentationValuesAndPlaceholders`). **رنگ متن:** `style.color` با `$defs/presentationMuiPaletteColorToken`."
+        },
+        "href": {
+          "type": "string",
+          "description": "مسیر یا URL برای ناوبری سند با `<a href>` (بارگذاری کامل صفحه در حالت کلاسیک). اگر فقط مسیر داخلی SPA باشد و بخواهید بدون رفرش کامل از React Router استفاده شود، `navigateTo` را بگذارید."
+        },
+        "navigateTo": {
+          "type": "string",
+          "description": "مسیر SPA برای ناوبری سمت‌کلاینت با React Router (`<Link to>`)؛ همان پیشوند `linkBasePath` مثل `href` اعمال می‌شود. اگر پر باشد، این فیلد برای هدف لینک اولویت دارد. برای لینک خارجی یا `mailto:` از `href` استفاده کنید."
+        },
+        "components": {
+          "type": "array",
+          "x-ui": {
+            "arrayItemPresentation": "datagrid",
+            "dataGridColumnKeys": [
+              "id",
+              "name",
+              "type"
+            ]
+          },
+          "items": {
+            "$ref": "#/$defs/presentationNode"
+          }
+        },
+        "layout": {
+          "$ref": "#/$defs/presentationLayout"
+        },
+        "style": {
+          "description": "برای اکثر نودها: `$defs/presentationNodeStyle`. برای **`type: shell-sidebar-nav`**: `$defs/shellSidebarNavNodeStyle` (`gap`, `sectionHeader`, `sectionItem`).",
+          "oneOf": [
+            {
+              "$ref": "#/$defs/presentationNodeStyle"
+            },
+            {
+              "$ref": "#/$defs/shellSidebarNavNodeStyle"
+            }
+          ]
+        },
+        "settings": {
+          "$ref": "#/$defs/nodeSettings",
+          "x-ui": {
+            "widget": "schema-driven-object-form"
+          }
+        },
+        "dataSource": {
+          "$ref": "#/$defs/dataSourceConfig",
+          "x-ui": {
+            "widget": "schema-driven-object-form"
+          }
+        },
+        "template": {
+          "type": "string",
+          "description": "شناسهٔ الگو از آرایهٔ `templates`. داده در `templateData` با نگهدارندهٔ `{{…}}`؛ ترتیب ادغام و تم در `$defs/presentationTemplateDataObject` و قرارداد متغیرها در `$defs/presentationValuesAndPlaceholders`. رنگ: `$defs/presentationMuiPaletteColorToken`."
+        },
+        "templateData": {
+          "$ref": "#/$defs/presentationTemplateDataObject"
+        },
+        "fields": {
+          "type": "array",
+          "x-relevantWhen": {
+            "field": "type",
+            "equals": "button-form"
+          },
+          "x-ui": {
+            "arrayItemPresentation": "datagrid",
+            "dataGridColumnKeys": [
+              "id",
+              "name",
+              "type"
+            ]
+          },
+          "items": {
+            "$ref": "#/$defs/presentationButtonFormField"
+          }
+        },
+        "formMethod": {
+          "type": "string",
+          "x-relevantWhen": {
+            "field": "type",
+            "equals": "button-form"
+          },
+          "enum": [
+            "get",
+            "post"
+          ]
+        },
+        "formAction": {
+          "type": "string",
+          "x-relevantWhen": {
+            "field": "type",
+            "equals": "button-form"
+          }
+        },
+        "submitService": {
+          "$ref": "#/$defs/presentationSubmitServiceRef",
+          "x-relevantWhen": {
+            "field": "type",
+            "equals": "button-form"
+          }
+        },
+        "showWhen": {
+          "description": "نمایش نود مشروط به **`values`**؛ فیلدهای شرط بدون پردازش `{{…}}`، فقط مسیر/کلید (`$defs/conditionObject`).",
+          "oneOf": [
+            {
+              "$ref": "#/$defs/conditionObject"
+            },
+            {
+              "$ref": "#/$defs/conditionGroup"
+            }
+          ]
+        },
+        "stateVariants": {
+          "type": "array",
+          "description": "حالت‌های شرطی نود؛ فقط یک حالت فعال (با بیشترین priority) روی نود پایه patch می‌شود.",
+          "x-ui": {
+            "arrayItemPresentation": "datagrid",
+            "dataGridColumnKeys": [
+              "id",
+              "priority"
+            ]
+          },
+          "items": {
+            "$ref": "#/$defs/presentationNodeStateVariant"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "type"
+      ],
+      "additionalProperties": true
+    }
+  }
+}

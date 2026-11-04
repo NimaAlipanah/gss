@@ -1,0 +1,315 @@
+import { useEffect, useState, type ChangeEvent, type ReactNode } from 'react';
+import { Box, Typography, FormHelperText, CircularProgress, Link } from '@mui/material';
+import {
+  uploadFileToServer,
+  shouldReadFileFieldAsText,
+  effectiveMaxBytes,
+  effectiveMaxFiles,
+  resolveUploadBucket,
+  normalizeUploadedFileList,
+  resolveFileDisplayUrl,
+  isImageUploadedFile,
+  getFileServerBaseUrl,
+  type UploadedFileValue,
+  FileUploadError,
+} from '@integrated-systems/file-server-client';
+import { Button } from '../Button';
+import { useOptionalAuth } from '../AuthGuard';
+import type { FileFieldLike } from '@integrated-systems/file-server-client';
+
+type FormField = FileFieldLike & {
+  id: string;
+  type: string;
+  label: string;
+  placeholder?: string;
+  helperText?: string;
+  required?: boolean;
+};
+
+type FieldLabelProps = {
+  label: string;
+  required?: boolean;
+  description?: string;
+  showStatus?: boolean;
+  hasError?: boolean;
+  isValid?: boolean;
+};
+
+export type DynamicFormFileFieldProps = {
+  field: FormField;
+  fieldValue: unknown;
+  isDisabled: boolean;
+  hasError: boolean;
+  error: string | undefined;
+  commonLabelProps: FieldLabelProps;
+  FieldLabel: (props: FieldLabelProps) => ReactNode;
+  getGridWidth: (field: FormField) => object;
+  handleFieldChange: (field: FormField, value: unknown) => void;
+  handleBlur: (field: FormField, value: unknown) => void;
+  fileUploadBaseUrl?: string;
+  /** rand_id شخص (entity.persons) — در personal از SSO پر می‌شود اگر ندهید */
+  fileUploadPersonRandId?: string;
+  /** override دستی باکت (فقط تست) */
+  fileUploadBucket?: string;
+  fileUploadGetHeaders?: () => Record<string, string>;
+};
+
+function formatBytes(n: number): string {
+  if (n >= 1024 * 1024) return `${(n / (1024 * 1024)).toFixed(1)} مگابایت`;
+  if (n >= 1024) return `${Math.round(n / 1024)} کیلوبایت`;
+  return `${n} بایت`;
+}
+
+export function DynamicFormFileField({
+  field,
+  fieldValue,
+  isDisabled,
+  hasError,
+  error,
+  commonLabelProps,
+  FieldLabel,
+  getGridWidth,
+  handleFieldChange,
+  handleBlur,
+  fileUploadBaseUrl,
+  fileUploadPersonRandId,
+  fileUploadBucket,
+  fileUploadGetHeaders,
+}: DynamicFormFileFieldProps) {
+  const auth = useOptionalAuth();
+  const readAsText = shouldReadFileFieldAsText(field);
+  const baseUrl = getFileServerBaseUrl(fileUploadBaseUrl);
+  const personRandId =
+    fileUploadPersonRandId ??
+    (auth?.user?.id != null ? String(auth.user.id) : undefined) ??
+    auth?.user?.username;
+
+  const [pickedName, setPickedName] = useState<string | null>(null);
+  const [sizeError, setSizeError] = useState<string | null>(null);
+  const [uploading, setUploading] = useState(false);
+  const [uploadError, setUploadError] = useState<string | null>(null);
+  const [configError, setConfigError] = useState<string | null>(null);
+
+  const resolveBucket = (): string => {
+    try {
+      setConfigError(null);
+      return resolveUploadBucket({ personRandId, override: fileUploadBucket });
+    } catch (err) {
+      const msg =
+        err instanceof FileUploadError
+          ? err.message
+          : 'پیکربندی آپلود فایل نامعتبر است.';
+      setConfigError(msg);
+      throw err;
+    }
+  };
+
+  const textVal = typeof fieldValue === 'string' && readAsText ? fieldValue : '';
+  const uploadedList = readAsText ? [] : normalizeUploadedFileList(fieldValue, baseUrl);
+  const maxBytes = effectiveMaxBytes(field);
+  const maxFiles = effectiveMaxFiles(field);
+
+  useEffect(() => {
+    if (readAsText && !textVal) setPickedName(null);
+    if (!readAsText && uploadedList.length === 0) setPickedName(null);
+  }, [readAsText, textVal, uploadedList.length]);
+
+  const onPickText = (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    setSizeError(null);
+    if (!file || isDisabled) return;
+    if (maxBytes != null && file.size > maxBytes) {
+      setSizeError(`حجم فایل از حد مجاز (${formatBytes(maxBytes)}) بیشتر است.`);
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      const text = String(reader.result ?? '');
+      setPickedName(file.name);
+      handleFieldChange(field, text);
+    };
+    reader.onerror = () => {
+      setPickedName(null);
+      handleFieldChange(field, '');
+    };
+    reader.readAsText(file, 'UTF-8');
+  };
+
+  const onPickUpload = async (e: ChangeEvent<HTMLInputElement>) => {
+    const input = e.target;
+    const files = input.files ? Array.from(input.files) : [];
+    input.value = '';
+    setSizeError(null);
+    setUploadError(null);
+    if (!files.length || isDisabled) return;
+
+    const current = normalizeUploadedFileList(fieldValue, baseUrl);
+    if (current.length + files.length > maxFiles) {
+      setSizeError(`حداکثر ${maxFiles} فایل مجاز است.`);
+      return;
+    }
+
+    const next: UploadedFileValue[] = field.multiple ? [...current] : [];
+    setUploading(true);
+    try {
+      resolveBucket();
+      for (const file of files) {
+        if (maxBytes != null && file.size > maxBytes) {
+          throw new Error(`«${file.name}»: حجم بیش از ${formatBytes(maxBytes)}`);
+        }
+        const { value } = await uploadFileToServer({
+          file,
+          config: {
+            baseUrl,
+            personRandId,
+            ...(fileUploadBucket ? { bucket: fileUploadBucket } : {}),
+          },
+          headers: fileUploadGetHeaders?.(),
+        });
+        if (field.multiple) {
+          next.push(value);
+        } else {
+          next.length = 0;
+          next.push(value);
+        }
+      }
+      setPickedName(files.map((f) => f.name).join('، '));
+      handleFieldChange(field, field.multiple ? next : next[0] ?? '');
+    } catch (err) {
+      setPickedName(null);
+      if (err instanceof FileUploadError) {
+        setUploadError(err.message);
+      } else if (err instanceof Error) {
+        setUploadError(err.message);
+      } else {
+        setUploadError('بارگذاری فایل ناموفق بود.');
+      }
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const clearAll = () => {
+    setPickedName(null);
+    setSizeError(null);
+    setUploadError(null);
+    handleFieldChange(field, field.multiple ? [] : '');
+  };
+
+  const removeAt = (index: number) => {
+    const list = [...uploadedList];
+    list.splice(index, 1);
+    handleFieldChange(field, field.multiple ? list : '');
+    if (list.length === 0) setPickedName(null);
+  };
+
+  const showError = hasError || !!sizeError || !!uploadError || !!configError;
+  const help = configError || uploadError || sizeError || error || field.helperText;
+  const hasValue = readAsText ? Boolean(textVal) : uploadedList.length > 0;
+
+  return (
+    <Box sx={[getGridWidth(field), { display: 'flex', flexDirection: 'column', gap: 0.75 }]}>
+      <Typography component="div" variant="body2" color="text.secondary" sx={{ fontWeight: 600 }}>
+        <FieldLabel {...commonLabelProps} />
+      </Typography>
+      <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, alignItems: 'center' }}>
+        <Button
+          component="label"
+          variant="secondary"
+          disabled={isDisabled || uploading}
+          sx={{ cursor: isDisabled || uploading ? 'default' : 'pointer' }}
+        >
+          {uploading ? (
+            <>
+              <CircularProgress size={18} sx={{ mr: 1 }} />
+              در حال بارگذاری…
+            </>
+          ) : (
+            (field.placeholder ?? 'انتخاب فایل')
+          )}
+          <input
+            type="file"
+            hidden
+            accept={field.accept}
+            multiple={Boolean(field.multiple) && !readAsText}
+            onChange={(e) => {
+              if (readAsText) onPickText(e);
+              else void onPickUpload(e);
+            }}
+            onBlur={() => handleBlur(field, fieldValue)}
+          />
+        </Button>
+        {hasValue && !uploading ? (
+          <Button type="button" variant="secondary" disabled={isDisabled} onClick={clearAll}>
+            حذف فایل
+          </Button>
+        ) : null}
+      </Box>
+
+      {readAsText && pickedName && textVal ? (
+        <Typography variant="caption" color="text.secondary" sx={{ direction: 'ltr', wordBreak: 'break-all' }}>
+          {pickedName}
+        </Typography>
+      ) : null}
+
+      {!readAsText &&
+        uploadedList.map((item, idx) => (
+          <UploadedFilePreview
+            key={`${item.url}-${idx}`}
+            item={item}
+            baseUrl={baseUrl}
+            onRemove={field.multiple ? () => removeAt(idx) : undefined}
+            disabled={isDisabled}
+          />
+        ))}
+
+      {help ? <FormHelperText error={showError}>{help}</FormHelperText> : null}
+    </Box>
+  );
+}
+
+function UploadedFilePreview({
+  item,
+  baseUrl,
+  onRemove,
+  disabled,
+}: {
+  item: UploadedFileValue;
+  baseUrl: string;
+  onRemove?: () => void;
+  disabled: boolean;
+}) {
+  const href = resolveFileDisplayUrl(item.url, baseUrl);
+  return (
+    <Box
+      sx={{
+        display: 'flex',
+        flexWrap: 'wrap',
+        gap: 1,
+        alignItems: 'center',
+        p: 1,
+        borderRadius: 1,
+        border: '1px solid',
+        borderColor: 'divider',
+      }}
+    >
+      {isImageUploadedFile(item) ? (
+        <Box
+          component="img"
+          src={href}
+          alt={item.name}
+          sx={{ maxWidth: 120, maxHeight: 80, objectFit: 'contain', borderRadius: 0.5 }}
+        />
+      ) : null}
+      <Link href={href} target="_blank" rel="noopener noreferrer" variant="body2" sx={{ wordBreak: 'break-all' }}>
+        {item.name}
+      </Link>
+      {onRemove ? (
+        <Button type="button" variant="secondary" disabled={disabled} onClick={onRemove}>
+          حذف
+        </Button>
+      ) : null}
+    </Box>
+  );
+}

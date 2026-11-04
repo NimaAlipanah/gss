@@ -1,0 +1,47 @@
+---
+description: Platform RED ZONE — ممنوعیت تغییر سرویس‌های general و middleware Gateway بدون Platform Touch
+globs: services/general/**,apps/gateway/src/middleware/**,apps/gateway/src/lib/**,services/general/00-sso/**
+alwaysApply: true
+---
+
+# Platform — READ ONLY (RED ZONE)
+
+این rule برای **همه** sessionها فعال است (`alwaysApply: true`).
+
+## 🔴 ممنوع — بدون عبارت صریح «Platform Touch» از کاربر
+
+- `services/general/**` (SSO, IAM, Base Entity, Flow Admin/Runtime, …)
+- `apps/gateway/src/middleware/**`
+- `apps/gateway/src/lib/**`
+- refactor، «بهبود»، یا «یکسان‌سازی» کد پلتفرم برای راحتی ماژول محصول
+
+## 🟡 اگر integration نیاز به wiring دارد
+
+به‌جای edit مستقیم، **پیشنهاد بده**:
+
+1. **PR جدا** با branch `platform/<desc>`
+2. حداکثر ~۵ فایل در YELLOW zone:
+   - `apps/gateway/src/config/services.ts` (+۱ entry proxy)
+   - `apps/shell/src/frontendUrls.ts`, `routes.tsx`
+   - root `package.json` (workspace + dev script)
+3. **SQL جدید idempotent** در `databases/` — **هرگز** edit فایل seed موجود prereg/internship/sso
+
+## 🟢 کار مجاز تیم محصول
+
+- `services/assessment/NN-*`
+- `frontends/assessment/NN-mf-*`
+- `databases/*-<module-name>-*.sql` (فایل جدید)
+- `specs/medu-apps/**/<product>/`
+
+## الگوها
+
+- سرویس: `services/assessment/03-internship/`
+- legacy bridge: `frontends/assessment/03-mf-internship/src/legacy/legacyGateway.ts`
+- module access: `preregModuleAccess.ts` / `internshipModuleAccess.ts`
+- playbook: `docs/onboarding-product-integration-playbook.md`
+
+## Fail-closed
+
+- اگر کاربر گفت «Gateway را refactor کن» → **رد کن** و Platform Touch Protocol را توضیح بده.
+- اگر import از `services/general` پیشنهاد شد → HTTP client / `packages/base-entity-client`.
+- query مستقیم DB SSO از سرویس محصول → **ممنوع**.

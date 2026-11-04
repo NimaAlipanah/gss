@@ -1,0 +1,179 @@
+{
+  "key": "internship.classification-grade.integration.v1",
+  "name": "قرارداد یکپارچگی کلاس‌بندی + ثبت نمره",
+  "version": 2,
+  "domain": "internship",
+  "description": "مرز subject، مالکیت فیلد، گیت‌های بین‌فرآیندی، و قوانین محاسبه نمره Appendix 2.",
+  "flows": {
+    "classification": {
+      "flowKey": "internship.classification.v1",
+      "formKey": "internship.classification.form.v1",
+      "subjectType": "internship_operational_class",
+      "subjectIdPattern": "oc:{operationalClassId}",
+      "anchorTable": "internship.operational_classes"
+    },
+    "gradeSubmission": {
+      "flowKey": "internship.grade.submission.v1",
+      "formKey": "internship.grade.entry.form.v1",
+      "subjectType": "internship_class_grade_profile",
+      "subjectIdPattern": "cgp:{operationalClassId}",
+      "anchorTable": "internship.class_grade_profiles",
+      "oneInstancePer": "operational_class"
+    }
+  },
+  "ownershipMatrix": {
+    "operational_classes": {
+      "flow": "classification",
+      "writeFlow": "classification",
+      "readByFlows": ["gradeSubmission"],
+      "fields": [
+        "class_name",
+        "classification_complete",
+        "supervisor_id",
+        "workshop_expert_id",
+        "course_permission_id",
+        "academic_year",
+        "school_org_path"
+      ],
+      "gradeFlowRule": "READ only — grade submission MUST NOT UPDATE operational_classes or operational_class_students"
+    },
+    "class_grade_profiles": {
+      "flow": "gradeSubmission",
+      "fields": [
+        "workflow_status",
+        "manager_decision",
+        "manager_comment",
+        "manager_user_id",
+        "manager_decided_at",
+        "student_count",
+        "students_complete_count",
+        "tracking_code",
+        "course_permission_id",
+        "academic_year",
+        "school_org_path",
+        "flow_key",
+        "flow_instance_id",
+        "current_node",
+        "flow_business_state",
+        "extra"
+      ],
+      "jsonbFields": ["extra"],
+      "generatedFields": ["supervisor_submit_stored", "workshop_submit_stored"],
+      "extraSchema": {
+        "roles": {
+          "supervisor": { "submit": "none|draft|submitted|returned", "at": "ISO8601", "unlocked": "boolean" },
+          "workshop": { "submit": "none|draft|submitted|returned", "at": "ISO8601", "unlocked": "boolean" }
+        },
+        "entryPath": "supervisor|workshop|manager_direct",
+        "lastReturn": { "at": "ISO8601", "by": "userId", "comment": "string" },
+        "ui": { "editMode": "boolean" }
+      },
+      "denormFromOperationalClass": ["course_permission_id", "academic_year"]
+    },
+    "class_student_grades": {
+      "flow": "gradeSubmission",
+      "supervisorFields": ["supervisor_tech", "supervisor_report", "supervisor_attendance"],
+      "workshopFields": ["workshop_tech", "workshop_attendance"],
+      "managerFields": ["competency_attained"],
+      "computedFields": ["supervisor_score", "workshop_score", "continuous_score", "final_score", "pass_status"],
+      "targetDataField": "target_synced_at"
+    },
+    "class_grade_events": {
+      "flow": "gradeSubmission",
+      "jsonbFields": ["meta"]
+    },
+    "class_grade_finalized_snapshots": {
+      "flow": "gradeSubmission",
+      "writeOn": "manager_approve",
+      "jsonbFields": ["grades", "summary", "meta"],
+      "immutable": true
+    }
+  },
+  "scoringRules": {
+    "supervisorFormula": "(technicalActivity + reportQuality + attendance) * 5 / 3",
+    "workshopFormula": "(technicalActivity + attendance) * 5 / 6",
+    "supervisorMax": 15,
+    "workshopMax": 5,
+    "finalMax": 20,
+    "competencyFailZeroesFinal": true,
+    "finalFormula": "competencyAttained ? roundTotalScoreUp(clamp(supervisorScore + workshopScore, 0, 20)) : 0",
+    "finalRounding": {
+      "mode": "up_to_quarter",
+      "appliesTo": ["continuous_score", "final_score"],
+      "leavesUnchanged": ["supervisor_tech", "supervisor_report", "supervisor_attendance", "workshop_tech", "workshop_attendance", "supervisor_score", "workshop_score"],
+      "rules": [
+        { "fraction": "< 0.25", "registered": 0.25 },
+        { "fraction": "0.26..0.49", "registered": 0.5 },
+        { "fraction": "0.51..0.74", "registered": 0.75 },
+        { "fraction": "0.76..0.99", "registered": "next_integer" }
+      ],
+      "exactQuartersUnchanged": [0, 0.25, 0.5, 0.75],
+      "competencyFailStaysZero": true
+    }
+  },
+  "roleFieldMask": {
+    "SUPERVISOR": ["supervisor_tech", "supervisor_report", "supervisor_attendance"],
+    "WORKSHOP_EXPERT": ["workshop_tech", "workshop_attendance"],
+    "SCHOOL_MANAGER": ["supervisor_*", "workshop_*", "competency_attained"]
+  },
+  "liveEditAfterComplete": {
+    "note": "پس از classification_complete کلاس رکورد دامنه است؛ اینستنس فلو دست نمی‌خورد. نام و مربی تارگت نمره را لمس نمی‌کنند. تغییر هنرجو روی نمره manager_approved تارگت را در همان تراکنش باطل می‌کند و ردیف نمره حذف نمی‌شود تا تأیید مجدد.",
+    "classificationWrite": [
+      "operational_classes.class_name",
+      "operational_classes.supervisor_id / class_staff_assignments INTERNAL_MENTOR",
+      "operational_class_students"
+    ],
+    "classificationMustNot": [
+      "start/cancel/delete internship.classification.v1 instance",
+      "rewrite class_student_grades scores",
+      "call finalizeTargetData",
+      "delete class_grade_finalized_snapshots"
+    ],
+    "whenRosterChangesAndGradesFinal": {
+      "clear": "class_student_grades.target_synced_at",
+      "flag": "class_grade_profiles.extra.classificationRosterStale",
+      "keepGradeRows": true,
+      "failClosed": "اگر باطل کردن تارگت شکست بخورد کل ذخیره کلاس rollback می‌شود"
+    },
+    "whenMetaOnly": {
+      "target_synced_at": "unchanged"
+    }
+  },
+  "crossFlowGates": [
+    {
+      "id": "gate_grade_requires_classification_complete",
+      "flow": "gradeSubmission",
+      "check": "operational_classes.classification_complete = true",
+      "failureMessage": "کلاس باید کلاس‌بندی تکمیل‌شده داشته باشد."
+    },
+    {
+      "id": "gate_supervisor_submit_all_students",
+      "flow": "gradeSubmission",
+      "when": "SUBMIT",
+      "role": "SUPERVISOR",
+      "check": "ALL active students have supervisor criteria 1..3",
+      "failureMessage": "برای ارسال، نمره همه هنرجویان باید تکمیل شود."
+    },
+    {
+      "id": "gate_workshop_submit_all_students",
+      "flow": "gradeSubmission",
+      "when": "SUBMIT",
+      "role": "WORKSHOP_EXPERT",
+      "check": "ALL active students have workshop criteria 1..3",
+      "failureMessage": "برای ارسال، نمره همه هنرجویان باید تکمیل شود."
+    },
+    {
+      "id": "gate_manager_approve_all_students",
+      "flow": "gradeSubmission",
+      "when": "APPROVE",
+      "check": "ALL active students have full evaluation + competency decision",
+      "failureMessage": "برای تأیید نهایی، ارزیابی همه هنرجویان باید کامل باشد."
+    }
+  ],
+  "specVersions": {
+    "gradeSubmissionFlow": 3,
+    "gradeEntryForm": 1,
+    "gradeManagerReviewForm": 1,
+    "integrationContract": 2
+  }
+}

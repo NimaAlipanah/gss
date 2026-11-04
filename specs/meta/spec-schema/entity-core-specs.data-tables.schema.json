@@ -1,0 +1,302 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://integratedsystems.local/spec-schema/entity-core-specs.data-tables.schema.json",
+  "title": "Entity Core Data Tables Import",
+  "description": "واردات نگاشت جدول منطقی (dt_*) به دیتابیس و جدول فیزیکی. نمونه‌ها: <SPEC_ROOT>/**/runtime/entity-core-specs/*.data-tables.json",
+  "type": "object",
+  "properties": {
+    "databases": {
+      "type": "array",
+      "description": "رجیستری اتصالات منطقی؛ هر ردیف شامل ستون‌های متا مختص همان دیتابیس است",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": { "type": "string" },
+          "engine": {
+            "type": "string",
+            "description": "انجین دیتابیس منطقی؛ تعیین‌کنندهٔ syntax تولید DDL و نوع اتصال runtime برای همهٔ data_tables با همین database_name",
+            "enum": ["postgres", "mysql", "mariadb", "mssql"]
+          },
+          "title": { "type": "string" },
+          "description": { "type": "string" },
+          "connection_config_name": {
+            "description": "اختیاری؛ نام پیکربندی اتصال در محیRuntime",
+            "oneOf": [{ "type": "null" }, { "type": "string" }]
+          },
+          "meta_columns": {
+            "type": "array",
+            "minItems": 0,
+            "description": "ستون‌های متای مشترک برای تمام جداول این database_name در data_tables",
+            "items": {
+              "$ref": "#/$defs/metaColumnImport"
+            }
+          }
+        },
+        "required": ["name"],
+        "additionalProperties": false
+      }
+    },
+    "data_tables": {
+      "type": "array",
+      "minItems": 1,
+      "description": "فهرست جداول داده در مدل entity-core",
+      "items": {
+        "$ref": "#/$defs/dataTableImport"
+      }
+    },
+    "data_table_relations": {
+      "type": "array",
+      "minItems": 0,
+      "description": "فهرست یال‌های رابطه بین dt_*",
+      "items": {
+        "$ref": "#/$defs/dataTableRelationImport"
+      }
+    }
+  },
+  "required": [
+    "databases",
+    "data_tables",
+    "data_table_relations"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "nullableString": {
+      "oneOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "dataTableImport": {
+      "type": "object",
+      "description": "یک جدول منطقی و محل ذخیرهٔ هدف در DB",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "شناسهٔ منطقی جدول (مثلاً dt_education_history_student_profile، dt_iam_role)"
+        },
+        "storage_mode": {
+          "type": "string",
+          "description": "الگوی ذخیره‌سازی؛ در نمونه‌ها فقط horizontal",
+          "enum": [
+            "horizontal",
+            "vertical",
+            "schema_free"
+          ]
+        },
+        "target_schema": {
+          "type": "string",
+          "description": "نام schema/namespace هدف؛ برای postgres معمولاً public یا schemaهای سفارشی، برای mssql معمولاً dbo، و برای mysql/mariadb معمولاً خالی می‌ماند"
+        },
+        "target_table_name": {
+          "type": "string",
+          "description": "نام جدول فیزیکی در دیتابیس (مثلاً education_history_student_profiles، persons)"
+        },
+        "database_name": {
+          "type": "string",
+          "description": "نام اتصال/دیتابیس منطقی (مثلاً education_history_db، sso، base_entity)"
+        },
+        "model_default_set_id": {
+          "description": "در نمونه‌های فعلی null؛ در صورت نیاز شناسهٔ مجموعهٔ پیش‌فرض مدل",
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "integer"
+            }
+          ]
+        },
+        "indexes": {
+          "type": "array",
+          "description": "ایندکس‌های جدول فیزیکی (هم‌نام با مهاجرت SQL در صورت هم‌راستایی)",
+          "items": {
+            "$ref": "#/$defs/tableIndexImport"
+          }
+        }
+      },
+      "required": [
+        "name",
+        "storage_mode",
+        "target_table_name",
+        "database_name"
+      ],
+      "additionalProperties": true
+    },
+    "tableIndexImport": {
+      "type": "object",
+      "description": "یک ایندکس روی جدول هدف",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "نام ایندکس در دیتابیس (مثلاً idx_registration_workflow_instances_flow_key)"
+        },
+        "columns": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string"
+          },
+          "description": "ستون‌های ایندکس به ترتیب"
+        },
+        "unique": {
+          "type": "boolean",
+          "description": "اگر true باشد ایندکس یکتا (UNIQUE INDEX)"
+        },
+        "method": {
+          "type": "string",
+          "description": "روش/نوع ایندکس بسته به engine دیتابیس؛ مثال‌ها: btree/gin در postgres، btree/hash در mysql/mariadb، clustered/nonclustered در mssql"
+        }
+      },
+      "required": [
+        "name",
+        "columns"
+      ],
+      "additionalProperties": true
+    },
+    "metaColumnImport": {
+      "type": "object",
+      "description": "یک ستون متادیتای جدول",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "نام منطقی ستون"
+        },
+        "data_type": {
+          "type": "string",
+          "description": "نوع دادهٔ ستون"
+        },
+        "is_required": {
+          "type": "boolean",
+          "description": "الزامی بودن مقدار در سطح دامنه/اسکیما"
+        },
+        "primary_key": {
+          "type": "boolean",
+          "description": "آیا ستون primary key است؟"
+        },
+        "unique": {
+          "type": "boolean",
+          "description": "آیا ستون unique است؟"
+        },
+        "auto_increment": {
+          "type": "boolean",
+          "description": "آیا ستون auto increment است؟"
+        },
+        "default_value": {
+          "type": "string",
+          "description": "مقدار پیش‌فرض ستون"
+        },
+        "comment": {
+          "type": "string",
+          "description": "توضیحات ستون"
+        }
+      },
+      "required": [
+        "name",
+        "data_type",
+        "is_required"
+      ]
+    },
+    "dataTableRelationImport": {
+      "type": "object",
+      "description": "یک رابطهٔ بین دو جدول؛ مقادیر null روی attributeها و fk_side در نمونه‌های واقعی دیده می‌شود",
+      "properties": {
+        "from_data_table_name": {
+          "type": "string",
+          "description": "جدول مبدأ (طرف دارای FK یا یک سر many_to_many)"
+        },
+        "to_data_table_name": {
+          "type": "string",
+          "description": "جدول مقصد (مرجع یا طرف دیگر)"
+        },
+        "from_attribute_name": {
+          "description": "ستون FK در from؛ null در user_role یا many_to_many بدون نام صریح",
+          "allOf": [
+            {
+              "$ref": "#/$defs/nullableString"
+            }
+          ]
+        },
+        "to_attribute_name": {
+          "description": "ستون هدف در to؛ null یعنی مرجع ضمنی طرف مقصد",
+          "allOf": [
+            {
+              "$ref": "#/$defs/nullableString"
+            }
+          ]
+        },
+        "relation_type": {
+          "type": "string",
+          "description": "نوع رابطه در مدل entity-core",
+          "enum": [
+            "references"
+          ]
+        },
+        "cardinality": {
+          "type": "string",
+          "description": "کاردینالیتی منطقی (one_to_one در term_result، many_to_many با junction)",
+          "enum": [
+            "one_to_one",
+            "many_to_one",
+            "many_to_many"
+          ]
+        },
+        "fk_side": {
+          "description": "طرف فیزیکی FK؛ null برای many_to_many با جدول واسط",
+          "oneOf": [
+            {
+              "type": "string",
+              "enum": [
+                "from",
+                "to"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "junction_data_table_name": {
+          "description": "جدول واسط many_to_many؛ در غیر این صورت null",
+          "allOf": [
+            {
+              "$ref": "#/$defs/nullableString"
+            }
+          ]
+        },
+        "junction_from_attribute_name": {
+          "description": "ستون واسط به سمت from",
+          "allOf": [
+            {
+              "$ref": "#/$defs/nullableString"
+            }
+          ]
+        },
+        "junction_to_attribute_name": {
+          "description": "ستون واسط به سمت to",
+          "allOf": [
+            {
+              "$ref": "#/$defs/nullableString"
+            }
+          ]
+        }
+      },
+      "required": [
+        "from_data_table_name",
+        "to_data_table_name",
+        "from_attribute_name",
+        "to_attribute_name",
+        "relation_type",
+        "cardinality",
+        "fk_side",
+        "junction_data_table_name",
+        "junction_from_attribute_name",
+        "junction_to_attribute_name"
+      ],
+      "additionalProperties": true
+    }
+  }
+}

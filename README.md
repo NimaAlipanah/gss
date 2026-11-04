@@ -1,93 +1,137 @@
-# integrated-system-campaign
+# سامانهٔ کارورزی و کارآموزی (ریپوی بوت‌کمپ)
 
+این ریپو فقط سامانهٔ کارورزی و بخش‌های عمومی لازم برای اجرای آن را دارد.
+کد از `integrated-systems` شاخهٔ `main`، commit `408720e39822c026363924242df92bec22be389d` گرفته شده و تاریخچهٔ git منتقل نشده است.
 
+## چه چیزی اینجاست
 
-## Getting started
+| بخش | مسیر |
+|---|---|
+| کارورزی | `services/assessment/03-internship`، `frontends/assessment/03-mf-internship`، `databases/assessment/03-internship`، `specs/medu-apps/education/internship` |
+| ورود و دسترسی | `services/general/00-sso`، `services/general/00-iam`، `frontends/general/00-mf-sso`، `frontends/general/00-mf-iam` |
+| موجودیت پایه | `services/general/02-base-entity`، `frontends/general/02-mf-base-entity` |
+| گردش‌کار | `services/general/03-1-flow-admin`، `03-2-flow-runtime`، `04-flow-monitor`، `frontends/general/03-mf-workflow-studio`، `04-mf-flow-monitor` |
+| دروازه و پوسته | `apps/gateway`، `apps/shell` |
+| نصب محلی | `scripts/campaign`، `databases/campaign` |
 
-To make it easy for you to get started with GitLab, here's a list of recommended next steps.
+## پیش‌نیاز
 
-Already a pro? Just edit this README.md and make it your own. Want to make it easy? [Use the template at the bottom](#editing-this-readme)!
+- Node.js نسخهٔ ۲۰ یا بالاتر (روی نسخهٔ ۲۴ تست شده)
+- PostgreSQL نسخهٔ ۱۳ یا بالاتر با دسترسی کاربر مدیر (روی نسخهٔ ۱۸ تست شده)
+- Redis
 
-## Add your files
+`psql` و Docker لازم نیست. اگر PostgreSQL یا Redis ندارید، `docker-compose.campaign.yml` هست، ولی این فایل هنوز تست نشده است. این فایل PostgreSQL را روی پورت `5434` و Redis را روی `6380` بالا می‌آورد. اگر این پورت‌ها روی سیستم شما اشغال‌اند، آن‌ها را در فایل compose و `config.local.env` عوض کنید.
 
-* [Create](https://docs.gitlab.com/user/project/repository/web_editor/#create-a-file) or [upload](https://docs.gitlab.com/user/project/repository/web_editor/#upload-a-file) files
-* [Add files using the command line](https://docs.gitlab.com/topics/git/add_files/#add-files-to-a-git-repository) or push an existing Git repository with the following command:
+## نصب
 
+```bash
+npm install
 ```
-cd existing_repo
-git remote add origin https://git.edus.ir/is/integrated-system-campaign/integrated-system-campaign.git
-git branch -M main
-git push -uf origin main
+
+اگر رمز کاربر `postgres` شما `postgres` نیست، یا Redis رمز دارد، فایل `scripts/campaign/config.local.env` را بسازید:
+
+```env
+CAMPAIGN_PG_ADMIN_PASSWORD=رمز-شما
+CAMPAIGN_REDIS_URL=redis://:رمز-شما@127.0.0.1:6379/5
 ```
 
-## Integrate with your tools
+بعد نصب را اجرا کنید:
 
-* [Set up project integrations](https://git.edus.ir/is/integrated-system-campaign/integrated-system-campaign/-/settings/integrations)
+```bash
+npm run campaign:setup
+```
 
-## Collaborate with your team
+این دستور ۴ دیتابیس `campaign_*` و نقش‌های `campaign_*` را می‌سازد، schema و seed را اجرا می‌کند، دادهٔ ساختگی می‌ریزد و `.env` همهٔ سرویس‌ها را با رمزهای تصادفی محلی می‌نویسد. به دیتابیس‌های دیگر دست نمی‌زند.
 
-* [Invite team members and collaborators](https://docs.gitlab.com/user/project/members/)
-* [Create a new merge request](https://docs.gitlab.com/user/project/merge_requests/creating_merge_requests/)
-* [Automatically close issues from merge requests](https://docs.gitlab.com/user/project/issues/managing_issues/#closing-issues-automatically)
-* [Enable merge request approvals](https://docs.gitlab.com/user/project/merge_requests/approvals/)
-* [Set auto-merge](https://docs.gitlab.com/user/project/merge_requests/auto_merge/)
+برای نصب از نو (فقط دیتابیس‌های `campaign_*` پاک می‌شوند):
 
-## Test and Deploy
+```bash
+npm run campaign:reset
+```
 
-Use the built-in continuous integration in GitLab.
+## اجرا
 
-* [Get started with GitLab CI/CD](https://docs.gitlab.com/ci/quick_start/)
-* [Analyze your code for known vulnerabilities with Static Application Security Testing (SAST)](https://docs.gitlab.com/user/application_security/sast/)
-* [Deploy to Kubernetes, Amazon EC2, or Amazon ECS using Auto Deploy](https://docs.gitlab.com/topics/autodevops/requirements/)
-* [Use pull-based deployments for improved Kubernetes management](https://docs.gitlab.com/user/clusters/agent/)
-* [Set up protected environments](https://docs.gitlab.com/ci/environments/protected_environments/)
+```bash
+npm run dev
+```
 
-***
+اگر روی ویندوز `npm` با Git Bash خطا داد، در PowerShell این را بزنید و دوباره اجرا کنید:
 
-# Editing this README
+```powershell
+$env:npm_config_script_shell = 'cmd.exe'
+```
 
-When you're ready to make this README your own, just edit this file and use the handy template below (or feel free to structure it however you want - this is just a starting point!). Thanks to [makeareadme.com](https://www.makeareadme.com/) for this template.
+| آدرس | کاربرد |
+|---|---|
+| http://localhost:5176/login/ | ورود |
+| http://localhost:3022/internship/ | کارورزی |
+| http://localhost:5177/iam/ | مدیریت دسترسی |
+| http://localhost:5182/base-entity/ | موجودیت پایه |
+| http://localhost:3020/workflow/ | استودیوی گردش‌کار |
+| http://localhost:3023/flow-monitor/ | پایش فلوها |
+| http://localhost:4000/health | سلامت Gateway |
 
-## Suggestions for a good README
+با stack روشن، این دستور ورود همهٔ حساب‌ها را می‌سنجد:
 
-Every project is different, so consider which of these sections apply to yours. The sections used in the template are suggestions for most open source projects. Also keep in mind that while a README can be too long and detailed, too long is better than too short. If you think your README is too long, consider utilizing another form of documentation rather than cutting out information.
+```bash
+npm run campaign:smoke
+```
 
-## Name
-Choose a self-explaining name for your project.
+## تست
 
-## Description
-Let people know what your project can do specifically. Provide context and add a link to any reference visitors might be unfamiliar with. A list of Features or a Background subsection can also be added here. If there are alternatives to your project, this is a good place to list differentiating factors.
+```bash
+npm test -w internship-service
+```
 
-## Badges
-On some READMEs, you may see small images that convey metadata, such as whether or not all the tests are passing for the project. You can use Shields to add some to your README. Many services also have instructions for adding a badge.
+این دستور تست‌های `node:test` و vitest سرویس کارورزی را جدا اجرا می‌کند. چند تست mount به دیتابیس و Redis محلی وصل می‌شوند، پس قبلش `campaign:setup` را زده باشید.
 
-## Visuals
-Depending on what you are making, it can be a good idea to include screenshots or even a video (you'll frequently see GIFs rather than actual videos). Tools like ttygif can help, but check out Asciinema for a more sophisticated method.
+در سرویس‌های عمومی، تست‌های `node:test` را با `node --import tsx --test` و فایل‌هایی را که از `vitest` import می‌کنند با `npx vitest run` اجرا کنید. اگر فایل vitest را با `node --test` اجرا کنید، خطای `Cannot read properties of undefined (reading 'config')` می‌گیرید.
 
-## Installation
-Within a particular ecosystem, there may be a common way of installing things, such as using Yarn, NuGet, or Homebrew. However, consider the possibility that whoever is reading your README is a novice and would like more guidance. Listing specific steps helps remove ambiguity and gets people to using your project as quickly as possible. If it only runs in a specific context like a particular programming language version or operating system or has dependencies that have to be installed manually, also add a Requirements subsection.
+## بیلد
 
-## Usage
-Use examples liberally, and show the expected output if you can. It's helpful to have inline the smallest example of usage that you can demonstrate, while providing links to more sophisticated examples if they are too long to reasonably include in the README.
+```bash
+npm run build
+```
 
-## Support
-Tell people where they can go to for help. It can be any combination of an issue tracker, a chat room, an email address, etc.
+## حساب‌های تست
 
-## Roadmap
-If you have ideas for releases in the future, it is a good idea to list them in the README.
+همهٔ داده‌ها ساختگی‌اند. رمز همهٔ حساب‌ها `Campaign@1405` است. این رمز فقط برای نصب محلی است.
 
-## Contributing
-State if you are open to contributions and what your requirements are for accepting them.
+| موبایل | نقش | محدوده |
+|---|---|---|
+| `09120000001` | مدیر سامانه و مدیر اپ کارورزی، IAM، گردش‌کار | ستاد |
+| `09120000002` | کارشناس ستاد | ستاد |
+| `09120000003` | کارشناس استان | استان نمونه الف |
+| `09120000004` | کارشناس منطقه | منطقه نمونه یک |
+| `09120000005` | مدیر هنرستان | هنرستان فنی نمونه یک |
+| `09120000006` | مربی ناظر | هنرستان فنی نمونه یک |
+| `09120000007` | کارشناس کارگاه | هنرستان فنی نمونه یک |
+| `09120000008` | مدیر هنرستان | هنرستان منطقهٔ دیگر (برای تست مرز دسترسی) |
+| `09120000011` تا `13` | هنرجوی پایهٔ ۱۱ | هنرستان فنی نمونه یک |
+| `09120000014` تا `16` | هنرجوی پایهٔ ۱۲ | هنرستان فنی نمونه یک |
 
-For people who want to make changes to your project, it's helpful to have some documentation on how to get started. Perhaps there is a script that they should run or some environment variables that they need to set. Make these steps explicit. These instructions could also be useful to your future self.
+درخت سازمانی و حساب‌ها در `scripts/campaign/fake-data.mjs` تعریف شده‌اند. برای افزودن داده همان فایل را تغییر دهید و `npm run campaign:reset` بزنید.
 
-You can also document commands to lint the code or run tests. These steps help to ensure high code quality and reduce the likelihood that the changes inadvertently break something. Having instructions for running tests is especially helpful if it requires external setup, such as starting a Selenium server for testing in a browser.
+## یک سناریوی نمونه
 
-## Authors and acknowledgment
-Show your appreciation to those who have contributed to the project.
+1. با `09120000005` وارد شوید و از «مجوز دوره کارآموزی» یک پرونده بسازید و ارسال کنید.
+2. با `09120000004` وارد شوید، از منو «مجوز دوره کارآموزی» را باز کنید و تأیید کنید.
+3. همین کار را با `09120000003` و سپس `09120000002` انجام دهید. مجوز صادر می‌شود.
 
-## License
-For open source projects, say how it is licensed.
+## محدودیت‌های شناخته‌شده
 
-## Project status
-If you have run out of energy or time for your project, put a note at the top of the README saying that development has slowed down or stopped completely. Someone may choose to fork your project or volunteer to step in as a maintainer or owner, allowing your project to keep going. You can also make an explicit request for maintainers.
+| مورد | رفتار در این ریپو |
+|---|---|
+| سوابق تحصیلی (Savabegh) | این سرویس اینجا نیست. بررسی «قبولی درس کارآموزی در سال قبل» برای پایهٔ ۱۲ همیشه نتیجهٔ «سابقه ندارد» می‌دهد و تصویر هنرجو از این مسیر نمی‌آید. |
+| سیدا | ظرفیت مدرسه با `INTERNSHIP_SIDA_CAPACITY_MODE=mock` از نمونهٔ داخل کد می‌آید. ارسال نمره به سیدا کار نمی‌کند. |
+| آپلود فایل | به سرور فایل بیرونی وابسته است و در نصب محلی تست نشده است. |
+| پیام‌رسان بله و شاد | تنظیم نشده‌اند و پیامی ارسال نمی‌شود. |
+| دکمهٔ «ورود با my.medu» | در صفحهٔ ورود دیده می‌شود ولی به سامانهٔ بیرونی می‌رود. در نصب محلی از آن استفاده نکنید. |
+| کارتابل مجوز بعد از رفرش | اگر صفحهٔ کارتابل را مستقیم یا با رفرش باز کنید، ممکن است صندوق ورودی صفر نشان دهد. از منو دوباره واردش شوید. این باگ از کد اصلی آمده و هنوز باز است. |
+
+## قوانین کار
+
+- قوانین مشترک پروژه در `RULE.md` و `.cursor/rules` است.
+- `.env` و `scripts/campaign/config.local.env` را commit نکنید.
+- دادهٔ واقعی (کد ملی، موبایل، نام اشخاص، رمز، آدرس سرور) را وارد ریپو نکنید.
+- پیام commit به انگلیسی باشد.

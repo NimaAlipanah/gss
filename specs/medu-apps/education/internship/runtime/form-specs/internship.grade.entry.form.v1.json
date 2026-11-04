@@ -1,0 +1,56 @@
+{
+  "key": "internship.grade.entry.form.v1",
+  "name": "فرم ثبت نمره شایستگی",
+  "description": "جدول inline ثبت نمره — roleFieldMask، preview نمره مستمر، ذخیره پیش‌نویس و ارسال برای مدیر.",
+  "domain": "internship",
+  "version": 1,
+  "spec": {
+    "formMode": "inline-table",
+    "relatedWorkflowKey": "internship.grade.submission.v1",
+    "integrationContract": "internship.classification-grade.integration.v1",
+    "presentationRef": "internship.grade.table.presentation.v1",
+    "actions": {
+      "draft": { "key": "SAVE_DRAFT", "label": "ذخیره پیش‌نویس", "keepsEditable": true },
+      "submit": { "key": "SUBMIT", "label": "ثبت و ارسال برای مدیر", "roles": ["SUPERVISOR", "WORKSHOP_EXPERT"] }
+    },
+    "sections": [
+      {
+        "key": "class_list",
+        "label": "لیست کلاس‌ها",
+        "kind": "data-table",
+        "serviceBinding": "GET /class-grades/classes"
+      },
+      {
+        "key": "grade_table",
+        "label": "جدول نمره هنرجویان",
+        "kind": "grade-entry-table",
+        "serviceBinding": "GET /class-grades/:classId/students",
+        "liveScorePreview": true,
+        "roleFieldMask": {
+          "SUPERVISOR": ["supervisorCriteria"],
+          "WORKSHOP_EXPERT": ["workshopCriteria"],
+          "SCHOOL_MANAGER": ["supervisorCriteria", "workshopCriteria", "competencyAttained"]
+        }
+      }
+    ],
+    "fields": {
+      "supervisorCriteria": {
+        "technicalActivity": { "type": "level", "min": 1, "max": 3, "label": "فعالیت‌های تخصصی" },
+        "reportQuality": { "type": "level", "min": 1, "max": 3, "label": "گزارش کار مناسب" },
+        "attendance": { "type": "level", "min": 1, "max": 3, "label": "حضور به موقع" }
+      },
+      "workshopCriteria": {
+        "technicalActivity": { "type": "level", "min": 1, "max": 3, "label": "فعالیت‌های تخصصی" },
+        "attendance": { "type": "level", "min": 1, "max": 3, "label": "حضور به موقع" }
+      },
+      "competencyAttained": {
+        "type": "boolean-choice",
+        "trueLabel": "احراز شایستگی",
+        "falseLabel": "عدم احراز شایستگی",
+        "roles": ["SCHOOL_MANAGER"]
+      },
+      "continuousScore": { "type": "computed", "label": "نمره مستمر", "readOnly": true },
+      "passStatus": { "type": "derived-badge", "label": "وضعیت", "values": ["pass", "fail"] }
+    }
+  }
+}

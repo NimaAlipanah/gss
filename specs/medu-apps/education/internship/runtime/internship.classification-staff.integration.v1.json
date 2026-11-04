@@ -1,0 +1,237 @@
+{
+  "key": "internship.classification-staff.integration.v1",
+  "name": "قرارداد یکپارچگی کلاس‌بندی + تخصیص نیروی اداری",
+  "version": 4,
+  "domain": "internship",
+  "description": "منبع حقیقت برای مرز subject، مالکیت فیلد، گیت‌های بین‌فرآیندی، سقف ساعت آموزشگاه/فردی، و استثنای مدیر دو‌کده. کلاس‌بندی و عوامل اداری دو فرآیند مستقل‌اند؛ کلاس‌بندی handoff به عوامل اداری ندارد.",
+  "flows": {
+    "classification": {
+      "flowKey": "internship.classification.v1",
+      "formKey": "internship.classification.form.v1",
+      "flowVersion": 6,
+      "formVersion": 5,
+      "bpmnRef": "تحلیل سامانه کارورزی — بخش کلاس‌بندی",
+      "subjectType": "internship_operational_class",
+      "subjectIdPattern": "oc:{operationalClassId}",
+      "anchorTable": "internship.operational_classes",
+      "oneInstancePer": "operational_class",
+      "includes": [
+        "course_permit_selection",
+        "class_name_and_students",
+        "internal_mentor_from_art_teacher_or_master_craftsman",
+        "summary_confirm"
+      ],
+      "excludes": [
+        "course_admin_staff",
+        "course_staff_assignment_profiles.workflow_status"
+      ]
+    },
+    "staffAssignment": {
+      "flowKey": "internship.staff.assignment.v1",
+      "formKey": "internship.staff.assignment.form.v1",
+      "flowVersion": 8,
+      "formVersion": 5,
+      "bpmnRef": "مستند فنی — منطق محاسباتی و استثنای مدیران دو‌کده + تخصیص نیروی اداری به کل دوره",
+      "subjectType": "internship_course_staff_profile",
+      "subjectIdPattern": "csp:{coursePermissionId}@{schoolOrgPath}",
+      "anchorTable": "internship.course_staff_assignment_profiles",
+      "oneInstancePer": "course_permission_and_school",
+      "includes": [
+        "school_hour_cap_banner",
+        "admin_personnel_search_only",
+        "empty_initial_admin_table",
+        "individual_hour_cap_146",
+        "dual_school_manager_float_cross_cap",
+        "submit_to_region_then_finalize_on_approve"
+      ]
+    }
+  },
+  "processBoundary": {
+    "note": "عوامل اداری ربطی به کلاس‌بندی ندارند. اتمام کلاس‌بندی فقط operational_classes را complete می‌کند؛ پروفایل عوامل اداری توسط فرآیند جداگانه و گیت‌های آن مدیریت می‌شود. تخصیص اداری یک‌بار برای کل دوره در سطح آموزشگاه است — نه به ازای هر کلاس. پس از تأیید منطقه، ساعت‌ها در course_admin_staff_assignments ماندگار و قفل می‌شوند؛ ارسال HRM در این فرایند نیست.",
+    "classificationDoesNot": [
+      "upsert course_staff_assignment_profiles",
+      "set workflow_status=eligible",
+      "navigate/handoff to staff-assignment",
+      "restart classification flow instance after complete"
+    ],
+    "staffAssignmentReads": [
+      "operational_classes.classification_complete",
+      "operational_classes.class_staff_status / supervisor",
+      "classified student counts by location_scope (inside/outside) for hour cap"
+    ]
+  },
+  "ownershipMatrix": {
+    "operational_class": {
+      "flow": "classification",
+      "fields": [
+        "class_name",
+        "student_ids",
+        "classification_complete",
+        "supervisor_id",
+        "class_staff_status",
+        "class_staff_draft"
+      ]
+    },
+    "class_staff_assignments": {
+      "flow": "classification",
+      "workflowRoles": [
+        "INTERNAL_MENTOR"
+      ],
+      "sourceRoles": [
+        "ART_TEACHER",
+        "MASTER_CRAFTSMAN"
+      ],
+      "note": "مربی ناظر فقط از هنرآموز/استادکار همان هنرستان؛ بر اساس گروه رشته مجوز."
+    },
+    "course_staff_assignment_profiles": {
+      "flow": "staffAssignment",
+      "fields": [
+        "workflow_status",
+        "hour_cap_*",
+        "region_*",
+        "flow_*",
+        "form_data.approvedAssignment"
+      ]
+    },
+    "course_admin_staff_assignments": {
+      "flow": "staffAssignment",
+      "scope": "course_permission_id + school_org_path",
+      "note": "منبع حقیقت ساعت/عامل پس از تأیید منطقه؛ HRM outbox دیگر مسیر عادی نیست."
+    },
+    "deprecated": {
+      "operational_classes.staff_assignment_draft_for_admin": "ممنوع — admin فقط در course_admin_staff_assignments",
+      "classification.side_effect_profile_eligible": "حذف شد در classification v6 — عوامل اداری خارج از کلاس‌بندی",
+      "staff_assignment.submit_to_hrm": "حذف از فرایند v9 — تأیید منطقه = ثبت نهایی"
+    }
+  },
+  "stateCoordination": {
+    "operationalClass": {
+      "class_staff_status": {
+        "pending": "کلاس در حال تشکیل",
+        "draft": "پیش‌نویس مربی/کلاس",
+        "supervisor_assigned": "مربی ناظر ثبت شد",
+        "complete": "کلاس‌بندی تکمیل شد"
+      }
+    },
+    "courseProfile": {
+      "workflow_status": {
+        "not_started": "هنوز فرآیند عوامل اداری شروع نشده",
+        "eligible": "گیت کلاس‌بندی پاس شده؛ مدیر می‌تواند تخصیص نیروی اداری را شروع کند (داخل همان فرآیند عوامل اداری مشتق می‌شود)",
+        "admin_draft": "پیش‌نویس عوامل اداری",
+        "submitted_to_region": "در انتظار بررسی کارشناس منطقه — فرم مدرسه قفل",
+        "region_returned": "بازگشت جهت اصلاح — مدیر روی school_edit_after_return اصلاح و RESUBMIT می‌کند",
+        "region_approved": "تأیید و ثبت نهایی در DB — پایان فلو",
+        "submitted_to_hrm": "alias قدیمی — معادل region_approved",
+        "hrm_approved_locked": "alias قدیمی — معادل region_approved"
+      }
+    }
+  },
+  "hourCapRules": {
+    "formulaVersion": "inside_x0.9_outside_x1.15",
+    "insideMultiplier": 0.9,
+    "outsideMultiplier": 1.15,
+    "individualHourCap": 146,
+    "schoolTotalFormula": "(classifiedInside × 0.9) + (classifiedOutside × 1.15)",
+    "aggregateScope": "all classified students of this school_org_path for the course/period",
+    "tableSumNeverExceedsSchoolCap": true,
+    "rowNeverExceedsIndividualCap": true,
+    "effectiveCap": "min(schoolCap, individualCap) governs distribution",
+    "examples": [
+      { "outside": 200, "inside": 0, "schoolCap": 230 },
+      { "outside": 0, "inside": 100, "schoolCap": 90 },
+      { "outside": 100, "inside": 100, "schoolCap": 205 }
+    ],
+    "docNote": "یک نسخه از مستند ۱۴۴ نوشته؛ نسخه محاسباتی + کد فعلی + migration: ۱۴۶ — اسپک ۱۴۶ را منبع حقیقت می‌داند."
+  },
+  "dualSchoolManager": {
+    "enabled": true,
+    "appliesOnlyToPosition": "MANAGER",
+    "matchPersonBy": "nationalId",
+    "rule": "هر school_org_path یک course_staff_assignment_profile جدا (csp) دارد",
+    "hourCapScope": {
+      "schoolTotalCap": "per school_org_path (formula on that school's classified students)",
+      "managerPersonalCap": "cross-school: min(146, formula(students of BOTH paired schools))",
+      "otherAdminStaff": "per school_org_path only — school cap + individual 146; no cross aggregation"
+    },
+    "floatHoursAcrossForms": true,
+    "crossSubmitGate": {
+      "when": "SUBMIT_TO_REGION",
+      "check": "hoursManager(thisSchool) + hoursManager(otherSchool) <= managerPersonalCap",
+      "failureMessageKey": "dualSchoolManagerExceedsPersonalCap"
+    },
+    "acceptedExamplesWhenPersonalCap146": [
+      { "schoolA": 100, "schoolB": 46 },
+      { "schoolA": 146, "schoolB": 0 }
+    ]
+  },
+  "regionResubmit": {
+    "fromStatus": "region_returned",
+    "allowedRole": "SCHOOL_MANAGER",
+    "pattern": "same_as_timing_permit",
+    "referenceFlow": "internship.request.approval.v1",
+    "nodes": "region_review RETURN → notify_return_to_school → school_edit_after_return RESUBMIT → notify_region_assigned → region_review",
+    "action": "RESUBMIT",
+    "note": "دکمه‌های APPROVE/RETURN روی خود نود region_review هستند؛ sideEffect با نام دکمه وجود ندارد."
+  },
+  "regionKartabl": {
+    "title": "بررسی و تأیید نیروی اداری کارآموزی مدارس",
+    "role": "REGION_EXPERT",
+    "formNode": "region_review",
+    "buttons": [
+      { "decision": "APPROVE", "label": "تأیید و ثبت نهایی", "next": "finalize_assignment → end_region_approved" },
+      { "decision": "RETURN", "label": "بازگشت جهت اصلاح", "requireComment": true, "next": "notify_return_to_school → school_edit_after_return" }
+    ]
+  },
+  "crossFlowGates": [
+    {
+      "id": "gate_staff_requires_classified_class",
+      "flow": "staffAssignment",
+      "check": "COUNT(operational_classes WHERE classification_complete) >= 1",
+      "scope": "course_permission_id + school_org_path",
+      "note": "پیش‌نیاز خواندنی برای عوامل اداری — نه handoff از کلاس‌بندی"
+    },
+    {
+      "id": "gate_staff_submit_region_requires_supervisors",
+      "flow": "staffAssignment",
+      "when": "SUBMIT_TO_REGION",
+      "check": "ALL operational_classes.class_staff_status IN ('supervisor_assigned','complete')",
+      "scope": "course_permission_id + school_org_path",
+      "failureMessage": "همه کلاس‌های این دوره باید مربی ناظر داشته باشند."
+    },
+    {
+      "id": "gate_admin_dual_school_manager_cross_cap",
+      "flow": "staffAssignment",
+      "when": "SUBMIT_TO_REGION | CONTINUE (admin table)",
+      "check": "MANAGER hours this school + MANAGER hours paired school <= managerPersonalCap",
+      "scope": "nationalId + course_permission_id across paired school_org_paths",
+      "failureMessage": "مجموع ساعت پست مدیر در دو مدرسه از سقف مجاز شخصی فراتر رفته است."
+    },
+    {
+      "id": "gate_classification_finish_requires_supervisor",
+      "flow": "classification",
+      "when": "FINISH_CLASSIFICATION",
+      "check": "class_staff_assignments.workflow_role = INTERNAL_MENTOR exists AND source role in (ART_TEACHER, MASTER_CRAFTSMAN)",
+      "failureMessage": "انتخاب مربی ناظر از هنرآموز یا استادکار الزامی است."
+    },
+    {
+      "id": "gate_classification_student_major_group",
+      "flow": "classification",
+      "when": "CREATE_CLASS | FINISH_CLASSIFICATION",
+      "check": "ALL selected students.major_group matches permit.major_group",
+      "failureMessage": "هنرجویان انتخاب‌شده باید با گروه رشته مجوز هم‌خوان باشند."
+    }
+  ],
+  "specVersions": {
+    "classificationFlow": 6,
+    "classificationForm": 5,
+    "staffAssignmentFlow": 8,
+    "staffAssignmentForm": 5,
+    "integrationContract": 4
+  },
+  "implementationOrder": [
+    "1. اسپک‌ها (این فایل + staff assignment flow v8 / form v5) — هم‌سبک internship.request.approval.v1",
+    "2. Seed: node scripts/generate-internship-staff-assignment-seed.mjs + _seed-...-from-specs.mjs",
+    "3. Source Touch: submit-to-region / return-to-school / submit-to-hrm endpoints + dual-school cap",
+    "4. Source Touch: region_review UI buttons APPROVE + RETURN (نه نود جدا به‌جای دکمه)"
+  ]
+}

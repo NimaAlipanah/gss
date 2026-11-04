@@ -1,0 +1,44 @@
+{
+  "key": "internship.location.supervisor.verification.form.v1",
+  "name": "بازدید حضوری محل کارآموزی — مربی ناظر",
+  "description": "LocationVerificationPage — ثبت نتیجه بازدید پس از تایید مدیر (status=approved)",
+  "spec": {
+    "sections": [
+      {
+        "id": "visit_review",
+        "title": "ثبت نتیجه بازدید",
+        "columns": 1,
+        "fields": [
+          {
+            "id": "__reviewDecision",
+            "type": "text",
+            "label": "نوع اقدام",
+            "hidden": true
+          },
+          {
+            "id": "correctionNote",
+            "type": "textarea",
+            "label": "توضیحات مغایرت / درخواست اصلاح",
+            "rows": 3,
+            "width": "full",
+            "placeholder": "در صورت وجود مغایرت، توضیحات لازم را وارد کنید…",
+            "dependencies": [
+              {
+                "when": { "field": "__reviewDecision", "operator": "eq", "value": "RETURN" },
+                "then": { "visible": true, "required": true },
+                "else": { "visible": false, "required": false, "clearValue": true }
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "decisions": ["APPROVE", "RETURN"],
+    "settings": {
+      "dir": "rtl",
+      "validateOnBlur": true,
+      "showRequiredIndicator": true
+    }
+  },
+  "formFileName": "internship.location.supervisor.verification.form.v1.json"
+}

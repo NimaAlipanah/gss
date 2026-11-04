@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://integratedsystems.local/spec-schema/entity-core-specs.external-services.schema.json",
+  "title": "External service bindings (logical names only)",
+  "description": "فقط نام و نوع سرویس خارجی برای ارجاع از اسپک سرویس (`actionSpec.type=external`). جزئیات اتصال (هاست، رمز، …) در محیط اجرا (.env) است و در اسپک نمی‌آید. مسیر فایل در `index.spec.json` → `entityCore.externalServices`. قرارداد کلید env: `SPEC_EXT_<SPEC_FOLDER_NORMALIZED>_<NAME_NORMALIZED>_`؛ هر segment با trim، تبدیل هر دنبالهٔ غیر `[A-Za-z0-9]` به `_`، حذف `_` اضافی ابتدا/انتها و uppercase ساخته می‌شود. مثال: `specFolder=edus-apps/idp/reg-test` و `name=reg-test-esxi` → `SPEC_EXT_EDUS_APPS_IDP_REG_TEST_REG_TEST_ESXI_`. برای `kind=esxi` کلیدها: `…BASE_URL`, `…USERNAME`, `…PASSWORD`, `…TLS_INSECURE`؛ برای `kind=http`: `…BASE_URL`, `…TIMEOUT_MS`, `…DEFAULT_HEADERS_JSON`, `…BEARER_TOKEN`؛ برای `kind=kafka`: `…BROKERS`, `…CLIENT_ID`, `…TOPIC`, `…SSL`, `…SASL_*`.",
+  "type": "object",
+  "properties": {
+    "external_services": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "نام منطقی",
+            "pattern": "^[a-zA-Z][a-zA-Z0-9_-]{0,63}$",
+            "description": "همان مقدار `external_service` در actionSpec سرویس؛ پیشوند `.env` از ترکیب `specFolder` و همین نام با تابع `externalServiceEnvKeyPrefix(specFolder, name)` ساخته می‌شود."
+          },
+          "kind": {
+            "type": "string",
+            "title": "نوع کانکتور",
+            "enum": ["esxi", "kafka", "http", "custom"],
+            "description": "پیاده‌سازی runtime؛ برای esxi/http/kafka کلیدهای env استاندارد شناخته‌شده از همین پیشوند ساخته می‌شوند."
+          },
+          "title": { "type": "string", "title": "عنوان نمایشی" },
+          "description": { "type": "string", "title": "توضیح" }
+        },
+        "required": ["name", "kind"],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": ["external_services"],
+  "additionalProperties": false
+}

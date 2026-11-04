@@ -1,0 +1,352 @@
+{
+  "key": "internship.staff.assignment.v1",
+  "name": "تخصیص نیروی اداری دوره",
+  "description": "فرآیند تخصیص نیروی اداری v10 — مدیر عوامل و ساعت را تخصیص می‌دهد و به منطقه می‌فرستد؛ تا قبل از تصمیم منطقه قابل اصلاح است؛ کارشناس منطقه تأیید یا بازگشت جهت اصلاح می‌زند؛ تأیید → ثبت نهایی در DB و پایان.",
+  "domain": "internship",
+  "version": 10,
+  "initialNode": "start",
+  "terminalNodes": [
+    "end_cancelled",
+    "end_region_approved",
+    "end_not_eligible"
+  ],
+  "meta": {
+    "flowCode": "INTERNSHIP_STAFF_ASSIGNMENT",
+    "title": "تخصیص نیروی اداری دوره (v10)",
+    "bpmnVersion": "V06_1405.08.06",
+    "analysisRef": "مستند فنی — منطق محاسباتی و استثنای مدیران دو‌کده + الگوی فلو کسب مجوز زمان‌بندی",
+    "integrationContract": "internship.classification-staff.integration.v1",
+    "referenceFlowStyle": "internship.request.approval.v1",
+    "changelog": [
+      "v10: recallPolicy — مدیر تا قبل از تصمیم منطقه می‌تواند عوامل/ساعت را اصلاح کند (lockSchoolEditUntilRegionDecision).",
+      "v9: پس از تأیید منطقه، ثبت نهایی در DB؛ حذف مسیر ارسال HRM از فرایند."
+    ],
+    "formRef": {
+      "staffAssignment": "فرم تخصیص نیروی اداری",
+      "formKey": "internship.staff.assignment.form.v1",
+      "formVersion": 6
+    },
+    "scopeNote": "مستقل از منوی ایجاد/ویرایش یک کلاس؛ تخصیص یک‌بار برای کل دوره در سطح آموزشگاه.",
+    "prerequisiteFlows": {
+      "classification": {
+        "flowKey": "internship.classification.v1",
+        "requires": [
+          "at_least_one_operational_class_with_classification_complete",
+          "all_classes_supervisor_assigned_before_region_submit"
+        ]
+      }
+    },
+    "subjectBinding": {
+      "subjectType": "internship_course_staff_profile",
+      "subjectIdPattern": "csp:{coursePermissionId}@{schoolOrgPath}",
+      "anchorTable": "internship.course_staff_assignment_profiles",
+      "oneProfilePerSchool": true
+    },
+    "roles": {
+      "SCHOOL_MANAGER": "مدیر هنرستان",
+      "REGION_EXPERT": "کارشناس منطقه"
+    },
+    "iamRoleBindings": {
+      "apps.internship.roles.school-manager": "SCHOOL_MANAGER",
+      "apps.internship.roles.region-expert": "REGION_EXPERT"
+    },
+    "kartablModuleIds": {
+      "region": "staff_assignment_region"
+    },
+    "businessStates": {
+      "not_started": "شروع نشده",
+      "eligible": "واجد شرایط",
+      "admin_draft": "پیش‌نویس عوامل اداری",
+      "submitted_to_region": "در انتظار بررسی کارشناس منطقه",
+      "region_returned": "بازگشت جهت اصلاح به مدیر",
+      "region_approved": "تأیید و ثبت نهایی — پایان فلو"
+    },
+    "legacyNodeAliases": {
+      "submit_to_hrm": "finalize_assignment",
+      "end_submitted_to_hrm": "end_region_approved",
+      "submitted_to_hrm": "region_approved"
+    },
+    "hourCapRules": {
+      "formulaVersion": "inside_x0.9_outside_x1.15",
+      "insideMultiplier": 0.9,
+      "outsideMultiplier": 1.15,
+      "individualHourCap": 146,
+      "schoolTotalFormula": "(classifiedInside × 0.9) + (classifiedOutside × 1.15)",
+      "tableSumNeverExceedsSchoolCap": true,
+      "individualNeverExceeds146": true
+    },
+    "dualSchoolManagerException": {
+      "enabled": true,
+      "appliesOnlyToPosition": "MANAGER",
+      "matchPersonBy": "nationalId",
+      "managerPersonalCap": "min(146, formula(students of BOTH schools))",
+      "floatHoursAcrossForms": true,
+      "crossSubmitGate": "on submit to region: hoursManager(this) + hoursManager(other) <= managerPersonalCap"
+    },
+    "regionReviewUi": {
+      "pattern": "same_as_timing_permit_region_review",
+      "formNode": "region_review",
+      "buttons": [
+        { "decision": "APPROVE", "label": "تأیید و ثبت نهایی" },
+        { "decision": "RETURN", "label": "بازگشت جهت اصلاح", "requireComment": true }
+      ],
+      "note": "دکمه‌ها روی خود نود فرم بررسی منطقه هستند — نه نودهای جدا با عنوان دکمه. تأیید = ماندگاری قطعی در DB."
+    },
+    "recallPolicy": {
+      "description": "مدیر تا قبل از ثبت تصمیم کارشناس منطقه (APPROVE/RETURN) می‌تواند عوامل و ساعت را اصلاح کند؛ پس از تصمیم فقط مسیر بازگشت منطقه.",
+      "schoolEditWhilePendingRegion": "region_decision IS NULL AND workflow_status = submitted_to_region"
+    },
+    "wizardDraftBehavior": {
+      "pattern": "loop_same_node",
+      "historyVia": "submit_form_SAVE_DRAFT"
+    },
+    "dataStores": {
+      "courseStaffProfile": { "table": "internship.course_staff_assignment_profiles" },
+      "adminStaffLines": { "table": "internship.course_admin_staff_assignments" },
+      "classStaffLines": {
+        "table": "internship.class_staff_assignments",
+        "managedInFlow": "internship.classification.v1"
+      },
+      "events": { "table": "internship.course_staff_assignment_events" }
+    },
+    "validationRuleKeys": {
+      "onAdminTableContinue": [
+        "admin.at_least_one",
+        "admin.only_administrative_personnel",
+        "admin.individual_hour_cap",
+        "admin.total_within_school_cap",
+        "admin.hours_non_negative"
+      ],
+      "onSubmitToRegion": [
+        "admin.individual_hour_cap",
+        "admin.total_within_school_cap",
+        "admin.dual_school_manager_cross_cap",
+        "gate_staff_submit_region_requires_supervisors"
+      ]
+    }
+  },
+  "nodes": {
+    "start": {
+      "id": "start",
+      "type": "task.start",
+      "name": "شروع",
+      "next": "check_classification_complete"
+    },
+    "check_classification_complete": {
+      "id": "check_classification_complete",
+      "type": "task.gateway",
+      "name": "بررسی حداقل یک کلاس کلاس‌بندی‌شده",
+      "config": {
+        "check": "operational_classes.classification_complete >= 1",
+        "scope": "course_permission_id + school_org_path"
+      },
+      "branches": [
+        { "decision": "ELIGIBLE", "target": "compute_hour_cap" },
+        { "decision": "NOT_ELIGIBLE", "target": "end_not_eligible" }
+      ]
+    },
+    "compute_hour_cap": {
+      "id": "compute_hour_cap",
+      "type": "task.sideEffect",
+      "name": "محاسبه سقف کل ساعات اداری آموزشگاه",
+      "config": {
+        "effect": "recompute_course_admin_hour_caps",
+        "alsoComputeDualSchoolManagerPersonalCap": true
+      },
+      "next": "step_hour_cap_summary"
+    },
+    "end_not_eligible": {
+      "id": "end_not_eligible",
+      "type": "task.end",
+      "name": "پایان — فاقد کلاس کلاس‌بندی‌شده"
+    },
+    "step_hour_cap_summary": {
+      "id": "step_hour_cap_summary",
+      "type": "task.form",
+      "name": "نمایش سقف کل ساعات اداری آموزشگاه",
+      "sort_order": 1,
+      "wizard_item": true,
+      "config": {
+        "formKey": "internship.staff.assignment.form.v1",
+        "activeSectionId": "step_hour_cap_summary",
+        "assignedRole": "SCHOOL_MANAGER",
+        "businessState": "eligible",
+        "decisions": ["CONTINUE", "SAVE_DRAFT", "CANCEL"]
+      },
+      "branches": [
+        { "decision": "CONTINUE", "target": "check_supervisors_before_admin" },
+        { "decision": "SAVE_DRAFT", "target": "step_hour_cap_summary" },
+        { "decision": "CANCEL", "target": "end_cancelled" }
+      ]
+    },
+    "check_supervisors_before_admin": {
+      "id": "check_supervisors_before_admin",
+      "type": "task.gateway",
+      "name": "بررسی مربی ناظر همه کلاس‌ها",
+      "config": {
+        "check": "ALL operational_classes.class_staff_status IN (supervisor_assigned, complete)",
+        "scope": "course_permission_id + school_org_path",
+        "onFailure": {
+          "message": "همه کلاس‌های این دوره باید در فرآیند کلاس‌بندی مربی ناظر داشته باشند.",
+          "deepLink": "class-classification"
+        }
+      },
+      "branches": [
+        { "decision": "OK", "target": "step_admin_staff_table" },
+        { "decision": "MISSING_SUPERVISOR", "target": "step_hour_cap_summary" }
+      ]
+    },
+    "step_admin_staff_table": {
+      "id": "step_admin_staff_table",
+      "type": "task.form",
+      "name": "انتخاب عوامل اداری و تخصیص ساعت",
+      "sort_order": 2,
+      "wizard_item": true,
+      "config": {
+        "formKey": "internship.staff.assignment.form.v1",
+        "activeSectionId": "step_admin_staff_table",
+        "assignedRole": "SCHOOL_MANAGER",
+        "businessState": "admin_draft",
+        "decisions": ["CONTINUE", "SAVE_DRAFT", "BACK"],
+        "validationRuleKeys": [
+          "admin.at_least_one",
+          "admin.only_administrative_personnel",
+          "admin.individual_hour_cap",
+          "admin.total_within_school_cap",
+          "admin.hours_non_negative",
+          "admin.dual_school_manager_cross_cap"
+        ]
+      },
+      "branches": [
+        { "decision": "CONTINUE", "target": "step_admin_summary" },
+        { "decision": "SAVE_DRAFT", "target": "step_admin_staff_table" },
+        { "decision": "BACK", "target": "step_hour_cap_summary" }
+      ]
+    },
+    "step_admin_summary": {
+      "id": "step_admin_summary",
+      "type": "task.form",
+      "name": "خلاصه و ارسال به منطقه",
+      "sort_order": 3,
+      "wizard_item": true,
+      "config": {
+        "formKey": "internship.staff.assignment.form.v1",
+        "activeSectionId": "step_admin_summary",
+        "assignedRole": "SCHOOL_MANAGER",
+        "decisions": ["SUBMIT", "SAVE_DRAFT", "BACK"],
+        "validationRuleKeys": [
+          "admin.individual_hour_cap",
+          "admin.total_within_school_cap",
+          "admin.dual_school_manager_cross_cap"
+        ]
+      },
+      "branches": [
+        { "decision": "SUBMIT", "target": "notify_region_assigned" },
+        { "decision": "SAVE_DRAFT", "target": "step_admin_summary" },
+        { "decision": "BACK", "target": "step_admin_staff_table" }
+      ]
+    },
+    "notify_region_assigned": {
+      "id": "notify_region_assigned",
+      "type": "task.send",
+      "name": "اعلان ارسال به کارشناس منطقه",
+      "config": {
+        "endpoint": "/api/v1/internship/course-staff-profiles/:id/submit-to-region",
+        "method": "POST",
+        "bodyFromContext": "formData",
+        "setWorkflowStatus": "submitted_to_region",
+        "lockSchoolEditUntilRegionDecision": true,
+        "revalidateDualSchoolManagerCrossCap": true,
+        "continueOnError": false
+      },
+      "next": "region_review"
+    },
+    "region_review": {
+      "id": "region_review",
+      "type": "task.form",
+      "name": "بررسی و تأیید کارشناس منطقه",
+      "description": "دو دکمه در UI: تأیید | بازگشت جهت اصلاح (مثل region_review در کسب مجوز زمان‌بندی)",
+      "config": {
+        "formKey": "internship.staff.assignment.form.v1",
+        "activeSectionId": "step_region_review",
+        "assignedRole": "REGION_EXPERT",
+        "businessState": "submitted_to_region",
+        "kartablModule": "staff_assignment_region",
+        "kartablTitle": "بررسی و تأیید نیروی اداری کارآموزی مدارس",
+        "decisions": ["APPROVE", "RETURN"]
+      },
+      "branches": [
+        { "decision": "APPROVE", "target": "finalize_assignment" },
+        { "decision": "RETURN", "target": "notify_return_to_school" }
+      ]
+    },
+    "finalize_assignment": {
+      "id": "finalize_assignment",
+      "type": "task.sideEffect",
+      "name": "ثبت نهایی تخصیص در پایگاه داده",
+      "description": "پس از تأیید منطقه — ماندگاری ساعت‌ها و عوامل در course_admin_staff_assignments، snapshot در form_data.approvedAssignment، قفل پروفایل با workflow_status=region_approved. ارسال HRM نداریم.",
+      "config": {
+        "effect": "finalize_staff_assignment_region_approval",
+        "setWorkflowStatus": "region_approved",
+        "lockSchoolEdit": true,
+        "persistTables": [
+          "internship.course_admin_staff_assignments",
+          "internship.course_staff_assignment_profiles"
+        ],
+        "snapshotField": "form_data.approvedAssignment"
+      },
+      "next": "end_region_approved"
+    },
+    "end_region_approved": {
+      "id": "end_region_approved",
+      "type": "task.end",
+      "name": "پایان — تأیید و ثبت نهایی"
+    },
+    "notify_return_to_school": {
+      "id": "notify_return_to_school",
+      "type": "task.send",
+      "name": "اعلان بازگشت جهت اصلاح به مدیر هنرستان",
+      "config": {
+        "endpoint": "/api/v1/internship/course-staff-profiles/:id/return-to-school",
+        "method": "POST",
+        "bodyFromContext": "formData",
+        "setWorkflowStatus": "region_returned",
+        "requireComment": true,
+        "reopenSchoolEdit": true,
+        "continueOnError": false
+      },
+      "next": "school_edit_after_return"
+    },
+    "school_edit_after_return": {
+      "id": "school_edit_after_return",
+      "type": "task.form",
+      "name": "اصلاح عوامل اداری توسط مدیر هنرستان",
+      "description": "معادل school_edit_after_return در کسب مجوز زمان‌بندی — پس از RETURN منطقه",
+      "config": {
+        "formKey": "internship.staff.assignment.form.v1",
+        "activeSectionId": "step_admin_staff_table",
+        "assignedRole": "SCHOOL_MANAGER",
+        "businessState": "region_returned",
+        "showRegionReturnComment": true,
+        "decisions": ["RESUBMIT", "SAVE_DRAFT"],
+        "validationRuleKeys": [
+          "admin.at_least_one",
+          "admin.only_administrative_personnel",
+          "admin.individual_hour_cap",
+          "admin.total_within_school_cap",
+          "admin.hours_non_negative",
+          "admin.dual_school_manager_cross_cap"
+        ]
+      },
+      "branches": [
+        { "decision": "RESUBMIT", "target": "notify_region_assigned" },
+        { "decision": "SAVE_DRAFT", "target": "school_edit_after_return" }
+      ]
+    },
+    "end_cancelled": {
+      "id": "end_cancelled",
+      "type": "task.end",
+      "name": "پایان — انصراف"
+    }
+  }
+}

@@ -1,0 +1,393 @@
+{
+  "key": "internship.classification.v1",
+  "name": "کلاس‌بندی هنرجویان",
+  "description": "فرآیند کلاس‌بندی — per operational class (oc:). شش گام: شروع → انتخاب مجوز → نام کلاس و هنرجویان → مربی ناظر (هنرآموز/استادکار) → خلاصه و تأیید → پایان. عوامل اداری دوره در این فرآیند نیستند.",
+  "domain": "internship",
+  "version": 6,
+  "initialNode": "start",
+  "terminalNodes": [
+    "end_cancelled",
+    "end_classification_complete"
+  ],
+  "meta": {
+    "flowCode": "INTERNSHIP_CLASSIFICATION",
+    "title": "کلاس‌بندی هنرجویان (v6)",
+    "bpmnVersion": "V03_1405.04.23",
+    "analysisRef": "تحلیل سامانه کارورزی — بخش کلاس‌بندی",
+    "integrationContract": "internship.classification-staff.integration.v1",
+    "formRef": {
+      "classification": "فرم کلاس‌بندی",
+      "formKey": "internship.classification.form.v1"
+    },
+    "roles": {
+      "SCHOOL_MANAGER": "مدیر هنرستان"
+    },
+    "iamRoleBindings": {
+      "apps.internship.roles.school-manager": "SCHOOL_MANAGER"
+    },
+    "processPath": [
+      "مدیر دکمه کلاس‌بندی را می‌زند",
+      "مجوز/دوره را انتخاب می‌کند",
+      "نام کلاس و هنرجویان را ثبت می‌کند",
+      "مربی ناظر را از لیست هنرآموز و استادکار همان هنرستان انتخاب می‌کند",
+      "خلاصه را تأیید می‌کند",
+      "پایان کلاس‌بندی"
+    ],
+    "classRules": {
+      "maxStudents": 30,
+      "minStudents": 1,
+      "classNameTrim": true,
+      "classNameRequired": true,
+      "classNameMaxLength": 100,
+      "classNameUniquePerCourse": true,
+      "classTypeDerivedFromCourse": true,
+      "oneActiveClassPerStudentPerCourse": true,
+      "requiresFinalizedInternshipLocation": false,
+      "requiresConsentLetterForSelection": false,
+      "studentSelectability": {
+        "showAllListed": true,
+        "hardBlockOnlyIfAlreadyClassified": true,
+        "disableIfMajorGroupMismatch": true,
+        "disableIfAlreadyInActiveClass": true,
+        "note": "همه هنرجویان لیست نمایش داده می‌شوند؛ فقط عدم تطابق گروه رشته یا کلاس‌بندی قبلی انتخاب را غیرفعال می‌کند."
+      },
+      "eligibleStudentGrades": [
+        "11",
+        "12"
+      ],
+      "matchByMajorGroupOfPermit": true,
+      "classNamingRules": {
+        "allowMultipleClassesPerCourse": true,
+        "secondAndLaterClassSuffix": "2",
+        "suffixSeparator": " ",
+        "suffixMode": "append_to_base_name",
+        "exampleFirst": "هنرستان فنی حرفه‌ای شریعتی",
+        "exampleSecond": "هنرستان فنی حرفه‌ای شریعتی 2",
+        "serverMaySuggestSuffix": true
+      }
+    },
+    "supervisorRules": {
+      "requiredRole": "INTERNAL_MENTOR",
+      "sourceRoles": [
+        "ART_TEACHER",
+        "MASTER_CRAFTSMAN"
+      ],
+      "sourceRoleLabels": {
+        "ART_TEACHER": "هنرآموز",
+        "MASTER_CRAFTSMAN": "استادکار"
+      },
+      "sourceScope": "same_school_educational_roster",
+      "maxPerClass": 1,
+      "oneActiveClassPerSupervisorPerCourse": true,
+      "matchSchoolGender": true,
+      "matchMajorGroupOfPermit": true,
+      "showAllListed": true,
+      "disableIfMajorGroupMismatch": true,
+      "disableIfAlreadyAssignedInActiveClass": true,
+      "preferSameMajor": true,
+      "allowRegionalGuest": false,
+      "personnelSource": "/api/v1/internship/personnel/educational",
+      "persistenceTable": "internship.class_staff_assignments",
+      "denormalizedField": "operational_classes.supervisor_id",
+      "note": "مربی ناظر فقط از هنرآموز و استادکار همان هنرستان؛ همه در لیست دیده می‌شوند ولی فقط هم‌گروه رشته با مجوز قابل انتخاب‌اند."
+    },
+    "optionalClassStaffRoles": {
+      "outside_school": [],
+      "inside_school": [],
+      "note": "عوامل اداری و نقش‌های غیر از مربی ناظر در این فرآیند نیستند."
+    },
+    "businessStates": {
+      "draft": "پیش‌نویس",
+      "course_selected": "مجوز انتخاب شده",
+      "class_created": "کلاس و هنرجویان ثبت شد",
+      "supervisor_assigned": "مربی ناظر تخصیص یافت",
+      "classification_complete": "کلاس‌بندی تکمیل شد"
+    },
+    "separateFromAdminStaff": {
+      "adminStaffFlowKey": "internship.staff.assignment.v1",
+      "note": "تخصیص عوامل اداری فرآیند جداست و از نودهای این فلو فراخوانی یا handoff نمی‌شود."
+    },
+    "wizardDraftBehavior": {
+      "pattern": "persist_each_step_like_location_wizard",
+      "persistOnAdvance": true,
+      "persistOnSaveDraft": true,
+      "referenceFlow": "internship.location.registration.v1",
+      "historyVia": "submit_form_SAVE_DRAFT_or_step_decision",
+      "note": "با CONTINUE / CREATE_CLASS / ASSIGN_SUPERVISOR دادهٔ همان گام در operational_classes (و membership) ذخیره می‌شود و نمونه ACTIVE می‌ماند. SAVE_DRAFT همان گام را loop می‌کند و history ثبت می‌شود."
+    },
+    "kartablModuleIds": {
+      "classes": "class_classification"
+    },
+    "kartablLegacyKeys": {
+      "classification_wizard": "classes"
+    },
+    "legacyPages": {
+      "managerClassification": "ClassClassificationPage.jsx",
+      "classList": "ClassManagementPage.jsx"
+    },
+    "dataStores": {
+      "operationalClasses": {
+        "table": "internship.operational_classes",
+        "subjectIdPattern": "oc:{operationalClassId}",
+        "classStaffStatusField": "class_staff_status",
+        "supervisorIdField": "supervisor_id",
+        "updatedOnComplete": {
+          "classification_complete": true,
+          "class_staff_status": "supervisor_assigned",
+          "flow_business_state": "classification_complete"
+        }
+      },
+      "classStaffAssignments": {
+        "table": "internship.class_staff_assignments"
+      }
+    },
+    "uiPresentation": {
+      "mode": "single_page_wizard",
+      "legacyPage": "ClassClassificationPage.jsx",
+      "route": "class-classification",
+      "stepToNode": {
+        "1": "step_select_course",
+        "2": "step_create_class",
+        "3": "step_assign_supervisor",
+        "4": "step_classification_summary"
+      }
+    },
+    "runtimeDriveSequence": [
+      {
+        "node": "step_select_course",
+        "decision": "CONTINUE"
+      },
+      {
+        "node": "step_create_class",
+        "decision": "CREATE_CLASS"
+      },
+      {
+        "node": "step_assign_supervisor",
+        "decision": "ASSIGN_SUPERVISOR"
+      },
+      {
+        "node": "step_classification_summary",
+        "decision": "FINISH_CLASSIFICATION"
+      }
+    ]
+  },
+  "nodes": {
+    "start": {
+      "id": "start",
+      "name": "شروع — کلاس‌بندی",
+      "type": "task.start",
+      "next": "step_select_course",
+      "description": "مدیر از کارتابل/منو دکمه کلاس‌بندی را می‌زند"
+    },
+    "step_select_course": {
+      "id": "step_select_course",
+      "name": "انتخاب مجوز / دوره",
+      "type": "task.form",
+      "sort_order": 1,
+      "wizard_item": true,
+      "description": "مرحله ۱ — انتخاب مجوز تأییدشده",
+      "config": {
+        "formKey": "internship.classification.form.v1",
+        "formMode": "wizard",
+        "assignedRole": "SCHOOL_MANAGER",
+        "businessState": "draft",
+        "activeSectionId": "step_course_selection",
+        "uiStepKey": "course",
+        "legacyRoute": "class-classification",
+        "persistOnSubmit": true,
+        "decisions": [
+          "CONTINUE",
+          "SAVE_DRAFT",
+          "CANCEL"
+        ],
+        "validationRuleKeys": [
+          "course.must_be_selected",
+          "course.must_belong_to_manager_school",
+          "course.must_support_class_creation"
+        ]
+      },
+      "branches": [
+        {
+          "decision": "CONTINUE",
+          "target": "step_create_class"
+        },
+        {
+          "decision": "SAVE_DRAFT",
+          "target": "step_select_course"
+        },
+        {
+          "decision": "CANCEL",
+          "target": "end_cancelled"
+        }
+      ]
+    },
+    "step_create_class": {
+      "id": "step_create_class",
+      "name": "نام کلاس و انتخاب هنرجویان",
+      "type": "task.form",
+      "sort_order": 2,
+      "wizard_item": true,
+      "description": "مرحله ۲ — نام کلاس + لیست هنرجویان (نمایش همه؛ انتخاب فقط هم‌گروه رشته و غیرکلاس‌بندی‌شده)",
+      "config": {
+        "formKey": "internship.classification.form.v1",
+        "formMode": "wizard",
+        "assignedRole": "SCHOOL_MANAGER",
+        "businessState": "course_selected",
+        "activeSectionId": "step_class_creation",
+        "uiStepKey": "class",
+        "legacyRoute": "class-classification",
+        "persistOnSubmit": true,
+        "decisions": [
+          "CREATE_CLASS",
+          "SAVE_DRAFT",
+          "BACK"
+        ],
+        "validationRuleKeys": [
+          "class.name_required",
+          "class.name_max_length",
+          "class.name_unique_in_course",
+          "class.min_one_student",
+          "class.max_thirty_students",
+          "student.no_duplicate_active_class",
+          "student.major_group_must_match_permit"
+        ]
+      },
+      "branches": [
+        {
+          "decision": "CREATE_CLASS",
+          "target": "step_assign_supervisor"
+        },
+        {
+          "decision": "SAVE_DRAFT",
+          "target": "step_create_class"
+        },
+        {
+          "decision": "BACK",
+          "target": "step_select_course"
+        }
+      ]
+    },
+    "step_assign_supervisor": {
+      "id": "step_assign_supervisor",
+      "name": "تخصیص مربی ناظر",
+      "type": "task.form",
+      "sort_order": 3,
+      "wizard_item": true,
+      "description": "مرحله ۳ — یک مربی ناظر از هنرآموز/استادکار همان هنرستان",
+      "config": {
+        "formKey": "internship.classification.form.v1",
+        "formMode": "wizard",
+        "assignedRole": "SCHOOL_MANAGER",
+        "businessState": "class_created",
+        "activeSectionId": "step_assign_supervisor",
+        "uiStepKey": "supervisor",
+        "legacyRoute": "class-classification",
+        "persistOnSubmit": true,
+        "decisions": [
+          "ASSIGN_SUPERVISOR",
+          "SAVE_DRAFT",
+          "BACK"
+        ],
+        "validationRuleKeys": [
+          "supervisor.required",
+          "supervisor.one_per_class",
+          "supervisor.must_be_art_teacher_or_master_craftsman",
+          "supervisor.major_group_must_match_permit",
+          "supervisor.one_class_per_person_per_course",
+          "supervisor.gender_match_school"
+        ]
+      },
+      "branches": [
+        {
+          "decision": "ASSIGN_SUPERVISOR",
+          "target": "step_classification_summary"
+        },
+        {
+          "decision": "SAVE_DRAFT",
+          "target": "step_assign_supervisor"
+        },
+        {
+          "decision": "BACK",
+          "target": "step_create_class"
+        }
+      ]
+    },
+    "step_classification_summary": {
+      "id": "step_classification_summary",
+      "name": "خلاصه و تأیید کلاس‌بندی",
+      "type": "task.form",
+      "sort_order": 4,
+      "wizard_item": true,
+      "description": "مرحله ۴ — بازبینی و تأیید نهایی",
+      "config": {
+        "formKey": "internship.classification.form.v1",
+        "formMode": "wizard",
+        "assignedRole": "SCHOOL_MANAGER",
+        "businessState": "supervisor_assigned",
+        "activeSectionId": "step_classification_summary",
+        "uiStepKey": "summary",
+        "legacyRoute": "class-classification",
+        "persistOnSubmit": true,
+        "decisions": [
+          "FINISH_CLASSIFICATION",
+          "SAVE_DRAFT",
+          "BACK"
+        ],
+        "validationRuleKeys": [
+          "class.name_required",
+          "class.min_one_student",
+          "class.max_thirty_students",
+          "supervisor.required",
+          "student.no_duplicate_active_class",
+          "student.major_group_must_match_permit",
+          "supervisor.major_group_must_match_permit"
+        ]
+      },
+      "branches": [
+        {
+          "decision": "FINISH_CLASSIFICATION",
+          "target": "side_effect_finalize_class"
+        },
+        {
+          "decision": "SAVE_DRAFT",
+          "target": "step_classification_summary"
+        },
+        {
+          "decision": "BACK",
+          "target": "step_assign_supervisor"
+        }
+      ]
+    },
+    "side_effect_finalize_class": {
+      "id": "side_effect_finalize_class",
+      "name": "ثبت تکمیل کلاس‌بندی",
+      "type": "task.sideEffect",
+      "description": "علامت‌گذاری operational_classes.classification_complete — بدون دست‌زدن به عوامل اداری / course_staff_assignment_profiles",
+      "config": {
+        "effect": "finalize_operational_class_classification",
+        "setOperationalClass": {
+          "classification_complete": true,
+          "class_staff_status": "supervisor_assigned",
+          "flow_business_state": "classification_complete"
+        },
+        "doesNotTouch": [
+          "course_staff_assignment_profiles",
+          "course_admin_staff_assignments"
+        ],
+        "implementationPhase": "service_api"
+      },
+      "next": "end_classification_complete"
+    },
+    "end_classification_complete": {
+      "id": "end_classification_complete",
+      "name": "پایان — کلاس‌بندی تکمیل شد",
+      "type": "task.end",
+      "description": "فرآیند کلاس‌بندی تمام شد. عوامل اداری در فرآیند جداگانه (در صورت نیاز) انجام می‌شود."
+    },
+    "end_cancelled": {
+      "id": "end_cancelled",
+      "name": "پایان — انصراف",
+      "type": "task.end"
+    }
+  }
+}

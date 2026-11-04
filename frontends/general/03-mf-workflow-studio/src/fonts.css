@@ -1,0 +1,6 @@
+/* هم‌راستا با mf-student-pre-registration؛ فونت از @fontsource/vazirmatn در main.tsx */
+html,
+body,
+#root {
+  font-family: 'Vazirmatn', 'IRANSans', Tahoma, sans-serif;
+}

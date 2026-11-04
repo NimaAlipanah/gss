@@ -1,0 +1,612 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://integratedsystems.local/spec-schema/entity-core-specs.services.schema.json",
+  "title": "Entity Core Services Import",
+  "description": "ساختار import فایل سرویس (`*.service.json`). `actionSpec` یا جداول entity-core است یا `type=external` (فقط نام سرویس خارجی، عملیات، طرح پارامترها — بدون دادهٔ اتصال). bindingهای منطقی در فایل جدا `*.external-services.json` طبق `index.spec.json` → `entityCore.externalServices`. قرارداد invoke-spec در `invoke-spec-request.schema.json`.",
+  "type": "object",
+  "properties": {
+    "services": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/serviceItem"
+      }
+    }
+  },
+  "required": [
+    "services"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "entityRefArray": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "pathParamBinding": {
+      "type": "object",
+      "title": "ستون ↔ نام پارامتر مسیر",
+      "properties": {
+        "column": {
+          "type": "string",
+          "title": "ستون"
+        },
+        "param": {
+          "type": "string",
+          "title": "نام پارامتر در path"
+        }
+      },
+      "required": [
+        "column",
+        "param"
+      ],
+      "additionalProperties": true
+    },
+    "serviceActionSpecExternal": {
+      "type": "object",
+      "title": "actionSpec — سرویس خارجی",
+      "description": "فقط `external_service` (نام در فایل external-services)، `operation` و `parameters` (طرح JSON برای ورودی). اتصال از .env است؛ در اسپک سرویس دادهٔ اتصال نیست.",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "external",
+          "title": "نوع actionSpec"
+        },
+        "external_service": {
+          "type": "string",
+          "title": "نام binding منطقی",
+          "description": "باید با یکی از `external_services[].name` در فایل external-services همان محصول یکسان باشد.",
+          "minLength": 1
+        },
+        "operation": {
+          "type": "string",
+          "title": "نام عملیات",
+          "minLength": 1
+        },
+        "parameters": {
+          "type": "object",
+          "title": "طرح ورودی",
+          "description": "زیرمجموعهٔ JSON Schema (مثلاً type: object، properties، required) برای اعتبارسنجی بدنهٔ invoke؛ برای بدون فیلد `{}` کافی است.",
+          "additionalProperties": true
+        }
+      },
+      "required": ["type", "external_service", "operation", "parameters"],
+      "additionalProperties": true
+    },
+    "serviceActionSpecEntityCoreDataTables": {
+      "type": "object",
+      "title": "actionSpec — جداول entity-core",
+      "description": "هم‌تراز با spec-runtime: actionSpecInvoke، actionSpecListQuery، actionSpecMutation. فیلدها بسته به type معنا دارند؛ نوع را اول انتخاب کنید.",
+      "properties": {
+        "type": {
+          "type": "string",
+          "title": "نوع actionSpec",
+          "enum": [
+            "list",
+            "detail",
+            "create",
+            "update",
+            "delete",
+            "import",
+            "export",
+            "batch_lookup",
+            "noop",
+            "literal"
+          ]
+        },
+        "data_table_name": {
+          "type": "string",
+          "title": "نام منطقی جدول (dt_*)",
+          "description": "برای list/detail/create/update/delete/export/import — باید در سند data-tables همان محصول (index.spec.json → entityCore.dataTables) ثبت شده باشد؛ در ادیتور با `specFolder` و `workspace` در زمینهٔ فرم از GET /inspector/specs/:specFolder/data-tables/logical-name-options?workspace=N پر می‌شود.",
+          "x-ui": {
+            "dir": "ltr",
+            "optionsDataSource": {
+              "endpoint": "inspector/specs/:specFolder/data-tables/logical-name-options",
+              "paramMap": {
+                "specFolder": "specFolder",
+                "workspace": "workspace"
+              },
+              "requiredParamKeys": [
+                "specFolder"
+              ]
+            }
+          }
+        },
+        "attributes": {
+          "$ref": "#/$defs/entityRefArray",
+          "title": "ستون‌های SELECT",
+          "description": "الزامی برای list، detail، export. نام ستون فیزیکی؛ از `meta_columns` و ویژگی‌های entity-types با همان `data_table_name`. ابتدا `data_table_name` را انتخاب کنید.",
+          "x-relevantWhen": {
+            "field": "type",
+            "in": ["list", "detail", "export"]
+          },
+          "x-ui": {
+            "widget": "chipList",
+            "optionsDataSource": {
+              "endpoint": "inspector/specs/:specFolder/data-tables/attributes-options",
+              "paramMap": {
+                "specFolder": "specFolder",
+                "workspace": "workspace",
+                "dataTableName": "data_table_name"
+              },
+              "requiredParamKeys": [
+                "specFolder",
+                "dataTableName"
+              ]
+            }
+          }
+        },
+        "writable_columns": {
+          "$ref": "#/$defs/entityRefArray",
+          "title": "ستون‌های قابل نوشتن",
+          "description": "برای create/update.",
+          "x-relevantWhen": {
+            "field": "type",
+            "in": ["create", "update"]
+          },
+          "x-ui": {
+            "widget": "chipList",
+            "optionsDataSource": {
+              "endpoint": "inspector/specs/:specFolder/data-tables/attributes-options",
+              "paramMap": {
+                "specFolder": "specFolder",
+                "workspace": "workspace",
+                "dataTableName": "data_table_name"
+              },
+              "requiredParamKeys": [
+                "specFolder",
+                "dataTableName"
+              ]
+            }
+          }
+        },
+        "required": {
+          "$ref": "#/$defs/entityRefArray",
+          "title": "فیلدهای اجباری بدنه (create)",
+          "x-relevantWhen": {
+            "field": "type",
+            "in": ["create"]
+          },
+          "x-ui": {
+            "widget": "chipList",
+            "optionsDataSource": {
+              "endpoint": "inspector/specs/:specFolder/data-tables/attributes-options",
+              "paramMap": {
+                "specFolder": "specFolder",
+                "workspace": "workspace",
+                "dataTableName": "data_table_name"
+              },
+              "requiredParamKeys": [
+                "specFolder",
+                "dataTableName"
+              ]
+            }
+          }
+        },
+        "jsonb_columns": {
+          "$ref": "#/$defs/entityRefArray",
+          "title": "ستون‌های JSONB",
+          "x-ui": {
+            "widget": "chipList",
+            "optionsDataSource": {
+              "endpoint": "inspector/specs/:specFolder/data-tables/attributes-options",
+              "paramMap": {
+                "specFolder": "specFolder",
+                "workspace": "workspace",
+                "dataTableName": "data_table_name"
+              },
+              "requiredParamKeys": [
+                "specFolder",
+                "dataTableName"
+              ]
+            }
+          }
+        },
+        "columns": {
+          "$ref": "#/$defs/entityRefArray",
+          "title": "ستون‌های import",
+          "description": "فقط برای type=import (و شاخهٔ batch از create).",
+          "x-relevantWhen": {
+            "field": "type",
+            "in": ["import"]
+          },
+          "x-ui": {
+            "widget": "chipList",
+            "optionsDataSource": {
+              "endpoint": "inspector/specs/:specFolder/data-tables/attributes-options",
+              "paramMap": {
+                "specFolder": "specFolder",
+                "workspace": "workspace",
+                "dataTableName": "data_table_name"
+              },
+              "requiredParamKeys": [
+                "specFolder",
+                "dataTableName"
+              ]
+            }
+          }
+        },
+        "body_key": {
+          "type": "string",
+          "title": "مسیر آرایهٔ ردیف‌ها در بدنه",
+          "description": "وقتی بدنه آبجکت است: نام فیلد یا مسیر نقطه‌دار تا آرایهٔ رکوردها (مثل `items` یا `content.items`). اگر نباشد، `import_body_key` و سپس `items` در نظر گرفته می‌شود.",
+          "x-relevantWhen": {
+            "field": "type",
+            "in": ["import"]
+          },
+          "x-ui": {
+            "dir": "ltr"
+          }
+        },
+        "upsert_on": {
+          "$ref": "#/$defs/entityRefArray",
+          "title": "کلید ON CONFLICT (import)",
+          "x-relevantWhen": {
+            "field": "type",
+            "in": ["import"]
+          },
+          "x-ui": {
+            "widget": "chipList",
+            "optionsDataSource": {
+              "endpoint": "inspector/specs/:specFolder/data-tables/attributes-options",
+              "paramMap": {
+                "specFolder": "specFolder",
+                "workspace": "workspace",
+                "dataTableName": "data_table_name"
+              },
+              "requiredParamKeys": [
+                "specFolder",
+                "dataTableName"
+              ]
+            }
+          }
+        },
+
+        "import_columns": {
+          "$ref": "#/$defs/entityRefArray",
+          "title": "ستون‌های import در create دسته‌ای",
+          "x-relevantWhen": {
+            "field": "type",
+            "in": ["import"]
+          },
+          "x-ui": {
+            "widget": "chipList",
+            "optionsDataSource": {
+              "endpoint": "inspector/specs/:specFolder/data-tables/attributes-options",
+              "paramMap": {
+                "specFolder": "specFolder",
+                "workspace": "workspace",
+                "dataTableName": "data_table_name"
+              },
+              "requiredParamKeys": [
+                "specFolder",
+                "dataTableName"
+              ]
+            }
+          }
+        },
+        "server_now_columns": {
+          "$ref": "#/$defs/entityRefArray",
+          "title": "ستون‌های NOW() در update",
+          "x-relevantWhen": {
+            "field": "type",
+            "in": ["update"]
+          },
+          "x-ui": {
+            "widget": "chipList",
+            "optionsDataSource": {
+              "endpoint": "inspector/specs/:specFolder/data-tables/attributes-options",
+              "paramMap": {
+                "specFolder": "specFolder",
+                "workspace": "workspace",
+                "dataTableName": "data_table_name"
+              },
+              "requiredParamKeys": [
+                "specFolder",
+                "dataTableName"
+              ]
+            }
+          }
+        },
+        "query": {
+          "type": "object",
+          "title": "پیش‌فرض/محدودیت query (list)",
+          "description": "مثلاً q، limit، offset با default و max.",
+          "additionalProperties": true
+        },
+        "order": {
+          "type": "array",
+          "title": "ORDER BY (list / export)",
+          "x-relevantWhen": {
+            "field": "type",
+            "in": ["list", "export"]
+          },
+          "items": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 2,
+            "prefixItems": [{ "type": "string" }, { "type": "string" }],
+            "items": false
+          }
+        },
+        "where": {
+          "type": "object",
+          "title": "شرط‌های WHERE (list)",
+          "additionalProperties": true
+        },
+        "path_param_eq": {
+          "type": "array",
+          "title": "فیلتر از مسیر (list)",
+          "description": "مثلاً pre_registration_id = :id",
+          "items": {
+            "$ref": "#/$defs/pathParamBinding"
+          }
+        },
+        "id_param": {
+          "type": "string",
+          "title": "نام پارامتر مسیر برای کلید (detail/update/delete)",
+          "description": "پیش‌فرض: id"
+        },
+        "pk_column": {
+          "type": "string",
+          "title": "نام ستون PK در جدول",
+          "description": "پیش‌فرض id؛ برای کلید غیر id مثل natcode."
+        },
+        "id_from_body": {
+          "type": "string",
+          "title": "کلید update از بدنه به‌جای path",
+          "description": "برای guard_junction / به‌روزرسانی با شناسه در body."
+        },
+        "path_param_defaults": {
+          "type": "object",
+          "title": "پر کردن ستون از path (create)",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "fixed_updates": {
+          "type": "object",
+          "title": "مقادیر ثابت PATCH (update)",
+          "additionalProperties": true
+        },
+        "create_auto_fill": {
+          "type": "object",
+          "title": "پرکردن خودکار (create)",
+          "description": "مثلاً { \"tracking_code\": \"uuid\" } برای فیلدهای خالی.",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "create_fixed_values": {
+          "type": "object",
+          "title": "مقادیر پیش‌فرض اگر در بدنه نبود (create)",
+          "additionalProperties": true
+        },
+        "where_path_params": {
+          "type": "array",
+          "title": "کلید مرکب (delete)",
+          "items": {
+            "$ref": "#/$defs/pathParamBinding"
+          }
+        },
+        "guard_junction": {
+          "type": "object",
+          "title": "محافظ junction (update)",
+          "properties": {
+            "data_table_name": {
+              "type": "string"
+            },
+            "pre_registration_param": {
+              "type": "string"
+            },
+            "guardian_body_key": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": true
+        },
+        "resolve_pk_from": {
+          "type": "object",
+          "title": "resolve PK از جدول والد (update)",
+          "properties": {
+            "data_table_name": {
+              "type": "string"
+            },
+            "path_param": {
+              "type": "string"
+            },
+            "fk_column": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": true
+        },
+        "max_rows": {
+          "type": "number",
+          "title": "حداکثر ردیف export",
+          "description": "پیش‌فرض در runtime تا حدود ۱۰۰۰۰، سقف ۵۰۰۰۰."
+        },
+        "import_batch": {
+          "type": "boolean",
+          "title": "create با بدنهٔ آرایه → مسیر import",
+          "description": "اگر true و body آرایه باشد، مانند import دسته‌ای."
+        },
+        "message": {
+          "type": "string",
+          "title": "پیام (noop)"
+        },
+        "reason": {
+          "type": "string",
+          "title": "دلیل (noop، جایگزین message)"
+        },
+        "response": {
+          "title": "پاسخ ثابت (literal)",
+          "description": "هر مقدار JSON؛ اگر باشد برمی‌گردد."
+        },
+        "body": {
+          "title": "بدنهٔ ثابت (literal)",
+          "description": "جایگزین response در literal."
+        },
+        "meta": {
+          "type": "object",
+          "title": "متادیتا (batch_lookup / list)",
+          "description": "batch_lookup: پارامترهای lookup (مثل data_table_name، query_param، id_column، attributes). list: scope_path_param، scope_column.",
+          "additionalProperties": true
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "additionalProperties": true
+    },
+    "serviceActionSpec": {
+      "title": "تنظیمات اجرای اکشن (actionSpec)",
+      "description": "یکی از دو شاخه: جداول entity-core یا فراخوانی سرویس خارجی (`external`) با نام منطقی از فایل external-services.",
+      "oneOf": [
+        { "$ref": "#/$defs/serviceActionSpecEntityCoreDataTables" },
+        { "$ref": "#/$defs/serviceActionSpecExternal" }
+      ]
+    },
+    "serviceAction": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "title": "نام اکشن"
+        },
+        "method": {
+          "type": "string",
+          "title": "روش API",
+          "enum": [
+            "GET",
+            "POST",
+            "PUT",
+            "PATCH",
+            "DELETE"
+          ]
+        },
+        "path": {
+          "type": "string",
+          "title": "مسیر API",
+          "x-ui": {
+            "dir": "ltr"
+          }
+        },
+        "description": {
+          "type": "string",
+          "title": "توضیحات"
+        },
+        "sort_order": {
+          "type": "number",
+          "title": "ترتیب نمایش"
+        },
+        "require_login": {
+          "type": "boolean",
+          "title": "نیاز به ورود"
+        },
+        "allowed_roles": {
+          "$ref": "#/$defs/entityRefArray",
+          "title": "نقش‌های مجاز"
+        },
+        "allowed_ips": {
+          "$ref": "#/$defs/entityRefArray",
+          "title": "IP‌های مجاز"
+        },
+        "denied_ips": {
+          "$ref": "#/$defs/entityRefArray",
+          "title": "IP‌های ممنوع"
+        },
+        "actionSpec": {
+          "$ref": "#/$defs/serviceActionSpec",
+          "title": "تنظیمات actionSpec",
+          "x-ui": {
+            "widget": "schema-driven-object-form"
+          }
+        }
+      },
+      "required": [
+        "name",
+        "method",
+        "path",
+        "actionSpec"
+      ],
+      "additionalProperties": true
+    },
+    "serviceController": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "path": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "sort_order": {
+          "type": "number"
+        },
+        "require_login": {
+          "type": "boolean"
+        },
+        "allowed_roles": {
+          "$ref": "#/$defs/entityRefArray"
+        },
+        "allowed_ips": {
+          "$ref": "#/$defs/entityRefArray"
+        },
+        "denied_ips": {
+          "$ref": "#/$defs/entityRefArray"
+        },
+        "actions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/serviceAction"
+          }
+        }
+      },
+      "required": [
+        "name",
+        "path",
+        "actions"
+      ],
+      "additionalProperties": true
+    },
+    "serviceItem": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "base_url": {
+          "type": "string"
+        },
+        "database_names": {
+          "$ref": "#/$defs/entityRefArray"
+        },
+        "data_table_names": {
+          "$ref": "#/$defs/entityRefArray"
+        },
+        "controllers": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/serviceController"
+          }
+        }
+      },
+      "required": [
+        "name",
+        "base_url",
+        "controllers"
+      ],
+      "additionalProperties": true
+    }
+  }
+}

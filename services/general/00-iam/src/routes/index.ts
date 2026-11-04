@@ -1,0 +1,33 @@
+import { Router } from 'express';
+import rulesRouter from './rules';
+import rolesRouter from './roles';
+import gatewayApisRouter from './gateway-apis';
+import pathPatternsRouter from './path-patterns';
+import usersRouter from './users';
+import iamAppsRouter from './iam-apps';
+import iamPackagesRouter from './iam-packages';
+import iamRoleNamesRouter from './iam-role-names';
+import iamOrganPathsRouter from './iam-organ-paths';
+import iamTagsRouter from './iam-tags';
+import personProfileRequestsRouter from './person-profile-requests';
+// import personProfileAssignDirectRouter from './person-profile-assign-direct';
+import profileAssignAuditRouter from './profile-assign-audit';
+import frontendSpecRouter from './frontend-spec';
+
+const router = Router();
+router.use('/frontend-spec', frontendSpecRouter);
+router.use('/rules', rulesRouter);
+router.use('/roles', rolesRouter);
+router.use('/gateway-apis', gatewayApisRouter);
+router.use('/path-patterns', pathPatternsRouter);
+router.use('/users', usersRouter);
+router.use('/iam-apps', iamAppsRouter);
+router.use('/iam-packages', iamPackagesRouter);
+router.use('/iam-role-names', iamRoleNamesRouter);
+router.use('/iam-organ-paths', iamOrganPathsRouter);
+router.use('/iam-tags', iamTagsRouter);
+router.use('/person-profile-requests', personProfileRequestsRouter);
+// router.use('/person-profile-assign/direct', personProfileAssignDirectRouter);
+router.use('/person-profile-audit', profileAssignAuditRouter);
+
+export default router;

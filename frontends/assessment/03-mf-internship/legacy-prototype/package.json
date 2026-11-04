@@ -1,0 +1,23 @@
+{
+  "dependencies": {
+    "parham/lib/components/common/ConfigProvider": "last",
+    "parham/lib/packs/translate": "last",
+    "develop/components/Popup": "last",
+    "raya-bootcamp/second-editor/Foundation": "last",
+    "parham/lib/packs/data-store": "last"
+  },
+  "name": "code",
+  "version": "1.0.0",
+  "description": "---",
+  "main": "index.js",
+  "directories": {
+    "example": "example"
+  },
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs"
+}

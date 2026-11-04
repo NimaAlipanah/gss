@@ -1,0 +1,458 @@
+{
+  "key": "internship.location.registration.v1",
+  "name": "فرآیند ثبت محل کارورزی و کارآموزی هنرجو",
+  "description": "BPMN ثبت محل کارورزی: هنرجو فرم ۱ را ارسال می‌کند؛ مدیر در LocationReviewPage یکی از دو مسیر تأیید (خارج / داخل هنرستان) یا بازگشت جهت اصلاح را انتخاب می‌کند. مسیر خارج: تأیید + بانک محل اختیاری؛ استعلام سرپرست کارگاه اختیاری. مسیر داخل: جایگزینی محل با snapshot هنرستان و پایان همین فلو (بدون هدایت خودکار به کلاس‌بندی). مسیر مدیر برای فاقد محل: لیست هنرجویان با ثبت تکی یا ثبت گروهی محل داخل.",
+  "domain": "internship",
+  "version": 6,
+  "initialNode": "start",
+  "terminalNodes": [
+    "end_draft_saved",
+    "end_location_approved_outside",
+    "end_location_approved_inside",
+    "end_manager_assigned_approved"
+  ],
+  "meta": {
+    "flowCode": "INTERNSHIP_LOCATION_REGISTRATION",
+    "title": "ثبت‌نام کارورزی — محل کارآموزی",
+    "bpmnVersion": "BPMN_registration_location_v6",
+    "analysisRef": "InternshipLocationPage.jsx, LocationReviewPage.jsx, StudentsDirectoryPage.jsx, ClassificationInsideBulkAssign.jsx",
+    "swimlanes": {
+      "STUDENT": "هنرجو",
+      "MANAGER": "مدیر مدرسه مربوطه"
+    },
+    "legacyPages": {
+      "studentRegistration": "InternshipLocationPage.jsx",
+      "managerReview": "LocationReviewPage.jsx",
+      "managerStudentsDirectory": "StudentsDirectoryPage.jsx",
+      "managerBulkInsideAssign": "ClassificationInsideBulkAssign.jsx"
+    },
+    "sharedForm": {
+      "formKey": "internship.location.registration.form.v1",
+      "bpmnLabel": "فرم ۱",
+      "description": "فرم مشترک وارد کردن/تعیین اطلاعات محل کارآموزی — برای هنرجو (ثبت دستی) و مدیر (تعیین محل تکی خارج یا داخل)"
+    },
+    "dataStores": {
+      "internshipLocationBank": {
+        "label": "بانک محل کارآموزی",
+        "note": "فقط مسیر تأیید خارج — checkbox «افزودن به بانک محل» در LocationReviewPage؛ persist در internship.internship_workplaces"
+      },
+      "studentsWithoutLocation": {
+        "label": "لیست هنرجویان فاقد محل کارورزی",
+        "legacyPage": "StudentsDirectoryPage.jsx",
+        "filter": "no_location",
+        "bulkInsideAssign": {
+          "enabled": true,
+          "legacyComponent": "ClassificationInsideBulkAssignPanel",
+          "decisionMode": "inside_school_classify",
+          "consentNotRequired": true,
+          "consentWaivedReason": "inside_school_manager_assign"
+        }
+      },
+      "applicantStudentsList": {
+        "label": "لیست هنرجویان متقاضی",
+        "legacyPage": "LocationReviewPage.jsx",
+        "inboxFilter": "status=submitted"
+      },
+      "finalizedInternshipLocations": {
+        "label": "snapshot نهایی محل تأییدشده",
+        "table": "internship.finalized_internship_locations",
+        "note": "پس از هر تأیید (داخل یا خارج) ثبت می‌شود"
+      }
+    },
+    "roles": {
+      "STUDENT": "هنرجو",
+      "MANAGER": "مدیر مدرسه مربوطه"
+    },
+    "studentEntryRules": {
+      "selectionMethod": "manual_only",
+      "note": "هنرجو فقط ثبت دستی دارد؛ سوییچ بانک/دستی در UI حذف شده"
+    },
+    "managerRoutingRules": {
+      "current": "درخواست همیشه به مدیر هنرستان مبدأ (school_org_path) می‌رود — حتی اگر استان/منطقهٔ گذراندن کارورزی عوض شده باشد (مهمان).",
+      "futureGuestTransfer": "پس از استعلام کد ملی و انتقال مهمان بین مدارس، school_org_path مقصد به‌روز می‌شود و مقصد بررسی به مدیر مدرسهٔ جدید منتقل می‌شود."
+    },
+    "managerDecisions": {
+      "APPROVE_STANDARD": {
+        "label": "تأیید محل خارج از هنرستان",
+        "decisionMode": "standard",
+        "workplaceLocationScope": "outside_school",
+        "legacyNotification": "location_approved یا introduction_letter_issued (اگر introductionLetterEnabled)"
+      },
+      "APPROVE_INSIDE": {
+        "label": "تأیید کارورزی داخل هنرستان",
+        "decisionMode": "inside_school_classify",
+        "workplaceLocationScope": "inside_school",
+        "legacyNotification": "location_approved — محل کارورزی داخل هنرستان تأیید شد",
+        "postAction": "none — پس از تأیید در همان صفحه بررسی محل می‌ماند؛ کلاس‌بندی فلو جدا و مستقل است"
+      },
+      "RETURN": {
+        "label": "بازگشت جهت اصلاح",
+        "legacyNotification": "location_returned",
+        "requiresNote": true
+      }
+    },
+    "managerActionsPanel": {
+      "legacyPage": "LocationReviewPage.jsx",
+      "layout": "compact_two_column_plus_return",
+      "approveRow": {
+        "columns": [
+          {
+            "id": "outside",
+            "title": "تأیید محل خارج از هنرستان",
+            "actions": [
+              { "type": "supervisorInquiryPopup", "label": "استعلام سرپرست کارگاه", "when": "supervisorNationalIdPresent" },
+              { "type": "approve", "decision": "APPROVE_STANDARD", "label": "تأیید خارج" }
+            ],
+            "optionalCheckbox": { "field": "addToLocationBank", "label": "افزودن به بانک محل (اختیاری)" }
+          },
+          {
+            "id": "inside",
+            "title": "تأیید کارورزی داخل هنرستان",
+            "actions": [
+              { "type": "approve", "decision": "APPROVE_INSIDE", "label": "تأیید داخل هنرستان" }
+            ]
+          }
+        ]
+      },
+      "returnSection": {
+        "titleInsideAmberBox": true,
+        "fullWidthButton": true,
+        "decision": "RETURN"
+      }
+    },
+    "workshopExpertApproval": {
+      "scope": "outside_school_only",
+      "selectionMode": "inquiry_popup_only",
+      "presentation": "modal",
+      "legacyComponent": "WorkshopSupervisorInquiryPanel",
+      "inquiryOnly": true,
+      "expertsEndpoint": "/api/v1/internship/personnel/workshop-experts",
+      "inquiryEndpoint": "/api/v1/internship/personnel/supervisor-inquiry",
+      "importEndpoint": "/api/v1/internship/personnel/supervisor-import",
+      "requiredWhenStudentNationalIdPresent": true,
+      "matchStudentFormNationalId": true,
+      "notUsedOnInsideSchoolClassify": true
+    },
+    "insideSchoolClassify": {
+      "permitLookupOptional": "findInsideSchoolPermitForMajor — فقط پیشنهاد کمکی در UI اختصاص، نه شرط تأیید داخلی و نه شرط کلاس‌بندی",
+      "schoolSnapshotSource": "resolveSchoolWorkplaceSnapshot (Base Entity organ)",
+      "replacesFields": ["orgName", "orgType", "orgAddress", "orgPhone", "orgIdentifier", "mapLink", "province", "region", "school"],
+      "archivesStudentSubmissionIn": "form_data.studentSubmittedSnapshot",
+      "setsPlacementMode": "inside_school_classify",
+      "consentNotRequired": true,
+      "consentWaivedReason": "inside_school_manager_assign",
+      "workshopExpertNotSelectedAtThisStep": true,
+      "classificationHandoff": {
+        "automaticRedirect": false,
+        "note": "کلاس‌بندی فلو جدا (internship.classification.v1) است و منتظر اتمام ثبت محل نمی‌ماند؛ پس از تأیید داخل، هدایت خودکار به class-classification انجام نمی‌شود."
+      }
+    },
+    "managerAssignPaths": {
+      "legacyRoute": "students-directory",
+      "singleAssign": {
+        "modes": ["outside_school", "inside_school"],
+        "action": "assignLocationToStudent",
+        "outsideRequiresConsentUpload": true,
+        "insideConsentWaived": true
+      },
+      "bulkInsideAssign": {
+        "enabled": true,
+        "legacyComponent": "ClassificationInsideBulkAssignPanel",
+        "decisionMode": "inside_school_classify",
+        "preflight": "guardian completeness via fetchStudentFamilyForStudentUser",
+        "consentNotRequired": true,
+        "resultStatus": "approved"
+      }
+    },
+    "introductionLetter": {
+      "scope": "outside_school_only",
+      "enabledByLaunchConfig": "introductionLetterEnabled",
+      "launchConfigKey": "hq_internship_launch_phases",
+      "defaultEnabled": false,
+      "printEndpoint": "/api/v1/internship/location-registrations/:id/introduction-letter-print-data",
+      "issuedOnApproveOnlyWhenEnabled": true,
+      "uiWhenDisabled": "button_disabled_with_badge_به_زودی"
+    },
+    "recallPolicy": {
+      "subRecallBeforeView": "SUB_Recall_Before_View",
+      "description": "واکشی قبل از مشاهده توسط مدیر",
+      "implementationStatus": "not_implemented_for_location",
+      "reference": "recallFromLevel در TimingPermission — برای location فعلاً در legacy نیست"
+    },
+    "businessStates": {
+      "draft": "پیش‌نویس",
+      "submitted": "ارسال شده — در صف بررسی مدیر",
+      "returned": "بازگشت جهت اصلاح",
+      "approved": "تایید شده"
+    },
+    "notifications": {
+      "onSubmitted": "درخواست محل کارآموزی ثبت شد",
+      "onManagerReturned": "location_returned",
+      "onManagerApprovedOutside": "location_approved یا introduction_letter_issued",
+      "onManagerApprovedInside": "location_approved — داخل هنرستان",
+      "onManagerAssigned": "location_assigned — محل توسط مدیر تعیین شد"
+    },
+    "implementationGaps": [
+      "SUB_Recall_Before_View برای location پیاده نشده",
+      "LocationReviewPage هنوز بررسی تکی/لیستی است؛ ثبت گروهی داخل فقط در StudentsDirectoryPage پیاده شده"
+    ]
+  },
+  "nodes": {
+    "start": {
+      "id": "start",
+      "type": "task.start",
+      "name": "شروع — ثبت‌نام کارآموزی",
+      "next": "route_entry_actor"
+    },
+    "route_entry_actor": {
+      "id": "route_entry_actor",
+      "type": "task.router",
+      "name": "تفکیک مسیر ورود",
+      "description": "هنرجو خودش ثبت می‌کند، یا مدیر برای فاقد محل/مهمان اقدام می‌کند",
+      "config": {
+        "conditions": [
+          { "condition": "entryActor == 'STUDENT'", "next": "student_location_wizard" },
+          { "condition": "entryActor == 'MANAGER_NO_LOCATION'", "next": "manager_list_students_without_location" },
+          { "condition": "entryActor == 'MANAGER_GUEST'", "next": "manager_register_guest_student" }
+        ],
+        "default": "student_location_wizard"
+      }
+    },
+    "student_location_wizard": {
+      "id": "student_location_wizard",
+      "type": "task.form",
+      "name": "وارد کردن اطلاعات محل کارآموزی",
+      "description": "فرم ۱ — ویزارد هنرجو: اطلاعات محل، ارگان، ولی، رضایت‌نامه (ثبت دستی)",
+      "sort_order": 1,
+      "wizard_item": true,
+      "config": {
+        "formKey": "internship.location.registration.form.v1",
+        "assignedRole": "STUDENT",
+        "bpmnSteps": ["enter_location_form1", "upload_consent", "submit_to_manager"],
+        "decisions": ["SUBMIT", "SAVE_DRAFT"]
+      },
+      "branches": [
+        { "decision": "SUBMIT", "target": "sub_recall_before_view" },
+        { "decision": "SAVE_DRAFT", "target": "end_draft_saved" }
+      ]
+    },
+    "sub_recall_before_view": {
+      "id": "sub_recall_before_view",
+      "type": "task.parallel",
+      "name": "SUB_Recall_Before_View",
+      "description": "امکان واکشی قبل از مشاهده مدیر — در legacy location پیاده نشده",
+      "next": "notify_manager_assigned"
+    },
+    "notify_manager_assigned": {
+      "id": "notify_manager_assigned",
+      "type": "task.send",
+      "name": "ثبت و ارسال به مدیر",
+      "description": "کلیک «ثبت و ارسال به مدیر»",
+      "config": {
+        "endpoint": "/api/v1/internship/notifications/location-manager-assigned/:id",
+        "method": "POST",
+        "bodyFromContext": "formData",
+        "continueOnError": true
+      },
+      "next": "manager_group_review"
+    },
+    "manager_list_students_without_location": {
+      "id": "manager_list_students_without_location",
+      "type": "task.form",
+      "name": "نمایش لیست هنرجویان فاقد محل کارورزی",
+      "description": "StudentsDirectoryPage — فیلتر «بدون انتخاب محل کارورزی»؛ انتخاب چندتایی برای ثبت گروهی داخل یا انتخاب تکی برای ویزارد تعیین محل",
+      "sort_order": 2,
+      "config": {
+        "assignedRole": "MANAGER",
+        "legacyRoute": "students-directory",
+        "dataStore": "studentsWithoutLocation",
+        "actions": [
+          "bulk_select_for_inside_assign",
+          "single_assign_open_wizard"
+        ],
+        "decisions": ["BULK_INSIDE_ASSIGN", "ASSIGN_SINGLE"]
+      },
+      "branches": [
+        { "decision": "BULK_INSIDE_ASSIGN", "target": "manager_bulk_inside_assign" },
+        { "decision": "ASSIGN_SINGLE", "target": "manager_assign_location_form1" }
+      ]
+    },
+    "manager_bulk_inside_assign": {
+      "id": "manager_bulk_inside_assign",
+      "type": "task.form",
+      "name": "ثبت گروهی محل داخل هنرستان",
+      "description": "چندانتخابی هنرجویان بدون محل → بررسی کامل بودن اطلاعات ولی → assignLocationToStudent با decisionMode=inside_school_classify؛ رضایت‌نامه لازم نیست",
+      "config": {
+        "assignedRole": "MANAGER",
+        "legacyRoute": "students-directory",
+        "legacyComponent": "ClassificationInsideBulkAssignPanel",
+        "action": "assignLocationToStudent",
+        "decisionMode": "inside_school_classify",
+        "workplaceLocationScope": "inside_school",
+        "consentNotRequired": true,
+        "consentWaivedReason": "inside_school_manager_assign",
+        "resultStatus": "approved",
+        "assignedByManager": true,
+        "preflight": {
+          "guardianRequired": true,
+          "source": "fetchStudentFamilyForStudentUser"
+        }
+      },
+      "next": "end_manager_assigned_approved"
+    },
+    "manager_assign_location_form1": {
+      "id": "manager_assign_location_form1",
+      "type": "task.form",
+      "name": "تعیین و وارد کردن اطلاعات محل کارآموزی (تکی)",
+      "description": "ویزارد تکی مدیر روی StudentsDirectoryPage: مسیر خارج = فرم کامل + رضایت‌نامه؛ مسیر داخل = snapshot هنرستان + تأیید ولی، بدون آپلود رضایت‌نامه",
+      "config": {
+        "formKey": "internship.location.registration.form.v1",
+        "assignedRole": "MANAGER",
+        "action": "assignLocationToStudent",
+        "resultStatus": "approved",
+        "assignedByManager": true,
+        "modes": {
+          "outside_school": {
+            "decisionMode": "standard",
+            "requiresConsentUpload": true
+          },
+          "inside_school": {
+            "decisionMode": "inside_school_classify",
+            "consentNotRequired": true,
+            "consentWaivedReason": "inside_school_manager_assign"
+          }
+        }
+      },
+      "next": "end_manager_assigned_approved"
+    },
+    "manager_register_guest_student": {
+      "id": "manager_register_guest_student",
+      "type": "task.form",
+      "name": "ثبت اطلاعات هنرجویان مهمان دارای مجوز مهمان",
+      "description": "StudentsDirectoryPage — استعلام کد ملی و assignGuestStudentToSchool",
+      "config": {
+        "assignedRole": "MANAGER",
+        "legacyRoute": "students-directory",
+        "requiresGuestPermit": true
+      },
+      "next": "manager_list_students_without_location"
+    },
+    "manager_group_review": {
+      "id": "manager_group_review",
+      "type": "task.form",
+      "name": "بررسی و تعیین تکلیف درخواست‌ها",
+      "description": "LocationReviewPage — دو مسیر تأیید کنار هم (خارج/داخل) + بازگشت جهت اصلاح زیر آن‌ها",
+      "sort_order": 3,
+      "config": {
+        "formKey": "internship.location.manager.review.form.v1",
+        "assignedRole": "MANAGER",
+        "legacyRoute": "location-review",
+        "dataStore": "applicantStudentsList",
+        "bpmnSteps": [
+          "review_location_detail",
+          "supervisor_inquiry_popup_if_outside",
+          "approve_outside_or_inside",
+          "return_for_correction"
+        ],
+        "validationRuleKeys": [
+          "location.workshop_expert_required_when_nat_present_outside_only"
+        ],
+        "decisions": ["APPROVE_STANDARD", "APPROVE_INSIDE", "RETURN"]
+      },
+      "branches": [
+        { "decision": "APPROVE_STANDARD", "target": "manager_approve_outside" },
+        { "decision": "APPROVE_INSIDE", "target": "manager_approve_inside" },
+        { "decision": "RETURN", "target": "notify_return_to_student" }
+      ]
+    },
+    "manager_approve_outside": {
+      "id": "manager_approve_outside",
+      "type": "task.send",
+      "name": "تأیید محل خارج از هنرستان",
+      "description": "POST /location-registrations/:id/decision — decisionMode=standard؛ استعلام سرپرست کارگاه اختیاری (supervisorInquirySnapshot)؛ addToLocationBank اختیاری؛ معرفینامه فقط اگر introductionLetterEnabled",
+      "config": {
+        "endpoint": "/api/v1/internship/location-registrations/:id/decision",
+        "method": "POST",
+        "decisionMode": "standard",
+        "workplaceLocationScope": "outside_school",
+        "bodyFields": [
+          "decisionMode",
+          "addToLocationBank",
+          "supervisorInquiryOutcome",
+          "workshopExpertPersonnelId",
+          "supervisorInquiryAt",
+          "supervisorInquirySnapshot"
+        ],
+        "optionalAction": "addToInternshipLocationBank",
+        "introductionLetterGatedBy": "introductionLetterEnabled",
+        "continueOnError": true
+      },
+      "next": "end_location_approved_outside"
+    },
+    "manager_approve_inside": {
+      "id": "manager_approve_inside",
+      "type": "task.send",
+      "name": "تأیید کارورزی داخل هنرستان",
+      "description": "POST /location-registrations/:id/decision — decisionMode=inside_school_classify؛ snapshot هنرستان؛ studentSubmittedSnapshot؛ بدون استعلام سرپرست کارگاه؛ بدون هدایت به کلاس‌بندی",
+      "config": {
+        "endpoint": "/api/v1/internship/location-registrations/:id/decision",
+        "method": "POST",
+        "decisionMode": "inside_school_classify",
+        "workplaceLocationScope": "inside_school",
+        "schoolSnapshotSource": "resolveSchoolWorkplaceSnapshot",
+        "bodyFields": ["decisionMode"],
+        "continueOnError": true
+      },
+      "next": "end_location_approved_inside"
+    },
+    "notify_return_to_student": {
+      "id": "notify_return_to_student",
+      "type": "task.send",
+      "name": "بازگشت جهت اصلاح — آلارم ویرایش برای هنرجو",
+      "description": "در UI: کادر زرد + دکمه تمام‌عرض؛ پیام اجباری در پاپ‌آپ",
+      "config": {
+        "endpoint": "/api/v1/internship/notifications/location-return-to-student/:id",
+        "method": "POST",
+        "bodyFromContext": "formData",
+        "continueOnError": true
+      },
+      "next": "student_edit_after_return"
+    },
+    "student_edit_after_return": {
+      "id": "student_edit_after_return",
+      "type": "task.form",
+      "name": "دریافت آلارم ویرایش محل — اصلاح فرم ۱",
+      "description": "هنرجو دوباره InternshipLocationPage را ویرایش می‌کند",
+      "config": {
+        "formKey": "internship.location.registration.form.v1",
+        "assignedRole": "STUDENT",
+        "decisions": ["RESUBMIT"]
+      },
+      "branches": [{ "decision": "RESUBMIT", "target": "sub_recall_before_view" }]
+    },
+    "end_draft_saved": {
+      "id": "end_draft_saved",
+      "type": "task.end",
+      "name": "پایان — پیش‌نویس"
+    },
+    "end_location_approved_outside": {
+      "id": "end_location_approved_outside",
+      "type": "task.end",
+      "name": "پایان — محل خارج از هنرستان تأیید شد",
+      "description": "location_scope=outside_school؛ معرفینامه اختیاری (feature flag). کلاس‌بندی فلو جدا و مستقل است."
+    },
+    "end_location_approved_inside": {
+      "id": "end_location_approved_inside",
+      "type": "task.end",
+      "name": "پایان — کارورزی داخل هنرستان تأیید شد",
+      "description": "location_scope=inside_school. کلاس‌بندی فلو جدا (internship.classification.v1) است و از این نود هدایت نمی‌شود."
+    },
+    "end_manager_assigned_approved": {
+      "id": "end_manager_assigned_approved",
+      "type": "task.end",
+      "name": "پایان — محل توسط مدیر تعیین و تایید شد",
+      "description": "شامل مسیر تکی و مسیر ثبت گروهی داخل از لیست هنرجویان"
+    }
+  },
+  "flowFileName": "internship.location.registration.v1.json"
+}

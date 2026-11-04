@@ -1,0 +1,648 @@
+{
+  "key": "internship.classification.form.v1",
+  "name": "فرم کلاس‌بندی هنرجویان",
+  "description": "فرم کلاس‌بندی v5 — مجوز، نام کلاس/هنرجو، مربی ناظر (هنرآموز/استادکار)، خلاصه. ذخیره در هر گام. عوامل اداری در این فرم نیست.",
+  "domain": "internship",
+  "version": 5,
+  "spec": {
+    "formMode": "wizard",
+    "relatedWorkflowKey": "internship.classification.v1",
+    "integrationContract": "internship.classification-staff.integration.v1",
+    "persistEachStep": true,
+    "actions": {
+      "back": {
+        "key": "BACK",
+        "label": "بازگشت",
+        "wizardNavigation": true
+      },
+      "draft": {
+        "key": "SAVE_DRAFT",
+        "label": "ذخیره پیش‌نویس",
+        "keepsEditable": true,
+        "persistFormData": true,
+        "allowedSections": [
+          "step_course_selection",
+          "step_class_creation",
+          "step_assign_supervisor",
+          "step_classification_summary"
+        ]
+      },
+      "cancel": {
+        "key": "CANCEL",
+        "label": "انصراف",
+        "allowedSections": [
+          "step_course_selection"
+        ]
+      },
+      "finish": {
+        "key": "FINISH_CLASSIFICATION",
+        "label": "تأیید و تکمیل کلاس‌بندی",
+        "successMessage": "کلاس‌بندی با موفقیت تکمیل شد.",
+        "allowedSections": [
+          "step_classification_summary"
+        ]
+      }
+    },
+    "sections": [
+      {
+        "id": "step_course_selection",
+        "title": "انتخاب مجوز / دوره",
+        "columns": 2,
+        "description": "مرحله ۱ — انتخاب مجوز تأییدشده",
+        "fields": [
+          {
+            "id": "approvedCoursePermissionId",
+            "type": "select",
+            "label": "دوره / مجوز تأییدشده",
+            "required": true,
+            "placeholder": "دوره یا مجوز تأییدشده را انتخاب کنید",
+            "help": "فقط مجوزهای تأییدشده/فعال همان هنرستان.",
+            "dataSource": {
+              "type": "api",
+              "url": "/api/v1/internship/courses/approved-for-class-creation",
+              "params": {
+                "schoolId": "$managerSchoolId",
+                "academicYear": "$currentAcademicYear"
+              },
+              "labelKey": "displayName",
+              "valueKey": "id"
+            }
+          },
+          {
+            "id": "schoolOrgPath",
+            "type": "hidden",
+            "bindFrom": "session.schoolOrgPath"
+          },
+          {
+            "id": "academicYear",
+            "type": "text",
+            "label": "سال تحصیلی",
+            "readOnly": true,
+            "bindFrom": "approvedCoursePermissionId.academicYear"
+          },
+          {
+            "id": "periodType",
+            "type": "select",
+            "label": "نوع دوره",
+            "readOnly": true,
+            "bindFrom": "approvedCoursePermissionId.periodType",
+            "options": [
+              {
+                "label": "ضمن‌سال",
+                "value": "during_year"
+              },
+              {
+                "label": "تابستان",
+                "value": "summer"
+              }
+            ]
+          },
+          {
+            "id": "locationScope",
+            "type": "select",
+            "label": "محل اجرا",
+            "readOnly": true,
+            "bindFrom": "approvedCoursePermissionId.locationScope",
+            "options": [
+              {
+                "label": "داخل هنرستان",
+                "value": "inside_school"
+              },
+              {
+                "label": "خارج هنرستان",
+                "value": "outside_school"
+              }
+            ]
+          },
+          {
+            "id": "startDate",
+            "type": "date",
+            "label": "تاریخ شروع",
+            "calendar": "shamsi",
+            "readOnly": true,
+            "bindFrom": "approvedCoursePermissionId.startDate"
+          },
+          {
+            "id": "endDate",
+            "type": "date",
+            "label": "تاریخ پایان",
+            "calendar": "shamsi",
+            "readOnly": true,
+            "bindFrom": "approvedCoursePermissionId.endDate"
+          },
+          {
+            "id": "totalHours",
+            "type": "number",
+            "label": "مجموع ساعات",
+            "readOnly": true,
+            "bindFrom": "approvedCoursePermissionId.totalHours"
+          },
+          {
+            "id": "majorBranch",
+            "type": "text",
+            "label": "شاخه",
+            "readOnly": true,
+            "bindFrom": "approvedCoursePermissionId.majorBranch"
+          },
+          {
+            "id": "majorGroup",
+            "type": "text",
+            "label": "گروه رشته",
+            "readOnly": true,
+            "bindFrom": "approvedCoursePermissionId.majorGroup"
+          },
+          {
+            "id": "major",
+            "type": "text",
+            "label": "رشته",
+            "readOnly": true,
+            "bindFrom": "approvedCoursePermissionId.major"
+          },
+          {
+            "id": "schoolName",
+            "type": "text",
+            "label": "هنرستان",
+            "readOnly": true,
+            "bindFrom": "approvedCoursePermissionId.schoolName"
+          },
+          {
+            "id": "courseStatus",
+            "type": "text",
+            "label": "وضعیت دوره/مجوز",
+            "readOnly": true,
+            "bindFrom": "approvedCoursePermissionId.statusLabel"
+          }
+        ]
+      },
+      {
+        "id": "step_class_creation",
+        "title": "ایجاد کلاس و انتخاب هنرجویان",
+        "columns": 2,
+        "description": "مرحله ۲ — تشکیل کلاس و انتخاب هنرجو",
+        "fields": [
+          {
+            "id": "classSequenceHint",
+            "type": "alert",
+            "label": "راهنمای نام کلاس",
+            "width": "full",
+            "config": {
+              "variant": "info",
+              "message": "برای کلاس دوم و بعدی در همین دوره، پسوند «۲» به نام پایه اضافه می‌شود (مثال: نام هنرستان ۲)."
+            }
+          },
+          {
+            "id": "className",
+            "type": "text",
+            "label": "نام کلاس",
+            "required": true,
+            "maxLength": 100,
+            "placeholder": "مثال: نام هنرستان یا نام هنرستان ۲",
+            "validation": {
+              "rules": [
+                {
+                  "type": "required",
+                  "message": "نام کلاس الزامی است."
+                },
+                {
+                  "type": "trimmed",
+                  "message": "نام کلاس نباید فقط فاصله باشد."
+                },
+                {
+                  "type": "maxLength",
+                  "value": 100,
+                  "message": "نام کلاس نباید بیشتر از ۱۰۰ کاراکتر باشد."
+                },
+                {
+                  "type": "custom",
+                  "value": "uniqueClassNameInCourse",
+                  "message": "نام کلاس در این دوره تکراری است."
+                },
+                {
+                  "type": "custom",
+                  "value": "secondClassSuffixRecommended",
+                  "message": "برای کلاس دوم در این دوره از پسوند «۲» استفاده کنید."
+                }
+              ]
+            }
+          },
+          {
+            "id": "classType",
+            "type": "select",
+            "label": "نوع کلاس",
+            "readOnly": true,
+            "required": true,
+            "computedFrom": "locationScope",
+            "options": [
+              {
+                "label": "داخل هنرستان",
+                "value": "inside_school"
+              },
+              {
+                "label": "خارج هنرستان",
+                "value": "outside_school"
+              }
+            ]
+          },
+          {
+            "id": "classMajorGroup",
+            "type": "text",
+            "label": "گروه رشته",
+            "readOnly": true,
+            "bindFrom": "majorGroup"
+          },
+          {
+            "id": "classMajor",
+            "type": "text",
+            "label": "رشته",
+            "readOnly": true,
+            "bindFrom": "major"
+          },
+          {
+            "id": "eligibleStudentsTable",
+            "type": "composite",
+            "label": "جدول هنرجویان",
+            "width": "full",
+            "ref": "internship.eligible-students-table.v1",
+            "required": true,
+            "help": "همه هنرجویان نمایش داده می‌شوند. انتخاب فقط برای هم‌گروه رشته با مجوز و کسانی که قبلاً کلاس‌بندی نشده‌اند فعال است.",
+            "config": {
+              "columns": [
+                {
+                  "key": "fullName",
+                  "label": "نام و نام خانوادگی"
+                },
+                {
+                  "key": "nationalCode",
+                  "label": "کد ملی"
+                },
+                {
+                  "key": "grade",
+                  "label": "پایه"
+                },
+                {
+                  "key": "major",
+                  "label": "رشته"
+                },
+                {
+                  "key": "majorGroup",
+                  "label": "گروه رشته"
+                },
+                {
+                  "key": "internshipLocationStatus",
+                  "label": "وضعیت محل کارآموزی"
+                },
+                {
+                  "key": "internshipLocationAddress",
+                  "label": "محل کارآموزی"
+                },
+                {
+                  "key": "internshipCenterName",
+                  "label": "نام مرکز"
+                },
+                {
+                  "key": "consentLetterStatus",
+                  "label": "رضایت‌نامه"
+                },
+                {
+                  "key": "classAssignmentStatus",
+                  "label": "وضعیت کلاس‌بندی"
+                },
+                {
+                  "key": "selected",
+                  "type": "checkbox",
+                  "label": "انتخاب"
+                }
+              ],
+              "dataSource": {
+                "type": "api",
+                "url": "/api/v1/internship/classes/eligible-students",
+                "params": {
+                  "coursePermissionId": "$approvedCoursePermissionId",
+                  "majorGroup": "$classMajorGroup"
+                }
+              },
+              "selectionRules": {
+                "minSelected": 1,
+                "maxSelected": 30,
+                "showAllListed": true,
+                "disableIfMajorGroupMismatch": true,
+                "disableIfAlreadyInActiveClass": true,
+                "disableIfNoFinalizedLocation": false,
+                "disableIfNoConsentLetter": false,
+                "disableIfLocationScopeMismatch": false,
+                "hardBlockOnlyIfAlreadyClassified": true
+              }
+            }
+          },
+          {
+            "id": "selectedStudentIds",
+            "type": "chipList",
+            "label": "هنرجویان انتخاب‌شده",
+            "readOnly": true,
+            "width": "full",
+            "computedFrom": "eligibleStudentsTable.selected"
+          },
+          {
+            "id": "selectedStudentCount",
+            "type": "number",
+            "label": "تعداد انتخاب‌شده",
+            "readOnly": true,
+            "computedFrom": "selectedStudentIds.length"
+          }
+        ]
+      },
+      {
+        "id": "step_assign_supervisor",
+        "title": "تخصیص مربی ناظر",
+        "columns": 1,
+        "description": "مرحله ۳ — تخصیص مربی ناظر",
+        "fields": [
+          {
+            "id": "internalMentorId",
+            "type": "personnelSelect",
+            "label": "مربی ناظر",
+            "required": true,
+            "width": "full",
+            "dataSource": {
+              "type": "api",
+              "url": "/api/v1/internship/personnel/educational",
+              "params": {
+                "schoolOrgPath": "$schoolOrgPath",
+                "coursePermissionId": "$approvedCoursePermissionId",
+                "majorGroup": "$classMajorGroup",
+                "roles": [
+                  "ART_TEACHER",
+                  "MASTER_CRAFTSMAN"
+                ]
+              },
+              "labelKey": "displayName",
+              "valueKey": "personnelId",
+              "filterRoles": [
+                "ART_TEACHER",
+                "MASTER_CRAFTSMAN"
+              ],
+              "roleLabels": {
+                "ART_TEACHER": "هنرآموز",
+                "MASTER_CRAFTSMAN": "استادکار"
+              }
+            },
+            "selectionRules": {
+              "showAllListed": true,
+              "disableIfMajorGroupMismatch": true,
+              "disableIfAlreadyAssignedInActiveClass": true,
+              "matchMajorGroupOfPermit": true
+            },
+            "help": "فقط از لیست هنرآموز و استادکار همان هنرستان. همه نمایش داده می‌شوند؛ انتخاب فقط برای هم‌گروه رشته با مجوز فعال است."
+          },
+          {
+            "id": "internalMentorNationalId",
+            "type": "text",
+            "label": "کد ملی مربی",
+            "readOnly": true,
+            "bindFrom": "internalMentorId.nationalId"
+          },
+          {
+            "id": "internalMentorMajor",
+            "type": "text",
+            "label": "رشته مربی",
+            "readOnly": true,
+            "bindFrom": "internalMentorId.major"
+          },
+          {
+            "id": "guestSupervisorFlag",
+            "type": "checkbox",
+            "label": "مربی مهمان (خارج از هنرستان / منطقه‌ای)",
+            "readOnly": true,
+            "bindFrom": "internalMentorId.guestFlag"
+          },
+          {
+            "id": "supervisorValidationSummary",
+            "type": "display",
+            "label": "اعتبارسنجی مربی ناظر",
+            "width": "full",
+            "config": {
+              "checks": [
+                "supervisorRequired",
+                "supervisorArtTeacherOrMasterCraftsman",
+                "supervisorMajorGroupMatch",
+                "supervisorGenderMatch",
+                "supervisorOneClassPerCourse"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "id": "step_classification_summary",
+        "title": "خلاصه و تأیید کلاس‌بندی",
+        "columns": 1,
+        "description": "مرحله ۴ — بازبینی و تأیید نهایی",
+        "fields": [
+          {
+            "id": "classificationValidationSummary",
+            "type": "display",
+            "label": "خلاصه اعتبارسنجی",
+            "width": "full",
+            "config": {
+              "groups": [
+                {
+                  "title": "کلاس و هنرجویان",
+                  "checks": [
+                    "approvedCoursePermissionId",
+                    "classNameValid",
+                    "studentCount1To30",
+                    "allStudentsMajorGroupMatch",
+                    "noDuplicateActiveClass"
+                  ]
+                },
+                {
+                  "title": "مربی ناظر",
+                  "checks": [
+                    "supervisorAssigned",
+                    "supervisorArtTeacherOrMasterCraftsman",
+                    "supervisorMajorGroupMatch",
+                    "supervisorGenderMatch",
+                    "supervisorOneClassPerCourse"
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "id": "finalSummaryCourseCard",
+            "type": "display",
+            "label": "اطلاعات دوره",
+            "readOnly": true,
+            "width": "full"
+          },
+          {
+            "id": "finalSummaryClassCard",
+            "type": "display",
+            "label": "اطلاعات کلاس",
+            "readOnly": true,
+            "width": "full"
+          },
+          {
+            "id": "finalSummarySupervisorCard",
+            "type": "display",
+            "label": "مربی ناظر",
+            "readOnly": true,
+            "width": "full"
+          },
+          {
+            "id": "classificationConfirmCheckbox",
+            "type": "checkbox",
+            "label": "صحت کلاس‌بندی و مربی ناظر را بررسی کردم.",
+            "required": true,
+            "width": "full"
+          }
+        ]
+      }
+    ],
+    "decisions": [
+      "CONTINUE",
+      "CREATE_CLASS",
+      "ASSIGN_SUPERVISOR",
+      "SAVE_DRAFT",
+      "BACK",
+      "CANCEL",
+      "FINISH_CLASSIFICATION"
+    ],
+    "extensions": {
+      "classificationWizard": {
+        "formCode": "CLASSIFICATION",
+        "bpmnForm": "فرم ۱۱.۷ — کلاس‌بندی هنرجویان",
+        "chrome": {
+          "pageTitle": "کلاس‌بندی هنرجویان",
+          "legacyRoute": "class-classification",
+          "courseReadonlyCard": true
+        },
+        "wizardSteps": [
+          {
+            "key": "course",
+            "title": "انتخاب مجوز",
+            "flowNode": "step_select_course",
+            "sectionId": "step_course_selection",
+            "sortOrder": 1
+          },
+          {
+            "key": "class",
+            "title": "نام کلاس و هنرجویان",
+            "flowNode": "step_create_class",
+            "sectionId": "step_class_creation",
+            "sortOrder": 2
+          },
+          {
+            "key": "supervisor",
+            "title": "مربی ناظر",
+            "flowNode": "step_assign_supervisor",
+            "sectionId": "step_assign_supervisor",
+            "sortOrder": 3
+          },
+          {
+            "key": "summary",
+            "title": "خلاصه و تأیید",
+            "flowNode": "step_classification_summary",
+            "sectionId": "step_classification_summary",
+            "sortOrder": 4
+          }
+        ]
+      }
+    },
+    "roleBehavior": {
+      "SCHOOL_MANAGER": {
+        "canEditSections": [
+          "step_course_selection",
+          "step_class_creation",
+          "step_assign_supervisor",
+          "step_classification_summary"
+        ]
+      }
+    },
+    "errorMessages": {
+      "minOneStudent": "حداقل یک هنرجو باید انتخاب شود.",
+      "maxThirtyStudents": "حداکثر انتخاب ۳۰ هنرجو مجاز است.",
+      "classNameRequired": "نام کلاس الزامی است.",
+      "classNameDuplicate": "نام کلاس در این دوره تکراری است.",
+      "classNameMaxLength": "نام کلاس نباید بیشتر از ۱۰۰ کاراکتر باشد.",
+      "classNameSuffixHint": "برای کلاس دوم از پسوند «۲» استفاده کنید.",
+      "studentMajorGroupMismatch": "گروه رشته هنرجو با گروه رشته مجوز هم‌خوان نیست.",
+      "studentDuplicateClass": "این هنرجو قبلاً کلاس‌بندی شده و قابل انتخاب نیست.",
+      "supervisorRequired": "انتخاب مربی ناظر الزامی است.",
+      "supervisorRoleInvalid": "مربی ناظر باید از میان هنرآموز یا استادکار همان هنرستان انتخاب شود.",
+      "supervisorDuplicateClass": "این مربی قبلاً به کلاس دیگری تخصیص یافته است.",
+      "supervisorGenderMismatch": "جنسیت مربی با نوع هنرستان سازگار نیست.",
+      "supervisorMajorGroupMismatch": "گروه رشته مربی با گروه رشته مجوز هم‌خوان نیست.",
+      "classCreatedSuccess": "کلاس‌بندی با موفقیت تکمیل شد."
+    },
+    "entityMappings": {
+      "class": {
+        "entityType": "internship.operational_class",
+        "membership": "students_only",
+        "parentField": "approvedCoursePermissionId"
+      },
+      "coursePermission": {
+        "entityType": "internship.timing_permission",
+        "bindField": "approvedCoursePermissionId"
+      },
+      "studentSelection": {
+        "entityType": "internship.class_student_membership",
+        "eligibilitySource": "/api/v1/internship/classes/eligible-students"
+      },
+      "classStaffAssignment": {
+        "entityType": "internship.class_staff_assignment",
+        "parentField": "operationalClassId",
+        "workflowRole": "INTERNAL_MENTOR",
+        "sourceRoles": [
+          "ART_TEACHER",
+          "MASTER_CRAFTSMAN"
+        ],
+        "bindField": "internalMentorId",
+        "table": "internship.class_staff_assignments"
+      }
+    },
+    "businessValidationRules": {
+      "eligibleStudentCriteria": {
+        "grades": [
+          "11",
+          "12"
+        ],
+        "sameSchool": true,
+        "sameAcademicYear": true,
+        "finalizedInternshipLocation": false,
+        "consentLetterRequired": false,
+        "matchMajorGroupOfPermit": true,
+        "matchLocationScopeWithCourse": false,
+        "notInAnotherActiveClassSameCourse": true,
+        "showAllListed": true,
+        "selectableOnlyWhen": [
+          "majorGroupMatchesPermit",
+          "notAlreadyClassified"
+        ]
+      },
+      "supervisorCriteria": {
+        "workflowRole": "INTERNAL_MENTOR",
+        "allowedSourceRoles": [
+          "ART_TEACHER",
+          "MASTER_CRAFTSMAN"
+        ],
+        "sourceRoleLabels": {
+          "ART_TEACHER": "هنرآموز",
+          "MASTER_CRAFTSMAN": "استادکار"
+        },
+        "maxPerClass": 1,
+        "oneClassPerSupervisorPerCourse": true,
+        "matchSchoolGender": true,
+        "matchMajorGroupOfPermit": true,
+        "showAllListed": true,
+        "preferSameMajor": true,
+        "allowRegionalGuest": false
+      },
+      "workflowRoleLabels": {
+        "INTERNAL_MENTOR": "مربی ناظر",
+        "ART_TEACHER": "هنرآموز",
+        "MASTER_CRAFTSMAN": "استادکار"
+      }
+    }
+  }
+}

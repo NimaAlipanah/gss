@@ -1,0 +1,37 @@
+{
+  "name": "internship-service",
+  "private": true,
+  "version": "1.0.0",
+  "description": "سرویس کارورزی و کارآموزی — مجوز زمان‌بندی و گردش‌کار تایید",
+  "type": "module",
+  "scripts": {
+    "predev": "node ../../../scripts/kill-port.mjs 4012",
+    "dev": "tsx watch src/index.ts",
+    "build": "tsc",
+    "start": "node dist/index.js",
+    "test": "node scripts/runTests.mjs",
+    "seed:major-internship-catalog": "tsx src/scripts/seedMajorInternshipCatalog.ts",
+    "seed:internship-course-catalog": "tsx src/scripts/seedInternshipCourseCatalog.ts",
+    "gen:internship-course-catalog-seed": "node scripts/genInternshipCourseCatalogSeed.mjs",
+    "backfill:location-registrant-gender": "tsx src/scripts/backfillLocationRegistrantGender.ts",
+    "backfill:grade-score-quarter": "tsx src/scripts/backfillGradeScoreQuarter.ts",
+    "smoke:read-write-split": "tsx src/scripts/smokeReadWriteSplit.ts",
+    "smoke:read-write-shared": "tsx src/scripts/smokeReadWriteSharedProbe.ts"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "dotenv": "^16.3.1",
+    "express": "^4.18.2",
+    "ioredis": "^5.4.1",
+    "pg": "^8.11.3"
+  },
+  "devDependencies": {
+    "@types/cors": "^2.8.17",
+    "@types/express": "^4.17.21",
+    "@types/node": "^20.11.0",
+    "@types/pg": "^8.10.9",
+    "tsx": "^4.7.0",
+    "typescript": "^5.2.2",
+    "vitest": "^4.1.4"
+  }
+}

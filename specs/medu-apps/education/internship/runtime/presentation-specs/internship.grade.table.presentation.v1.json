@@ -1,0 +1,42 @@
+{
+  "key": "internship.grade.table.presentation.v1",
+  "name": "نمایش جدول نمره شایستگی",
+  "description": "ستون‌ها، badge، رنگ سطح 1/2/3، نمره مستمر و وضعیت قبول/رد.",
+  "domain": "internship",
+  "version": 1,
+  "spec": {
+    "layout": "rtl-table",
+    "columns": [
+      { "key": "rowIndex", "label": "ردیف", "width": "48px" },
+      { "key": "studentName", "label": "نام و نام خانوادگی" },
+      { "key": "competencyAttained", "label": "شایستگی‌های غیرفنی ایمنی و بهداشت و نگرش", "roles": ["SCHOOL_MANAGER"] },
+      { "key": "competencyLevel", "label": "وضعیت شایستگی", "kind": "level-toggle" },
+      { "key": "continuousScore", "label": "نمره مستمر", "kind": "numeric-preview" },
+      { "key": "passStatus", "label": "وضعیت", "kind": "status-badge" },
+      { "key": "criteriaReference", "label": "جدول معیار", "kind": "icon-modal" }
+    ],
+    "levelStyles": {
+      "1": { "label": "پایین‌تر از حد انتظار", "className": "text-red-600" },
+      "2": { "label": "احراز شایستگی", "className": "bg-sky-100 text-sky-800" },
+      "3": { "label": "بالاتر از حد انتظار", "className": "bg-green-100 text-green-800" }
+    },
+    "competencyStyles": {
+      "true": { "label": "احراز شایستگی", "className": "bg-green-100 text-green-800" },
+      "false": { "label": "عدم احراز شایستگی", "className": "text-red-600" }
+    },
+    "passStatusStyles": {
+      "pass": { "label": "قبول", "className": "bg-green-100 text-green-700" },
+      "fail": { "label": "رد", "className": "bg-red-100 text-red-700" }
+    },
+    "submissionBadges": {
+      "supervisorSubmitted": { "label": "ثبت‌شده توسط مربی ناظر", "className": "bg-blue-100 text-blue-700" },
+      "workshopSubmitted": { "label": "ثبت‌شده توسط کارشناس کارگاه", "className": "bg-purple-100 text-purple-700" }
+    },
+    "footerActions": {
+      "draft": { "variant": "secondary", "label": "ذخیره پیش‌نویس" },
+      "submit": { "variant": "primary", "label": "ثبت و ارسال برای مدیر" },
+      "approve": { "variant": "success", "label": "تأیید و ثبت نهایی" },
+      "return": { "variant": "warning", "label": "بازگشت جهت اصلاح" }
+    }
+  }
+}

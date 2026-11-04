@@ -1,0 +1,735 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://integratedsystems.local/spec-schema/entity-core-specs.stored-procedure.schema.json",
+  "title": "Entity Core Stored Procedure / Function Import",
+  "description": "",
+  "$defs": {
+    "sqlTableRef": {
+      "type": "object",
+      "title": "ارجاع جدول (در SELECT بدنه)",
+      "x-ui": {
+        "widget": "schema-driven-object-form"
+      },
+      "properties": {
+        "schema": {
+          "type": "string",
+          "title": "اسکیما"
+        },
+        "table": {
+          "type": "string",
+          "title": "نام جدول"
+        },
+        "alias": {
+          "type": "string",
+          "title": "نام مستعار"
+        }
+      },
+      "required": [
+        "table",
+        "alias"
+      ],
+      "additionalProperties": false
+    },
+    "sqlJoinClause": {
+      "type": "object",
+      "title": "JOIN",
+      "x-ui": {
+        "widget": "schema-driven-object-form"
+      },
+      "properties": {
+        "join_kind": {
+          "type": "string",
+          "title": "نوع JOIN",
+          "enum": [
+            "inner",
+            "left",
+            "right",
+            "full",
+            "cross"
+          ]
+        },
+        "schema": {
+          "type": "string",
+          "title": "اسکیما"
+        },
+        "table": {
+          "type": "string",
+          "title": "نام جدول"
+        },
+        "alias": {
+          "type": "string",
+          "title": "نام مستعار"
+        },
+        "on": {
+          "type": "string",
+          "title": "شرط ON",
+          "x-ui": {
+            "widget": "textarea"
+          }
+        }
+      },
+      "required": [
+        "join_kind",
+        "table",
+        "alias"
+      ],
+      "additionalProperties": false
+    },
+    "sqlSelectColumn": {
+      "type": "object",
+      "title": "ستون SELECT",
+      "x-ui": {
+        "widget": "schema-driven-object-form"
+      },
+      "properties": {
+        "output_alias": {
+          "type": "string",
+          "title": "آلیاس خروجی"
+        },
+        "table_alias": {
+          "type": "string",
+          "title": "نام مستعار جدول"
+        },
+        "column_name": {
+          "type": "string",
+          "title": "نام ستون"
+        },
+        "expression": {
+          "type": "string",
+          "title": "عبارت",
+          "x-ui": {
+            "widget": "textarea"
+          }
+        }
+      },
+      "required": [
+        "output_alias"
+      ],
+      "additionalProperties": false
+    },
+    "selectQueryBody": {
+      "type": "object",
+      "title": "SELECT ساخت‌یافته",
+      "description": "برای بدنهٔ LANGUAGE sql به‌صورت SELECT یا RETURN QUERY در PL/pgSQL",
+      "properties": {
+        "from": {
+          "title": "FROM",
+          "allOf": [
+            {
+              "$ref": "#/$defs/sqlTableRef"
+            }
+          ],
+          "x-ui": {
+            "widget": "schema-driven-object-form",
+            "objectDefName": "sqlTableRef"
+          }
+        },
+        "joins": {
+          "type": "array",
+          "title": "JOINها",
+          "items": {
+            "$ref": "#/$defs/sqlJoinClause"
+          },
+          "x-ui": {
+            "widget": "schema-driven-object-form"
+          }
+        },
+        "columns": {
+          "type": "array",
+          "title": "ستون‌ها",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/sqlSelectColumn"
+          },
+          "x-ui": {
+            "widget": "schema-driven-object-form"
+          }
+        }
+      },
+      "required": [
+        "from",
+        "columns"
+      ],
+      "additionalProperties": false
+    },
+    "routineParameter": {
+      "type": "object",
+      "title": "پارامتر",
+      "x-ui": {
+        "widget": "schema-driven-object-form"
+      },
+      "properties": {
+        "name": {
+          "type": "string",
+          "title": "نام"
+        },
+        "mode": {
+          "type": "string",
+          "title": "حالت",
+          "description": "حالت پارامتر در engine مقصد؛ بسته به دیتابیس ممکن است فقط بخشی از این گزینه‌ها معتبر باشد.",
+          "enum": [
+            "in",
+            "out",
+            "inout",
+            "variadic"
+          ]
+        },
+        "data_type": {
+          "type": "string",
+          "title": "نوع داده",
+          "description": "مثلاً integer، text، user_type، TABLE(...)"
+        },
+        "default_expression": {
+          "type": "string",
+          "title": "مقدار پیش‌فرض",
+          "description": "عبارت پیش‌فرض؛ اختیاری",
+          "x-ui": {
+            "widget": "textarea"
+          }
+        }
+      },
+      "required": [
+        "name",
+        "mode",
+        "data_type"
+      ],
+      "additionalProperties": false
+    },
+    "functionReturnsSpec": {
+      "type": "object",
+      "title": "نوع بازگشت تابع",
+      "description": "فقط برای routine_kind=function؛ برای procedure خالی بگذارید",
+      "x-ui": {
+        "widget": "schema-driven-object-form"
+      },
+      "properties": {
+        "returns_kind": {
+          "type": "string",
+          "title": "نوع بازگشت",
+          "enum": [
+            "void",
+            "scalar",
+            "setof_scalar",
+            "composite",
+            "record_dynamic"
+          ]
+        },
+        "scalar_type": {
+          "type": "string",
+          "title": "نوع اسکالر",
+          "description": "برای scalar و setof_scalar"
+        },
+        "composite_columns": {
+          "type": "array",
+          "title": "ستون‌های نوع جدولی",
+          "description": "برای RETURNS TABLE(...) یا رکورد نام‌دار",
+          "items": {
+            "type": "object",
+            "x-ui": {
+              "widget": "schema-driven-object-form"
+            },
+            "properties": {
+              "name": {
+                "type": "string",
+                "title": "نام ستون"
+              },
+              "data_type": {
+                "type": "string",
+                "title": "نوع"
+              }
+            },
+            "required": [
+              "name",
+              "data_type"
+            ],
+            "additionalProperties": false
+          },
+          "x-ui": {
+            "widget": "schema-driven-object-form"
+          }
+        }
+      },
+      "required": [
+        "returns_kind"
+      ],
+      "additionalProperties": false
+    },
+    "plpgsqlVariable": {
+      "type": "object",
+      "title": "متغیر DECLARE",
+      "x-ui": {
+        "widget": "schema-driven-object-form"
+      },
+      "properties": {
+        "name": {
+          "type": "string",
+          "title": "نام"
+        },
+        "data_type": {
+          "type": "string",
+          "title": "نوع"
+        },
+        "default_expression": {
+          "type": "string",
+          "title": "مقدار اولیه",
+          "x-ui": {
+            "widget": "textarea"
+          }
+        }
+      },
+      "required": [
+        "name",
+        "data_type"
+      ],
+      "additionalProperties": false
+    },
+    "plpgsqlStep": {
+      "type": "object",
+      "title": "گام PL/pgSQL",
+      "description": "بر اساس step_kind فیلدهای مرتبط را پر کنید",
+      "x-ui": {
+        "widget": "schema-driven-object-form"
+      },
+      "properties": {
+        "step_kind": {
+          "type": "string",
+          "title": "نوع گام",
+          "enum": [
+            "assign",
+            "perform",
+            "return_expr",
+            "return_query",
+            "raise",
+            "if",
+            "foreach_query",
+            "comment"
+          ]
+        },
+        "target": {
+          "type": "string",
+          "title": "هدف assign",
+          "description": "نام متغیر سمت چپ :="
+        },
+        "expression": {
+          "type": "string",
+          "title": "عبارت",
+          "x-ui": {
+            "widget": "textarea"
+          }
+        },
+        "select_query": {
+          "title": "SELECT ساخت‌یافته",
+          "allOf": [
+            {
+              "$ref": "#/$defs/selectQueryBody"
+            }
+          ],
+          "x-ui": {
+            "widget": "schema-driven-object-form",
+            "objectDefName": "selectQueryBody"
+          }
+        },
+        "condition": {
+          "type": "string",
+          "title": "شرط IF",
+          "x-ui": {
+            "widget": "textarea"
+          }
+        },
+        "then_steps": {
+          "type": "array",
+          "title": "شاخهٔ THEN",
+          "items": {
+            "$ref": "#/$defs/plpgsqlStep"
+          },
+          "x-ui": {
+            "widget": "schema-driven-object-form"
+          }
+        },
+        "else_steps": {
+          "type": "array",
+          "title": "شاخهٔ ELSE",
+          "items": {
+            "$ref": "#/$defs/plpgsqlStep"
+          },
+          "x-ui": {
+            "widget": "schema-driven-object-form"
+          }
+        },
+        "iterator_record": {
+          "type": "string",
+          "title": "رکورد حلقه FOREACH",
+          "description": "مثلاً r در FOR r IN ... LOOP"
+        },
+        "foreach_query": {
+          "title": "کوئری حلقه",
+          "allOf": [
+            {
+              "$ref": "#/$defs/selectQueryBody"
+            }
+          ],
+          "x-ui": {
+            "widget": "schema-driven-object-form",
+            "objectDefName": "selectQueryBody"
+          }
+        },
+        "loop_body": {
+          "type": "array",
+          "title": "بدنهٔ حلقه",
+          "items": {
+            "$ref": "#/$defs/plpgsqlStep"
+          },
+          "x-ui": {
+            "widget": "schema-driven-object-form"
+          }
+        },
+        "raise_level": {
+          "type": "string",
+          "title": "سطح RAISE",
+          "enum": [
+            "DEBUG",
+            "LOG",
+            "INFO",
+            "NOTICE",
+            "WARNING",
+            "EXCEPTION"
+          ]
+        },
+        "raise_message": {
+          "type": "string",
+          "title": "پیام",
+          "x-ui": {
+            "widget": "textarea"
+          }
+        },
+        "note": {
+          "type": "string",
+          "title": "یادداشت / توضیح در کد"
+        }
+      },
+      "required": [
+        "step_kind"
+      ],
+      "additionalProperties": false
+    },
+    "plpgsqlBlocks": {
+      "type": "object",
+      "title": "بلوک PL/pgSQL",
+      "x-ui": {
+        "widget": "schema-driven-object-form"
+      },
+      "properties": {
+        "declarations": {
+          "type": "array",
+          "title": "DECLARE",
+          "items": {
+            "$ref": "#/$defs/plpgsqlVariable"
+          },
+          "x-ui": {
+            "widget": "schema-driven-object-form"
+          }
+        },
+        "steps": {
+          "type": "array",
+          "title": "دستورات BEGIN … END",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/plpgsqlStep"
+          },
+          "x-ui": {
+            "widget": "schema-driven-object-form"
+          }
+        }
+      },
+      "required": [
+        "steps"
+      ],
+      "additionalProperties": false
+    },
+    "routineImplementation": {
+      "type": "object",
+      "title": "پیاده‌سازی بدنه",
+      "description": "یکی از حالت‌ها را انتخاب کنید: عبارت SQL، SELECT ساخت‌یافته، یا بلوک PL/pgSQL",
+      "x-ui": {
+        "widget": "schema-driven-object-form"
+      },
+      "properties": {
+        "style": {
+          "type": "string",
+          "title": "حالت بدنه",
+          "enum": [
+            "sql_expression",
+            "sql_select",
+            "sql_statements",
+            "plpgsql_blocks",
+            "raw_sql"
+          ],
+          "description": "sql_expression: یک عبارت ساده؛ sql_select: SELECT ساخت‌یافته؛ sql_statements: بدنهٔ چندخطی؛ plpgsql_blocks: فقط برای PostgreSQL؛ raw_sql: اسکریپت کامل engine-specific"
+        },
+        "sql_expression": {
+          "type": "string",
+          "title": "عبارت SQL",
+          "description": "برای تابع LANGUAGE sql تک‌عبارتی یا بخشی از RETURN",
+          "x-ui": {
+            "widget": "textarea"
+          }
+        },
+        "sql_select": {
+          "title": "SELECT ساخت‌یافته",
+          "allOf": [
+            {
+              "$ref": "#/$defs/selectQueryBody"
+            }
+          ],
+          "x-ui": {
+            "widget": "schema-driven-object-form",
+            "objectDefName": "selectQueryBody"
+          }
+        },
+        "sql_statements": {
+          "type": "string",
+          "title": "بدنهٔ SQL/Statements",
+          "description": "چند دستور SQL برای engine مقصد؛ wrapper نهایی مثل CREATE/BEGIN/END را editor/runtime متناسب با engine می‌سازد.",
+          "x-ui": {
+            "widget": "textarea"
+          }
+        },
+        "plpgsql_blocks": {
+          "title": "بلوک PL/pgSQL",
+          "allOf": [
+            {
+              "$ref": "#/$defs/plpgsqlBlocks"
+            }
+          ],
+          "x-ui": {
+            "widget": "schema-driven-object-form",
+            "objectDefName": "plpgsqlBlocks"
+          }
+        },
+        "raw_sql": {
+          "type": "string",
+          "title": "اسکریپت کامل raw SQL",
+          "description": "وقتی به کنترل کامل engine-specific نیاز دارید، کل اسکریپت CREATE/ALTER/DROP+CREATE را اینجا بنویسید.",
+          "x-ui": {
+            "widget": "textarea"
+          }
+        }
+      },
+      "required": [
+        "style"
+      ],
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "style": {
+                "const": "sql_statements"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "sql_statements"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "style": {
+                "const": "sql_expression"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "sql_expression"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "style": {
+                "const": "sql_select"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "sql_select"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "style": {
+                "const": "plpgsql_blocks"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "plpgsql_blocks"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "style": {
+                "const": "raw_sql"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "raw_sql"
+            ]
+          }
+        }
+      ],
+      "additionalProperties": false
+    },
+    "routineDefinition": {
+      "type": "object",
+      "title": "تعریف روتین",
+      "properties": {
+        "language": {
+          "type": "string",
+          "title": "زبان",
+          "description": "زبان/گویش بدنه در engine مقصد",
+          "enum": [
+            "sql",
+            "tsql",
+            "plpgsql",
+            "plpython3u",
+            "c",
+            "internal"
+          ]
+        },
+        "parameters": {
+          "type": "array",
+          "title": "پارامترها",
+          "items": {
+            "$ref": "#/$defs/routineParameter"
+          },
+          "x-ui": {
+            "widget": "schema-driven-object-form"
+          }
+        },
+        "function_returns": {
+          "title": "بازگشت تابع",
+          "description": "برای function؛ برای procedure حذف یا خالی",
+          "allOf": [
+            {
+              "$ref": "#/$defs/functionReturnsSpec"
+            }
+          ],
+          "x-ui": {
+            "widget": "schema-driven-object-form",
+            "objectDefName": "functionReturnsSpec"
+          }
+        },
+        "volatility": {
+          "type": "string",
+          "title": "فراریت",
+          "enum": [
+            "IMMUTABLE",
+            "STABLE",
+            "VOLATILE"
+          ]
+        },
+        "security_definer": {
+          "type": "boolean",
+          "title": "SECURITY DEFINER",
+          "description": "در صورت true معادل SECURITY DEFINER"
+        },
+        "implementation": {
+          "title": "بدنه",
+          "allOf": [
+            {
+              "$ref": "#/$defs/routineImplementation"
+            }
+          ],
+          "x-ui": {
+            "widget": "schema-driven-object-form",
+            "objectDefName": "routineImplementation"
+          }
+        }
+      },
+      "required": [
+        "language",
+        "implementation"
+      ],
+      "additionalProperties": false
+    },
+    "storedRoutineImport": {
+      "type": "object",
+      "description": "یک روتین منطقی و نام هدف در DB",
+      "x-ui": {
+        "widget": "schema-driven-object-form"
+      },
+      "properties": {
+        "name": {
+          "type": "string",
+          "title": "نام منطقی",
+          "description": "شناسهٔ منطقی (مثلاً sp_registration_refresh_cache)"
+        },
+        "database_name": {
+          "type": "string",
+          "title": "دیتابیس منطقی",
+          "description": "نام اتصال/دیتابیس منطقی"
+        },
+        "target_schema": {
+          "type": "string",
+          "title": "اسکیمای هدف",
+          "description": "نام schema/catalog هدف؛ در صورت خالی، پیش‌فرض engine یا دیتابیس اتصال استفاده می‌شود."
+        },
+        "target_routine_name": {
+          "type": "string",
+          "title": "نام روتین در DB",
+          "description": "نام تابع یا پروسیجر در دیتابیس"
+        },
+        "routine_kind": {
+          "type": "string",
+          "title": "نوع روتین",
+          "description": "نوع روتین در engine مقصد",
+          "enum": [
+            "function",
+            "procedure"
+          ]
+        },
+        "comment": {
+          "type": "string",
+          "title": "توضیح",
+          "description": "توضیح کوتاه"
+        },
+        "routine_definition": {
+          "type": "object",
+          "title": "تعریف ساخت‌یافته",
+          "description": "زبان، پارامترها، نوع بازگشت (تابع)، و بدنه به‌صورت آبجکت",
+          "allOf": [
+            {
+              "$ref": "#/$defs/routineDefinition"
+            }
+          ],
+          "x-ui": {
+            "widget": "schema-driven-object-form",
+            "objectDefName": "routineDefinition"
+          }
+        }
+      },
+      "required": [
+        "name",
+        "database_name",
+        "target_routine_name",
+        "routine_kind",
+        "routine_definition"
+      ],
+      "additionalProperties": true
+    }
+  },
+  "$ref": "#/$defs/storedRoutineImport"
+}

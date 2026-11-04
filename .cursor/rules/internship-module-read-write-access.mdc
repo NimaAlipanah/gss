@@ -1,0 +1,56 @@
+---
+description: چک‌لیست read/write برای ماژول‌های جدید کارورزی (internship moduleAccess)
+globs: frontends/assessment/03-mf-internship/**/*,services/assessment/03-internship/**/*
+alwaysApply: false
+---
+
+# کارورزی — ماتریس دسترسی ماژule (read / write)
+
+منبع واحد: `frontends/assessment/03-mf-internship/src/config/internshipAccessCatalog.ts`
+
+## قانون
+
+- **`read` در ماتریس HQ** → فقط مشاهده: بدون POST/PUT/DELETE، بدون دکمه ذخیره/تأیید/رد، بدون mutation در legacy.
+- **`write`** → اقدام مجاز (به‌جز محدودیت‌های business/territory).
+- **app-manager** → همیشه write (bypass ماتریس).
+- **هنرجو (student)** → خارج از ماتریس staff؛ اکشن‌های خود هنرجو جداگانه.
+
+## افزودن ماژول جدید — چک‌لیست اجباری
+
+1. **کاتالوگ** — `INTERNSHIP_ACCESS_MODULES`: `id`, `legacyRoutes`, `scope`, `defaultReadOnly?`, `optIn?`
+2. **بک‌اند** — هر route تغییردهنده دیتا: `assertModuleWriteAccess(req, 'module_id')` در `services/assessment/03-internship`
+3. **Legacy actions** — ابتدای mutation در `actions.js`: `_denyStaffWrite('legacy-route')`
+4. **Legacy UI** — `legacyCanRenderWriteActions('legacy-route', user)` برای مخفی‌کردن دکمه‌ها + `LegacyModuleReadOnlyBanner`
+5. **React (API واقعی)** — `useInternshipModuleAccess().canWrite('module_id')` + disable فرم/دکمه
+
+## الگوهای مرجع
+
+```javascript
+// legacy JSX
+var canWritePage = legacyCanRenderWriteActions('location-review', currentUser);
+// ...
+{canWritePage ? React.createElement(Btn, { onClick: ... }) : null}
+LegacyModuleReadOnlyBanner({ route: 'location-review', user: currentUser })
+```
+
+```typescript
+// React
+const { canWrite } = useInternshipModuleAccess();
+const canEdit = canWrite('timing_permission');
+<Button disabled={!canEdit} onClick={...} />
+```
+
+```typescript
+// Backend
+const gate = await assertModuleWriteAccess(req, 'timing_permission');
+if (!gate.ok) return res.status(gate.status).json({ message: gate.message });
+```
+
+## Fail-closed
+
+- Bridge آماده نیست → write در legacy/UI = false (نه true).
+- route بدون نگاشت ماژule → legacy mutation همچنان `_denyStaffWrite` لازم دارد.
+
+## پس از تغییر legacy-prototype
+
+`npm run gen:legacy` در `03-mf-internship` (prebuild خودکار است).

@@ -1,0 +1,117 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://integratedsystems.local/spec-schema/spec-runtime-binding.schema.json",
+  "title": "Spec-runtime: responsePipe + mutual exclusion helper",
+  "description": "Defs reused by entity-core frontends, form-spec, presentation-spec, and invoke-spec request schema.",
+  "$defs": {
+    "exclusiveResponsePipeFields": {
+      "description": "هر منبع حداکثر یکی از responsePipe یا responsePipes داشته باشد (نه هر دو).",
+      "not": {
+        "type": "object",
+        "properties": {
+          "responsePipe": {},
+          "responsePipes": {}
+        },
+        "required": [
+          "responsePipe",
+          "responsePipes"
+        ]
+      }
+    },
+    "responsePipe": {
+      "type": "object",
+      "description": "پس‌پردازش پاسخ: نوشتن روی data.* یا اثر جانبی بدون context.",
+      "required": [
+        "kind"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "context-write",
+            "side-effect"
+          ]
+        },
+        "selectPath": {
+          "type": "string",
+          "description": "مسیر dot روی ریشهٔ پاسخ؛ حذف یا خالی = کل پاسخ."
+        },
+        "targetPath": {
+          "type": "string",
+          "pattern": "^data\\.",
+          "description": "فقط برای context-write؛ باید با data. شروع شود."
+        },
+        "merge": {
+          "type": "string",
+          "enum": [
+            "replace",
+            "deepMerge",
+            "shallowMerge",
+            "append"
+          ],
+          "default": "replace"
+        },
+        "effect": {
+          "type": "string",
+          "enum": [
+            "json-export",
+            "open-url",
+            "toast",
+            "navigate"
+          ]
+        },
+        "options": {
+          "type": "object",
+          "additionalProperties": true
+        }
+      },
+      "additionalProperties": true,
+      "allOf": [
+        {
+          "if": {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "const": "context-write"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "type": "object",
+            "properties": {
+              "targetPath": {}
+            },
+            "required": [
+              "targetPath"
+            ]
+          }
+        },
+        {
+          "if": {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "const": "side-effect"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "type": "object",
+            "properties": {
+              "effect": {}
+            },
+            "required": [
+              "effect"
+            ]
+          }
+        }
+      ]
+    }
+  }
+}

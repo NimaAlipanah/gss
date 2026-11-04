@@ -1,0 +1,671 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://integratedsystems.local/spec-schema/entity-core-specs.products.schema.json",
+  "title": "Entity Core Products Import",
+  "type": "object",
+  "properties": {
+    "products": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/productItem"
+      }
+    }
+  },
+  "required": [
+    "products"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "stringOrNull": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "usageType": {
+      "type": "string",
+      "enum": [
+        "direct",
+        "consumes_outputs"
+      ]
+    },
+    "featureType": {
+      "type": "string",
+      "title": "نوع ویژگی",
+      "enum": [
+        "crud",
+        "api",
+        "simple_form",
+        "list_view",
+        "report",
+        "custom",
+        "dashboard",
+        "flow"
+      ]
+    },
+    "relationType": {
+      "type": "string",
+      "enum": [
+        "uses",
+        "consumes"
+      ]
+    },
+    "iamNotationType": {
+      "type": "string",
+      "title": "نوع نقش در نوتیشن IAM",
+      "description": "مقادیر انتخابی ادیتور نوتیشن نقش (فیلد «نوع نقش»).",
+      "enum": [
+        "simple",
+        "app",
+        "package",
+        "app_package"
+      ]
+    },
+    "iamOrganPathMode": {
+      "type": "string",
+      "title": "حالت مسیر سازمان در نوتیشن IAM",
+      "description": "مقادیر انتخابی برای مسیر سازمان؛ none یعنی بدون بخش @ در نوتیشن.",
+      "enum": [
+        "none",
+        "exact",
+        "pattern"
+      ]
+    },
+    "dependencyService": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "usage": {
+          "$ref": "#/$defs/usageType"
+        },
+        "reason": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "usage"
+      ],
+      "additionalProperties": false
+    },
+    "dependencyFrontend": {
+      "type": "object",
+      "properties": {
+        "slug": {
+          "type": "string"
+        },
+        "usage": {
+          "$ref": "#/$defs/usageType"
+        },
+        "reason": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "slug",
+        "usage"
+      ],
+      "additionalProperties": false
+    },
+    "dependencyRole": {
+      "type": "object",
+      "title": "وابستگی نقش IAM",
+      "description": "نوتیشن کامل نقش (مثل apps.education.registration.roles.xxx@IR2O2O…)، همان قرارداد allowed_roles در فرانت‌اند.",
+      "properties": {
+        "role_notation": {
+          "type": "string",
+          "title": "نوتیشن نقش",
+          "description": "رشتهٔ نهایی؛ نوع نقش و حالت مسیر با ادیتور ساخته می‌شود (مقادیر مجاز: $defs/iamNotationType و $defs/iamOrganPathMode).",
+          "x-ui": {
+            "widget": "role-notation",
+            "dir": "ltr"
+          }
+        },
+        "usage": {
+          "$ref": "#/$defs/usageType"
+        },
+        "reason": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "role_notation",
+        "usage"
+      ],
+      "additionalProperties": false
+    },
+    "dependencies": {
+      "type": "object",
+      "properties": {
+        "databases": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "services": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/dependencyService"
+          }
+        },
+        "frontends": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/dependencyFrontend"
+          }
+        },
+        "roles": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/dependencyRole"
+          }
+        }
+      },
+      "required": [
+        "databases",
+        "services"
+      ],
+      "additionalProperties": false
+    },
+    "productMeta": {
+      "type": "object",
+      "properties": {
+        "domain": {
+          "type": "string",
+          "enum": [
+            "platform",
+            "education"
+          ]
+        },
+        "gateway_path_prefix": {
+          "type": "string"
+        },
+        "frontend_vite_base": {
+          "type": "string"
+        },
+        "frontend_port_dev": {
+          "type": "number"
+        },
+        "entry_grades": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "grade_1",
+              "grade_7",
+              "grade_10"
+            ]
+          }
+        },
+        "grade_range": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "grade_1",
+              "grade_12"
+            ]
+          }
+        },
+        "prd_ref": {
+          "type": "string"
+        },
+        "dependencies": {
+          "$ref": "#/$defs/dependencies"
+        }
+      },
+      "required": [
+        "domain",
+        "dependencies"
+      ],
+      "additionalProperties": false
+    },
+    "featureMeta": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "properties": {
+        "frontend_section": {
+          "type": "string"
+        },
+        "service_paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "req_refs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "flow_specs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "integrations": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": true
+    },
+    "featureItem": {
+      "type": "object",
+      "properties": {
+        "slug": {
+          "type": "string",
+          "title": "شناسه (slug)"
+        },
+        "name": {
+          "type": "string",
+          "title": "نام"
+        },
+        "title": {
+          "type": "string",
+          "title": "عنوان"
+        },
+        "description": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "title": "توضیحات",
+          "x-ui": {
+            "widget": "textarea"
+          }
+        },
+        "feature_type": {
+          "$ref": "#/$defs/featureType"
+        },
+        "sort_order": {
+          "type": "number",
+          "title": "ترتیب"
+        },
+        "meta": {
+          "$ref": "#/$defs/featureMeta",
+          "x-ui": {
+            "hiddenInForm": true
+          }
+        }
+      },
+      "required": [
+        "slug",
+        "name",
+        "title",
+        "description",
+        "feature_type",
+        "sort_order"
+      ],
+      "additionalProperties": false
+    },
+    "subsystemItem": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "title": "نام زیرسیستم"
+        },
+        "title": {
+          "type": "string",
+          "title": "عنوان زیرسیستم"
+        },
+        "description": {
+          "type": ["string", "null"],
+          "title": "توضیحات",
+          "x-ui": {
+            "widget": "textarea"
+          }
+        },
+        "sort_order": {
+          "type": "number",
+          "title": "ترتیب"
+        },
+        "features": {
+          "type": "array",
+          "title": "ویژگی‌ها",
+          "x-ui": {
+            "hiddenInForm": true
+          },
+          "items": {
+            "$ref": "#/$defs/featureItem"
+          }
+        }
+      },
+      "required": [
+        "name",
+        "title",
+        "description",
+        "sort_order",
+        "features"
+      ],
+      "additionalProperties": false
+    },
+    "productServiceRelation": {
+      "type": "object",
+      "properties": {
+        "service_name": {
+          "type": "string"
+        },
+        "relation_type": {
+          "$ref": "#/$defs/relationType"
+        },
+        "sort_order": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "service_name",
+        "relation_type",
+        "sort_order"
+      ],
+      "additionalProperties": false
+    },
+    "productFrontendRelation": {
+      "type": "object",
+      "properties": {
+        "frontend_slug": {
+          "type": "string"
+        },
+        "frontend_name": {
+          "type": "string"
+        },
+        "relation_type": {
+          "$ref": "#/$defs/relationType"
+        },
+        "sort_order": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "frontend_slug",
+        "frontend_name",
+        "relation_type",
+        "sort_order"
+      ],
+      "additionalProperties": false
+    },
+    "productRoleRelation": {
+      "type": "object",
+      "title": "ارتباط محصول با نقش",
+      "properties": {
+        "role_notation": {
+          "type": "string",
+          "title": "نوتیشن نقش IAM",
+          "description": "رشتهٔ کامل نقش (قرارداد allowed_roles در فرانت‌اند). با ادیتور نوتیشن ساخته می‌شود؛ نوع نقش و مسیر سازمان مطابق $defs/iamNotationType و $defs/iamOrganPathMode.",
+          "x-ui": {
+            "widget": "role-notation",
+            "dir": "ltr"
+          }
+        },
+        "role_title": {
+          "type": "string",
+          "title": "عنوان نمایشی"
+        },
+        "relation_type": {
+          "$ref": "#/$defs/relationType"
+        },
+        "sort_order": {
+          "type": "number",
+          "title": "ترتیب"
+        }
+      },
+      "required": [
+        "role_notation",
+        "role_title",
+        "relation_type",
+        "sort_order"
+      ],
+      "additionalProperties": false
+    },
+    "productIamPackageEntry": {
+      "type": "object",
+      "title": "پک مرجع (ساخت نقش IAM)",
+      "description": "هم‌راستا با تب «پک‌ها» در IAM؛ نام فنی با iam_packages.name. در سطح import محصول، «اپ» همان پوشهٔ اسپک (specFolder) است و فهرست جداگانهٔ اپ در اینجا تعریف نمی‌شود.",
+      "properties": {
+        "name": {
+          "type": "string",
+          "title": "نام فنی پکیج"
+        },
+        "title": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "title": "عنوان"
+        },
+        "description": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "title": "توضیحات",
+          "x-ui": {
+            "widget": "textarea"
+          }
+        },
+        "relation_type": {
+          "$ref": "#/$defs/relationType"
+        },
+        "sort_order": {
+          "type": "number",
+          "title": "ترتیب"
+        }
+      },
+      "required": [
+        "name",
+        "relation_type",
+        "sort_order"
+      ],
+      "additionalProperties": false
+    },
+    "productIamRoleNameEntry": {
+      "type": "object",
+      "title": "نام نقش مرجع (ساخت نقش IAM)",
+      "description": "هم‌راستا با تب «نام نقش‌ها» در IAM؛ name با dt_iam_role_name / iam_role_names. محدودهٔ اپ همان specFolder این import است.",
+      "properties": {
+        "name": {
+          "type": "string",
+          "title": "نام فنی نقش"
+        },
+        "title": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "title": "عنوان"
+        },
+        "description": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "title": "توضیحات",
+          "x-ui": {
+            "widget": "textarea"
+          }
+        },
+        "relation_type": {
+          "$ref": "#/$defs/relationType"
+        },
+        "sort_order": {
+          "type": "number",
+          "title": "ترتیب"
+        }
+      },
+      "required": [
+        "name",
+        "relation_type",
+        "sort_order"
+      ],
+      "additionalProperties": false
+    },
+    "productIamOrganPathEntry": {
+      "type": "object",
+      "title": "مسیر سازمانی مرجع (ساخت نقش IAM)",
+      "description": "هم‌راستا با تب «مسیرهای سازمانی» در IAM؛ path با الگو یا مسیر دقیق. محدودهٔ اپ همان specFolder این import است.",
+      "properties": {
+        "path": {
+          "type": "string",
+          "title": "مسیر / الگو",
+          "x-ui": {
+            "dir": "ltr"
+          }
+        },
+        "title": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "title": "عنوان"
+        },
+        "relation_type": {
+          "$ref": "#/$defs/relationType"
+        },
+        "sort_order": {
+          "type": "number",
+          "title": "ترتیب"
+        }
+      },
+      "required": [
+        "path",
+        "relation_type",
+        "sort_order"
+      ],
+      "additionalProperties": false
+    },
+    "productIamTagEntry": {
+      "type": "object",
+      "title": "تگ مرجع (ساخت نقش IAM)",
+      "description": "هم‌راستا با تب «تگ‌ها» در IAM. محدودهٔ اپ همان specFolder این import است.",
+      "properties": {
+        "name": {
+          "type": "string",
+          "title": "نام تگ"
+        },
+        "title": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "title": "عنوان"
+        },
+        "description": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "title": "توضیحات",
+          "x-ui": {
+            "widget": "textarea"
+          }
+        },
+        "relation_type": {
+          "$ref": "#/$defs/relationType"
+        },
+        "sort_order": {
+          "type": "number",
+          "title": "ترتیب"
+        }
+      },
+      "required": [
+        "name",
+        "relation_type",
+        "sort_order"
+      ],
+      "additionalProperties": false
+    },
+    "productItem": {
+      "type": "object",
+      "description": "در ویرایشگر اسپک، محدودهٔ اپ IAM همان specFolder انتخاب‌شده است؛ آرایهٔ جداگانهٔ اپ (iam_apps) در این مدل وجود ندارد.",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "slug": {
+          "type": "string"
+        },
+        "meta": {
+          "$ref": "#/$defs/productMeta"
+        },
+        "subsystems": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/subsystemItem"
+          }
+        },
+        "services": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/productServiceRelation"
+          }
+        },
+        "frontends": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/productFrontendRelation"
+          }
+        },
+        "roles": {
+          "type": "array",
+          "title": "نقش‌های مرتبط",
+          "items": {
+            "$ref": "#/$defs/productRoleRelation"
+          }
+        },
+        "iam_packages": {
+          "type": "array",
+          "title": "پک‌های مرجع (ساخت نقش)",
+          "items": {
+            "$ref": "#/$defs/productIamPackageEntry"
+          }
+        },
+        "iam_role_names": {
+          "type": "array",
+          "title": "نام نقش‌های مرجع (ساخت نقش)",
+          "items": {
+            "$ref": "#/$defs/productIamRoleNameEntry"
+          }
+        },
+        "iam_organ_paths": {
+          "type": "array",
+          "title": "مسیرهای سازمانی مرجع (ساخت نقش)",
+          "items": {
+            "$ref": "#/$defs/productIamOrganPathEntry"
+          }
+        },
+        "iam_tags": {
+          "type": "array",
+          "title": "تگ‌های مرجع (ساخت نقش)",
+          "items": {
+            "$ref": "#/$defs/productIamTagEntry"
+          }
+        }
+      },
+      "required": [
+        "name",
+        "title",
+        "description",
+        "slug",
+        "meta",
+        "subsystems"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

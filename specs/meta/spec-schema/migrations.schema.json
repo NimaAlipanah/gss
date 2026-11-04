@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://integratedsystems.local/spec-schema/migrations.schema.json",
+  "title": "Runtime Migrations Spec",
+  "type": "object",
+  "properties": {
+    "description": { "type": "string" },
+    "files": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "history": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "version": { "type": "string" },
+          "description": { "type": "string" },
+          "date": { "type": "string" },
+          "files": {
+            "type": "array",
+            "items": { "type": "string" }
+          }
+        },
+        "required": ["version", "description", "files"],
+        "additionalProperties": true
+      }
+    }
+  },
+  "required": ["description", "files", "history"],
+  "additionalProperties": true
+}

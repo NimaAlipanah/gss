@@ -1,0 +1,285 @@
+{
+  "key": "internship.location.registration.form.v1",
+  "name": "فرم ثبت محل کارورزی و کارآموزی",
+  "description": "فرم ۱ — وارد کردن/تعیین اطلاعات محل کارآموزی (BPMN). هنرجو: ثبت دستی + رضایت‌نامه. مدیر: تعیین محل برای هنرجوی فاقد محل.",
+  "spec": {
+    "sections": [
+      {
+        "id": "step_confirm",
+        "title": "اطلاعات هنرجو",
+        "columns": 2,
+        "fields": [
+          {
+            "id": "studentConfirmed",
+            "type": "checkbox",
+            "label": "اطلاعات هنرجو را بررسی کردم و مسئولیت صحت آن را می‌پذیرم.",
+            "required": true,
+            "help": "نام، کد ملی، هنرستان، رشته، پایه و ساعت دوره از پروفایل خوانده می‌شود."
+          }
+        ]
+      },
+      {
+        "id": "step_organization",
+        "title": "اطلاعات مرکز",
+        "columns": 2,
+        "fields": [
+          {
+            "id": "orgType",
+            "type": "select",
+            "label": "نوع مرکز / ارگان",
+            "required": true,
+            "defaultValue": "private",
+            "options": [
+              { "value": "governmental", "label": "دولتی" },
+              { "value": "private", "label": "خصوصی" }
+            ]
+          },
+          {
+            "id": "orgName",
+            "type": "text",
+            "label": "نام مرکز / محل کارورزی",
+            "required": true,
+            "minLength": 3,
+            "maxLength": 120,
+            "placeholder": "مثال: شرکت آتیه‌پردازان نوین"
+          },
+          {
+            "id": "activityField",
+            "type": "select",
+            "label": "زمینه کاری",
+            "required": true,
+            "placeholder": "زمینه کاری را انتخاب کنید",
+            "options": [
+              { "value": "فناوری اطلاعات", "label": "فناوری اطلاعات" },
+              { "value": "مهندسی", "label": "مهندسی" },
+              { "value": "هنر", "label": "هنر" },
+              { "value": "صنعت", "label": "صنعت" },
+              { "value": "خدمات", "label": "خدمات" },
+              { "value": "بهداشت", "label": "بهداشت" },
+              { "value": "کشاورزی", "label": "کشاورزی" },
+              { "value": "مالی", "label": "مالی" }
+            ]
+          },
+          {
+            "id": "orgIdentifier",
+            "type": "text",
+            "label": "کد شناسایی مرکز (اختیاری)",
+            "required": false,
+            "maxLength": 40,
+            "placeholder": "اختیاری"
+          },
+          {
+            "id": "orgPhone",
+            "type": "text",
+            "label": "شماره تماس مرکز",
+            "required": true,
+            "maxLength": 11,
+            "placeholder": "021...",
+            "validation": {
+              "rules": [
+                { "type": "pattern", "value": "^0\\d{10}$", "message": "شماره تماس مرکز باید ۱۱ رقم و با ۰ شروع شود" }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "id": "step_address",
+        "title": "نشانی و موقعیت مرکز",
+        "columns": 2,
+        "fields": [
+          {
+            "id": "province",
+            "type": "select",
+            "label": "استان گذراندن دوره",
+            "readOnly": false,
+            "required": true,
+            "searchable": true
+          },
+          {
+            "id": "region",
+            "type": "select",
+            "label": "منطقه گذراندن دوره",
+            "readOnly": false,
+            "required": true,
+            "searchable": true
+          },
+          {
+            "id": "orgAddress",
+            "type": "textarea",
+            "label": "آدرس کامل مرکز کارورزی",
+            "required": true,
+            "minLength": 12,
+            "maxLength": 300,
+            "rows": 3,
+            "placeholder": "آدرس کامل مرکز را وارد کنید",
+            "width": "full"
+          },
+          {
+            "id": "mapLink",
+            "type": "text",
+            "label": "لینک موقعیت (اختیاری)",
+            "required": false,
+            "maxLength": 320,
+            "placeholder": "https://maps.google.com/..."
+          }
+        ]
+      },
+      {
+        "id": "step_supervisor",
+        "title": "مسئول محل / سرپرست کارگاه",
+        "columns": 2,
+        "fields": [
+          {
+            "id": "supervisorFirstName",
+            "type": "text",
+            "label": "نام مسئول / سرپرست کارگاه",
+            "required": true,
+            "maxLength": 40
+          },
+          {
+            "id": "supervisorLastName",
+            "type": "text",
+            "label": "نام خانوادگی",
+            "required": true,
+            "maxLength": 40
+          },
+          {
+            "id": "supervisorRole",
+            "type": "text",
+            "label": "سمت / عنوان شغلی",
+            "required": true,
+            "maxLength": 60,
+            "placeholder": "مثلا سرپرست کارگاه یا کارشناس فنی"
+          },
+          {
+            "id": "supervisorNationalId",
+            "type": "text",
+            "label": "کد ملی سرپرست (اختیاری)",
+            "required": false,
+            "maxLength": 10,
+            "placeholder": "۱۰ رقم"
+          },
+          {
+            "id": "supervisorPhone",
+            "type": "text",
+            "label": "شماره تماس",
+            "required": true,
+            "maxLength": 11,
+            "placeholder": "09... یا 021...",
+            "validation": {
+              "rules": [
+                { "type": "pattern", "value": "^0\\d{10}$", "message": "شماره تماس باید ۱۱ رقم و با ۰ شروع شود" }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "id": "step_people",
+        "title": "اطلاعات ولی",
+        "columns": 2,
+        "fields": [
+          {
+            "id": "parentFirstName",
+            "type": "text",
+            "label": "نام ولی",
+            "readOnly": true,
+            "help": "از پایگاه اشخاص (base-entity) — غیرقابل ویرایش"
+          },
+          {
+            "id": "parentLastName",
+            "type": "text",
+            "label": "نام خانوادگی ولی",
+            "readOnly": true
+          },
+          {
+            "id": "parentPhone",
+            "type": "text",
+            "label": "شماره تماس ولی",
+            "readOnly": true,
+            "validation": {
+              "rules": [
+                { "type": "pattern", "value": "^09\\d{9}$", "message": "شماره تماس ولی باید با فرمت 09xxxxxxxxx باشد" }
+              ]
+            }
+          },
+          {
+            "id": "parentInfoConfirmed",
+            "type": "checkbox",
+            "label": "اطلاعات ولی را مشاهده کردم و آن را تایید می‌کنم.",
+            "required": true,
+            "width": "full"
+          }
+        ]
+      },
+      {
+        "id": "step_consent",
+        "title": "رضایت‌نامه",
+        "columns": 1,
+        "fields": [
+          {
+            "id": "consentLetterFile",
+            "type": "file",
+            "label": "بارگذاری فرم رضایت‌نامه",
+            "required": true,
+            "accept": [".pdf", ".jpg", ".jpeg", ".png"],
+            "maxBytes": 1048576,
+            "help": "PDF، JPG یا PNG — حداکثر ۱ مگابایت. ابتدا فرم مرجع ستاد را دانلود کنید."
+          }
+        ]
+      },
+      {
+        "id": "step_review",
+        "title": "بازبینی و ارسال",
+        "columns": 1,
+        "fields": []
+      }
+    ],
+    "decisions": ["SUBMIT", "SAVE_DRAFT", "RESUBMIT"],
+    "settings": {
+      "dir": "rtl",
+      "validateOnBlur": true,
+      "showRequiredIndicator": true
+    },
+    "extensions": {
+      "locationRegistrationWizard": {
+        "bpmnFormLabel": "فرم ۱",
+        "wizardSteps": [
+          { "key": "confirm", "sectionId": "step_confirm", "title": "اطلاعات هنرجو", "sortOrder": 1, "bpmnGroup": "form1_preamble" },
+          { "key": "center", "sectionId": "step_organization", "title": "اطلاعات مرکز", "sortOrder": 2, "bpmnGroup": "form1_organization" },
+          { "key": "address", "sectionId": "step_address", "title": "نشانی و موقعیت", "sortOrder": 3, "bpmnGroup": "form1_location" },
+          { "key": "supervisor", "sectionId": "step_supervisor", "title": "مسئول محل / سرپرست", "sortOrder": 4, "bpmnGroup": "form1_supervisor" },
+          { "key": "people", "sectionId": "step_people", "title": "اطلاعات ولی", "sortOrder": 5, "bpmnGroup": "form1_guardian" },
+          { "key": "consent", "sectionId": "step_consent", "title": "رضایت‌نامه", "sortOrder": 6, "bpmnGroup": "upload_consent" },
+          { "key": "review", "sectionId": "step_review", "title": "بازبینی و ارسال", "sortOrder": 7, "bpmnGroup": "form1_review" }
+        ],
+        "studentLegacyPage": "InternshipLocationPage.jsx",
+        "managerLegacyPage": "StudentsDirectoryPage.jsx",
+        "entryModes": {
+          "student": "manual_only",
+          "manager": "assign_for_no_location"
+        },
+        "managerAssignModes": {
+          "singleOutside": {
+            "decisionMode": "standard",
+            "requiresConsentUpload": true
+          },
+          "singleInside": {
+            "decisionMode": "inside_school_classify",
+            "consentNotRequired": true,
+            "consentWaivedReason": "inside_school_manager_assign"
+          },
+          "bulkInside": {
+            "legacyComponent": "ClassificationInsideBulkAssignPanel",
+            "decisionMode": "inside_school_classify",
+            "consentNotRequired": true,
+            "consentWaivedReason": "inside_school_manager_assign",
+            "preflightGuardian": true
+          }
+        }
+      }
+    }
+  },
+  "formFileName": "internship.location.registration.form.v1.json"
+}

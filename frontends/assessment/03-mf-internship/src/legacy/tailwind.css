@@ -1,0 +1,5 @@
+/* Local Tailwind entry for the internship prototype host.
+   Compiled at build time (no CDN) — same approach as the rest of the platform. */
+@tailwind base;
+@tailwind components;
+@tailwind utilities;

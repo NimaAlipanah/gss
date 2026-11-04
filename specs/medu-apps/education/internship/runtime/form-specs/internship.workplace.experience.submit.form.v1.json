@@ -1,0 +1,44 @@
+{
+  "key": "internship.workplace.experience.submit.form.v1",
+  "name": "ثبت تجربه مرکز کارورزی — هنرجو",
+  "description": "TrainingCenterDetailPage — ثبت پیش‌نویس یا ارسال برای تأیید مدیر؛ انتشار فقط پس از APPROVE",
+  "spec": {
+    "sections": [
+      {
+        "id": "experience_body",
+        "title": "متن تجربه",
+        "columns": 1,
+        "fields": [
+          {
+            "id": "body",
+            "type": "textarea",
+            "label": "متن تجربه",
+            "required": true,
+            "rows": 4,
+            "maxLength": 2000
+          },
+          {
+            "id": "rating",
+            "type": "select",
+            "label": "امتیاز (اختیاری)",
+            "required": false,
+            "options": [
+              { "value": "1", "label": "۱" },
+              { "value": "2", "label": "۲" },
+              { "value": "3", "label": "۳" },
+              { "value": "4", "label": "۴" },
+              { "value": "5", "label": "۵" }
+            ]
+          },
+          {
+            "id": "__submitAction",
+            "type": "text",
+            "label": "نوع اقدام",
+            "hidden": true,
+            "help": "SAVE_DRAFT یا SUBMIT — وضعیت از سرور derive می‌شود"
+          }
+        ]
+      }
+    ]
+  }
+}

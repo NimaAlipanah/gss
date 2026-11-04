@@ -1,0 +1,1111 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://integratedsystems.local/spec-schema/frontend-skin-spec.schema.json",
+  "title": "Frontend Skin Spec",
+  "description": "قرارداد JSON برای `*.frontend-skin.json` کنار فایل frontend. **`slotPresentations`** به پرزنتیشن‌های اشاره‌شده شیءٔ **`values`** زمان اجرا می‌فرستند؛ جزئیات نگهدارندهٔ **`{{کلید}}`**, binding **`id`** و شرط **`showWhen`** در اسکیمای پرزنتیشن با `$defs/presentationValuesAndPlaceholders` است. برای اسلات **`shell_user_menu`** مقادیر پیش‌ساختهٔ منوی SSO در `$defs/frontendSkinShellUserMenuValues` آمده است. برای اسلات‌های **`frontend_sidebar_nav`** / **`frontend_sidebar_header`** مقادیر منوی سایدبار در `$defs/frontendSkinShellSidebarValues` آمده است.",
+  "type": "object",
+  "properties": {
+    "layout": {
+      "$ref": "#/$defs/skinRootLayout",
+      "title": "چیدمان شِل",
+      "description": "ریشهٔ چیدمان؛ در تب یکی از `stack` یا `grid` را ویرایش کنید.",
+      "x-ui": {
+        "widget": "schema-driven-object-form",
+        "objectItemPresentation": "accordion"
+      }
+    },
+    "theme": {
+      "$ref": "#/$defs/frontendSkinTheme",
+      "title": "تم اپ",
+      "description": "هم‌راستا با `theme.ts`: direction، palette، typography، shape، layout توکن‌ها.",
+      "x-ui": {
+        "widget": "schema-driven-object-form",
+        "objectItemPresentation": "accordion"
+      }
+    },
+    "slotPresentations": {
+      "type": "object",
+      "title": "پرزنتیشن اسلات‌ها",
+      "description": "نگاشت **`id`** هر اسلات در `layout.layoutTree` یا اسلات مجازی → **کلید** فایل در `presentation-specs/<key>.json`.\n\n**متغیر و `{{…}}`:** هر فایل پرزنتیشن طبق `presentation-spec.schema.json` عمل می‌کند. رانتایم همان شیءٔ **`values`** را می‌فرستند که شامل دادهٔ صفحه/قلاب شل است؛ در رشته‌های `content`, `templateData`, و در بعضی مسیرهای `style`/الگو، نگهدارنده‌های `{{کلید}}` با قانون **اولویت کلید Own تخت، سپس مسیر نقطه‌ای** حل می‌شوند (رهنمای کامل: `$defs/presentationValuesAndPlaceholders` در آن اسکیما).\n\n**اسلات واقعی در درخت چیدمان** (مثل `frontend_main_header`, `frontend_sidebar`, `frontend_sidebar_header`, `frontend_sidebar_nav`, …): `values` معمولاً از همان زمینهٔ صفحه/اپ می‌آید (فیلدهای دامنه، فرم، جدول، …).\n\n**اسلات مجازی `shell_user_menu`** (گرهٔ جداگانه در layout لازم نیست): پرزنتیشن منوی کاربر بعد از ورود؛ علاوه بر `values` عمومی، رانتایم `UserMenu` کلیدهای از پیش تعریف‌شدهٔ `$defs/frontendSkinShellUserMenuValues` را در `values` ادغام می‌کند تا در `id`, `content` با `{{…}}` و `showWhen.field` قابل استفاده باشند. نودهای رایج: `shell-menu`, `shell-user-menu-roles`, `shell-user-menu-logout`; تعامل نقش‌ها از زمینهٔ React (`UserMenuShellContext`) بدون نیاز به تکرار در JSON.\n\n**اسلات `frontend_sidebar_nav`:** پرزنتیشن ناوبری بخش‌بندی‌شده؛ رانتایم `SpecShellLayout` کلید **`shell.nav_sections`** (مسیر نقطه‌ای `shell.nav_sections`) را در `values` می‌گذارد — جزئیات در `$defs/frontendSkinShellSidebarValues`. نود رایج: `type: shell-sidebar-nav` با `id: shell.nav_sections`.",
+      "propertyNames": {
+        "type": "string",
+        "minLength": 1
+      },
+      "additionalProperties": {
+        "type": "string",
+        "minLength": 1
+      },
+      "x-ui": {
+        "widget": "json-monaco-editor",
+        "dir": "ltr"
+      }
+    },
+    "settings": {
+      "$ref": "#/$defs/shellChromeSettings",
+      "title": "کنترل‌های ثابت شِل",
+      "description": "محل دکمهٔ سایدبار، سوییچ تم و منوی کاربر (`main_header` یا `sidebar_footer`)؛ اختیاری: `sidebarWidth` (پیکسل).",
+      "x-ui": {
+        "widget": "schema-driven-object-form",
+        "objectItemPresentation": "accordion"
+      }
+    },
+    "$schema": {
+      "type": "string",
+      "title": "$schema",
+      "description": "اختیاری: URI فایل اسکیما برای ادیتورها.",
+      "x-ui": {
+        "hiddenInForm": true
+      }
+    }
+  },
+  "required": ["layout"],
+  "additionalProperties": false,
+  "$defs": {
+    "frontendSkinShellUserMenuValues": {
+      "title": "مقادیر پیش‌فرض منوی کاربر (اسلات shell_user_menu)",
+      "description": "وقتی `slotPresentations.shell_user_menu` به یک پرزنتیشن اشاره کند، رانتایم این کلیدها را در **`values`** قرار می‌دهد (با ادغام روی هر `values` ناشی از صفحه):\n\n**تو در تو (`app.user`):** `displayName`, `username` (string), `hasRoles` (boolean), `activeRole` (آبجکت یا null؛ شامل `notation` و `title`), `activeRoleNotation` (string | null), `activeRoleTitle` (string), **`roles`** (آرایهٔ آبجکت نقش برای تکرار با نود **`list`** و `id: app.user.roles`).\n\n**تخت (سازگاری عقب‌رو):** `user_display_name`, `user_username`, `user_has_roles`, `user_active_role` (notation خام), `user_active_role_title`, `user_roles` (notation خام), `user_role_items` (آبجکت).\n\n**مثال در اسپک:** `content`: `{{app.user.displayName}}` یا `showWhen.field`: `app.user.hasRoles` با `operator: eq`, `value: true`. سوییچ نقش تعاملی فقط با نودهای `shell-user-menu-roles` یا زمینهٔ `UserMenuShellContext`؛ فهرست API ریکت خارج از این JSON است.",
+      "type": "object",
+      "maxProperties": 0,
+      "additionalProperties": false
+    },
+    "frontendSkinShellSidebarValues": {
+      "title": "مقادیر پیش‌فرض ناوبری سایدبار (اسلات frontend_sidebar_nav)",
+      "description": "وقتی `slotPresentations.frontend_sidebar_nav` به یک پرزنتیشن اشاره کند، رانتایم `SpecShellLayout` این کلیدها را در **`values`** قرار می‌دهد:\n\n**`shell.nav_sections`** (آرایه): هر بخش `$defs/shellSidebarNavSectionRuntimeValue` در `presentation-spec.schema.json`. منبع: `navItems` فیلترشده + `frontend.meta.sidebarMenu.sections[].pages` (ارجاع به `pages[].name`).\n\n**`app.user`:** همان کلیدهای منوی کاربر برای `showWhen`.\n\n**`shell_sidebar_title`**, **`user_active_role`:** سازگاری عقب‌رو.\n\n**نود پرزنتیشن:** `type: shell-sidebar-nav` با `id: shell.nav_sections`. **استایل هدر/آیتم** در `style` همان نود (`gap`, `sectionHeader`, `sectionItem`) — `$defs/shellSidebarNavNodeStyle`. پس‌زمینهٔ رنگی هدر از `palette[section.color].main` تم؛ بدون لیست استاتیک آیتم در JSON.",
+      "type": "object",
+      "maxProperties": 0,
+      "additionalProperties": false
+    },
+    "cssColorString": {
+      "type": "string",
+      "minLength": 1,
+      "description": "مقدار رنگ CSS معتبر (مثلاً `#0284c7`, `rgb(...)`, `rgba(...)`, `hsl(...)`, `var(--token)`).",
+      "x-ui": {
+        "inputType": "color"
+      }
+    },
+    "layoutLeafAlign": {
+      "type": "string",
+      "title": "تراز برگ",
+      "enum": ["start", "center", "end"],
+      "description": "تراز در امتداد محور اصلی والد (`stack` افقی/عمودی) — هم‌تراز با MUI flex."
+    },
+    "shellChromeSettings": {
+      "type": "object",
+      "title": "کنترل‌های شِل",
+      "description": "جای دکمه/کنترل‌های ثابت شِل (سایدبار، تم، منوی کاربر).",
+      "x-ui": {
+        "objectItemPresentation": "accordion",
+        "toggleJsonEditor": true
+      },
+      "properties": {
+        "sidebarToggle": {
+          "$ref": "#/$defs/shellChromePlacement",
+          "title": "دکمهٔ باز/بستن سایدبار",
+          "description": "پیش‌فرض در رانتایم: `main_header`."
+        },
+        "themeToggle": {
+          "$ref": "#/$defs/shellChromePlacement",
+          "title": "سوییچ تم روشن/تاریک",
+          "description": "پیش‌فرض: `main_header`."
+        },
+        "userMenu": {
+          "$ref": "#/$defs/shellChromePlacement",
+          "title": "منوی کاربر (SSO)",
+          "description": "پیش‌فرض: `main_header`."
+        },
+        "sidebarWidth": {
+          "type": "integer",
+          "title": "عرض سایدبار (پیکسل)",
+          "description": "عرض ستون نوار کناری وقتی باز است؛ پیش‌فرض رانتایم ۲۶۰. برای اسکین‌هایی با پرزنتیشن تمام‌عرض در اسلات `frontend_sidebar` هم اعمال می‌شود.",
+          "minimum": 160,
+          "maximum": 560
+        },
+        "chromeIcons": {
+          "$ref": "#/$defs/shellChromeIcons",
+          "x-ui": {
+            "widget": "schema-driven-object-form",
+            "objectItemPresentation": "accordion"
+          },
+          "title": "آیکن‌های شِل",
+          "description": "نام آیکن Material (snake_case یا PascalCase) برای دکمه‌های نوار کناری، تم و کاربر؛ پیش‌فرض‌ها: menu_open / menu / dark_mode / light_mode / person."
+        }
+      },
+      "additionalProperties": false
+    },
+    "shellChromeIconLigature": {
+      "type": "string",
+      "title": "نام لایگچر Material Icons",
+      "description": "همان قرارداد `Icon` / پرزنتیشن (snake_case). برای آیکن خارج از این فهرست، موقتاً در JSON خام ویرایش کنید — رانتایم با `materialIconLigatureFromSpecKey` هر رشتهٔ معتبر را می‌پذیرد.",
+      "enum": [
+        "account_balance",
+        "account_circle",
+        "account_tree",
+        "add",
+        "add_circle",
+        "admin_panel_settings",
+        "analytics",
+        "announcement",
+        "apps",
+        "archive",
+        "arrow_back",
+        "arrow_forward",
+        "article",
+        "assessment",
+        "assignment",
+        "assignment_ind",
+        "assignment_turned_in",
+        "attach_file",
+        "auto_awesome",
+        "backup",
+        "badge",
+        "bar_chart",
+        "block",
+        "book",
+        "bookmark",
+        "border_color",
+        "brightness_4",
+        "brightness_7",
+        "brush",
+        "bug_report",
+        "build",
+        "business",
+        "cached",
+        "calendar_month",
+        "calendar_today",
+        "call",
+        "campaign",
+        "cancel",
+        "category",
+        "chat",
+        "chat_bubble",
+        "check",
+        "check_box",
+        "check_circle",
+        "check_circle_outline",
+        "chevron_left",
+        "chevron_right",
+        "clear_all",
+        "close",
+        "cloud",
+        "cloud_done",
+        "cloud_download",
+        "cloud_off",
+        "cloud_upload",
+        "code",
+        "coffee",
+        "computer",
+        "contact_mail",
+        "content_copy",
+        "content_paste",
+        "credit_card",
+        "dark_mode",
+        "dashboard",
+        "dashboard_customize",
+        "data_usage",
+        "dataset",
+        "delete",
+        "delete_forever",
+        "delete_outline",
+        "description",
+        "description_outlined",
+        "developer_mode",
+        "diversity_3",
+        "dns",
+        "dock_to_right",
+        "domain",
+        "done_all",
+        "download",
+        "drag_indicator",
+        "draw",
+        "drive_file_rename_outline",
+        "edit",
+        "edit_attributes",
+        "edit_outlined",
+        "email",
+        "emoji_events",
+        "engineering",
+        "equalizer",
+        "error",
+        "error_outline",
+        "event",
+        "expand_less",
+        "expand_more",
+        "explore",
+        "extension",
+        "face",
+        "fact_check",
+        "feedback",
+        "file_download",
+        "file_upload",
+        "filter_alt",
+        "filter_list",
+        "flag",
+        "flight",
+        "folder",
+        "folder_open",
+        "folder_outlined",
+        "gavel",
+        "grade",
+        "grid_view",
+        "group",
+        "groups",
+        "handyman",
+        "headphones",
+        "headset_mic",
+        "health_and_safety",
+        "help",
+        "help_outline",
+        "history",
+        "home",
+        "how_to_reg",
+        "image",
+        "import_export",
+        "inbox",
+        "info",
+        "info_outline",
+        "input",
+        "insert_drive_file",
+        "integration_instructions",
+        "inventory",
+        "inventory_2",
+        "key",
+        "label",
+        "language",
+        "layers",
+        "library_books",
+        "light_mode",
+        "lightbulb",
+        "link",
+        "link_outlined",
+        "list",
+        "local_offer",
+        "location_on",
+        "lock",
+        "lock_clock",
+        "lock_open",
+        "lock_reset",
+        "login",
+        "logout",
+        "mail",
+        "manage_accounts",
+        "map",
+        "memory",
+        "menu",
+        "menu_book",
+        "menu_open",
+        "merge_type",
+        "monitoring",
+        "more_horiz",
+        "more_vert",
+        "movie",
+        "music_note",
+        "newspaper",
+        "nightlight_round",
+        "nights_stay",
+        "note",
+        "note_add",
+        "notifications",
+        "numbers",
+        "offline_bolt",
+        "online_prediction",
+        "open_in_new",
+        "pageview",
+        "palette",
+        "payment",
+        "pending_actions",
+        "people",
+        "percent",
+        "person",
+        "person_add",
+        "person_outline",
+        "phone",
+        "photo_camera",
+        "picture_as_pdf",
+        "pie_chart",
+        "pin",
+        "place",
+        "playlist_add",
+        "policy",
+        "post_add",
+        "preview",
+        "print",
+        "psychology",
+        "public",
+        "publish",
+        "query_stats",
+        "quiz",
+        "receipt_long",
+        "record_voice_over",
+        "redo",
+        "refresh",
+        "remove",
+        "remove_circle",
+        "remove_red_eye",
+        "reorder",
+        "report",
+        "report_problem",
+        "restore",
+        "rocket_launch",
+        "room",
+        "route",
+        "rule",
+        "rule_folder",
+        "save",
+        "saved_search",
+        "savings",
+        "schedule",
+        "schedule_send",
+        "school",
+        "science",
+        "score",
+        "sd_card",
+        "search",
+        "security",
+        "segment",
+        "sell",
+        "send",
+        "send_and_archive",
+        "send_outlined",
+        "settings",
+        "share",
+        "shield",
+        "shop",
+        "shopping_bag",
+        "shopping_cart",
+        "show_chart",
+        "signpost",
+        "smart_toy",
+        "sports_score",
+        "ssid_chart",
+        "stacked_bar_chart",
+        "star",
+        "sticky_note_2",
+        "storage",
+        "store",
+        "stream",
+        "style",
+        "subject",
+        "summarize",
+        "support_agent",
+        "swap_horiz",
+        "swap_vert",
+        "switch_access_shortcut",
+        "sync",
+        "sync_alt",
+        "sync_disabled",
+        "table_chart",
+        "table_rows",
+        "tag",
+        "task",
+        "terminal",
+        "thumb_down",
+        "thumb_up",
+        "timeline",
+        "tips_and_updates",
+        "today",
+        "track_changes",
+        "translate",
+        "trending_down",
+        "trending_up",
+        "troubleshoot",
+        "try",
+        "tune",
+        "tungsten",
+        "turned_in",
+        "update",
+        "upload",
+        "upload_file",
+        "usb",
+        "verified",
+        "verified_user",
+        "vertical_split",
+        "video_library",
+        "view_agenda",
+        "view_carousel",
+        "view_column",
+        "view_comfy",
+        "view_compact",
+        "view_headline",
+        "view_list",
+        "view_module",
+        "view_quilt",
+        "view_sidebar",
+        "view_stream",
+        "view_timeline",
+        "view_week",
+        "visibility",
+        "visibility_off",
+        "visibility_outlined",
+        "volume_up",
+        "vpn_key",
+        "wallet",
+        "warning",
+        "wb_sunny",
+        "web",
+        "webhook",
+        "widgets",
+        "wifi",
+        "work",
+        "work_history",
+        "workspace_premium",
+        "zoom_in",
+        "zoom_out"
+      ]
+    },
+    "shellChromeIcons": {
+      "type": "object",
+      "title": "آیکن‌های کنترل شِل",
+      "description": "هر فیلد اختیاری است؛ خالی یعنی همان پیش‌فرض رانتایم. مقادیر از `$defs/shellChromeIconLigature` (لیست متداول).",
+      "properties": {
+        "sidebarOpen": {
+          "$ref": "#/$defs/shellChromeIconLigature",
+          "title": "آیکن سایدبار باز",
+          "description": "پیش‌فرض: menu_open"
+        },
+        "sidebarClosed": {
+          "$ref": "#/$defs/shellChromeIconLigature",
+          "title": "آیکن سایدبار بسته",
+          "description": "پیش‌فرض: menu"
+        },
+        "themeLight": {
+          "$ref": "#/$defs/shellChromeIconLigature",
+          "title": "آیکن تم وقتی اپ روشن است",
+          "description": "دکمهٔ رفتن به تاریک؛ پیش‌فرض: dark_mode"
+        },
+        "themeDark": {
+          "$ref": "#/$defs/shellChromeIconLigature",
+          "title": "آیکن تم وقتی اپ تاریک است",
+          "description": "دکمهٔ رفتن به روشن؛ پیش‌فرض: light_mode"
+        },
+        "userMenu": {
+          "$ref": "#/$defs/shellChromeIconLigature",
+          "title": "آیکن منوی کاربر",
+          "description": "پیش‌فرض: person"
+        }
+      },
+      "additionalProperties": false
+    },
+    "shellChromePlacement": {
+      "type": "string",
+      "title": "محل کنترل",
+      "enum": ["main_header", "sidebar_footer"]
+    },
+    "gapValue": {
+      "description": "فاصلهٔ بین فرزندان؛ عدد به‌صورت px در رانتایم تبدیل می‌شود، رشته مستقیم به `gap` CSS/MUI می‌رود (مثلاً `16px`, `1rem`, `theme.spacing` معادل فقط اگر رشته باشد).",
+      "x-ui": {
+        "oneOfItemPresentation": "button-group"
+      },
+      "oneOf": [
+        {
+          "type": "string",
+          "minLength": 1
+        },
+        {
+          "type": "number"
+        }
+      ]
+    },
+    "skinThemePaletteColor": {
+      "type": "object",
+      "x-ui": {
+        "widget": "schema-driven-object-form",
+        "objectItemPresentation": "accordion"
+      },
+      "title": "رنگ نقشهٔ پالت (MUI)",
+      "description": "مثل `primary: { main, dark, light }` در `theme.ts`.",
+      "properties": {
+        "main": {
+          "$ref": "#/$defs/cssColorString",
+          "description": "`palette.*.main`"
+        },
+        "light": {
+          "$ref": "#/$defs/cssColorString"
+        },
+        "dark": {
+          "$ref": "#/$defs/cssColorString"
+        },
+        "contrastText": {
+          "$ref": "#/$defs/cssColorString"
+        }
+      },
+      "required": ["main"],
+      "additionalProperties": false
+    },
+    "skinThemeBackgroundPair": {
+      "type": "object",
+      "title": "پس‌زمینه",
+      "properties": {
+        "default": {
+          "$ref": "#/$defs/cssColorString",
+          "description": "`palette.background.default`"
+        },
+        "paper": {
+          "$ref": "#/$defs/cssColorString",
+          "description": "`palette.background.paper`"
+        }
+      },
+      "additionalProperties": false
+    },
+    "skinThemeTextColors": {
+      "type": "object",
+      "title": "متن",
+      "properties": {
+        "primary": {
+          "$ref": "#/$defs/cssColorString"
+        },
+        "secondary": {
+          "$ref": "#/$defs/cssColorString"
+        },
+        "disabled": {
+          "$ref": "#/$defs/cssColorString"
+        }
+      },
+      "additionalProperties": false
+    },
+    "skinThemePaletteModeSlice": {
+      "type": "object",
+      "title": "برش پالت یک حالت (light یا dark)",
+      "description": "همان سطح `palette.light` / `palette.dark` در `theme.ts`.",
+      "x-ui": {
+        "widget": "schema-driven-object-form",
+        "objectItemPresentation": "accordion"
+      },
+      "properties": {
+        "primary": {
+          "$ref": "#/$defs/skinThemePaletteColor"
+        },
+        "secondary": {
+          "$ref": "#/$defs/skinThemePaletteColor"
+        },
+        "success": {
+          "$ref": "#/$defs/skinThemePaletteColor"
+        },
+        "warning": {
+          "$ref": "#/$defs/skinThemePaletteColor"
+        },
+        "error": {
+          "$ref": "#/$defs/skinThemePaletteColor",
+          "description": "`palette.error` — در `theme.ts` با نام `error`."
+        },
+        "info": {
+          "$ref": "#/$defs/skinThemePaletteColor"
+        },
+        "background": {
+          "$ref": "#/$defs/skinThemeBackgroundPair"
+        },
+        "text": {
+          "$ref": "#/$defs/skinThemeTextColors"
+        },
+        "divider": {
+          "$ref": "#/$defs/cssColorString",
+          "description": "`palette.divider` (رشتهٔ CSS)."
+        }
+      },
+      "additionalProperties": false
+    },
+    "skinThemePaletteRoot": {
+      "type": "object",
+      "title": "palette",
+      "description": "`palette` در `theme.ts`: `mode` پیش‌فرض نمایشی + برش‌های `light` و `dark`. در رانتایم برش متناظر با حالت فعلی با `palette.mode` به `createTheme` ادغام می‌شود.",
+      "x-ui": {
+        "widget": "schema-driven-object-form",
+        "objectItemPresentation": "accordion"
+      },
+      "properties": {
+        "mode": {
+          "type": "string",
+          "title": "حالت پیش‌فرض",
+          "enum": ["light", "dark"]
+        },
+        "light": {
+          "$ref": "#/$defs/skinThemePaletteModeSlice",
+          "title": "پالت روشن"
+        },
+        "dark": {
+          "$ref": "#/$defs/skinThemePaletteModeSlice",
+          "title": "پالت تاریک"
+        }
+      },
+      "additionalProperties": false
+    },
+    "skinThemeTypographyVariant": {
+      "type": "object",
+      "title": "استایل یک واریانت تایپوگرافی",
+      "properties": {
+        "fontSize": {
+          "type": "string",
+          "minLength": 1
+        },
+        "fontWeight": {
+          "oneOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "string",
+              "minLength": 1
+            }
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "skinThemeTypography": {
+      "type": "object",
+      "title": "typography",
+      "x-ui": {
+        "widget": "schema-driven-object-form",
+        "objectItemPresentation": "accordion"
+      },
+      "properties": {
+        "fontFamily": {
+          "type": "string",
+          "minLength": 1,
+          "title": "fontFamily"
+        },
+        "h4": {
+          "$ref": "#/$defs/skinThemeTypographyVariant"
+        },
+        "h5": {
+          "$ref": "#/$defs/skinThemeTypographyVariant"
+        },
+        "h6": {
+          "$ref": "#/$defs/skinThemeTypographyVariant"
+        },
+        "body1": {
+          "$ref": "#/$defs/skinThemeTypographyVariant"
+        },
+        "body2": {
+          "$ref": "#/$defs/skinThemeTypographyVariant"
+        },
+        "caption": {
+          "$ref": "#/$defs/skinThemeTypographyVariant"
+        }
+      },
+      "additionalProperties": false
+    },
+    "skinThemeShape": {
+      "type": "object",
+      "title": "shape",
+      "properties": {
+        "borderRadius": {
+          "type": "number",
+          "minimum": 0,
+          "title": "borderRadius (px عددی)"
+        }
+      },
+      "additionalProperties": false
+    },
+    "skinThemeLayoutTokens": {
+      "type": "object",
+      "title": "layout (توکن‌های تم)",
+      "description": "همان `theme.layout` در `theme.ts` — فاصلهٔ فیلد، دکمه، Stack؛ نه چیدمان ریشهٔ اسکین (`properties.layout`).",
+      "x-ui": {
+        "widget": "schema-driven-object-form",
+        "objectItemPresentation": "accordion"
+      },
+      "properties": {
+        "fieldMarginY": {
+          "type": "number",
+          "minimum": 0
+        },
+        "fieldInnerGap": {
+          "type": "number",
+          "minimum": 0
+        },
+        "buttonRadius": {
+          "type": "number",
+          "minimum": 0
+        },
+        "buttonFontWeight": {
+          "type": "number",
+          "minimum": 0
+        },
+        "buttonPaddingX": {
+          "type": "number",
+          "minimum": 0
+        },
+        "buttonPaddingY": {
+          "type": "number",
+          "minimum": 0
+        },
+        "stackFallbackGapPx": {
+          "type": "number",
+          "minimum": 0
+        },
+        "fullWidthButtonStackMarginYPx": {
+          "type": "number",
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false
+    },
+    "frontendSkinTheme": {
+      "type": "object",
+      "title": "تم",
+      "description": "هم‌ساخت با `src/theme.ts` (به‌جز `components` که در اسپک پشتیبانی نمی‌شود).",
+      "x-ui": {
+        "widget": "schema-driven-object-form",
+        "objectItemPresentation": "accordion"
+      },
+      "properties": {
+        "direction": {
+          "type": "string",
+          "title": "جهت",
+          "enum": ["rtl", "ltr"]
+        },
+        "palette": {
+          "$ref": "#/$defs/skinThemePaletteRoot"
+        },
+        "typography": {
+          "$ref": "#/$defs/skinThemeTypography"
+        },
+        "shape": {
+          "$ref": "#/$defs/skinThemeShape"
+        },
+        "layout": {
+          "$ref": "#/$defs/skinThemeLayoutTokens",
+          "title": "توکن‌های layout تم"
+        }
+      },
+      "additionalProperties": false
+    },
+    "gridColumns": {
+      "title": "ستون‌های گرید",
+      "description": "`columns` در گرید: عدد ثابت، یا نگاشت breakpoint MUI (`xs`…`xl` و هر کلید سفارشی تم) → تعداد ستون.",
+      "x-ui": {
+        "oneOfItemPresentation": "button-group"
+      },
+      "oneOf": [
+        {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 24
+        },
+        {
+          "type": "object",
+          "minProperties": 1,
+          "propertyNames": {
+            "type": "string",
+            "minLength": 1
+          },
+          "additionalProperties": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 24
+          }
+        }
+      ]
+    },
+    "gridAreaItem": {
+      "type": "object",
+      "title": "ناحیهٔ گرید",
+      "required": ["id"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "title": "شناسهٔ ناحیه",
+          "description": "باید با `id` یکی از گره‌های داخل همان ناحیه هم‌نام باشد."
+        },
+        "column": {
+          "type": "string",
+          "title": "پوشش ستون",
+          "enum": ["span-full"],
+          "description": "`span-full` → `gridColumn: 1 / -1` در رانتایم."
+        },
+        "align": {
+          "$ref": "#/$defs/layoutLeafAlign",
+          "title": "تراز"
+        },
+        "grow": {
+          "type": "boolean",
+          "title": "کشیده شدن در محور فرعی"
+        }
+      },
+      "additionalProperties": false
+    },
+    "skinPlainLeaf": {
+      "type": "object",
+      "title": "برگٔ ساده (اسلات)",
+      "required": ["id"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "title": "شناسهٔ اسلات",
+          "description": "مثلاً `frontend_sidebar`؛ با کلیدهای `slotPresentations` جفت شود."
+        },
+        "align": {
+          "$ref": "#/$defs/layoutLeafAlign",
+          "title": "تراز"
+        },
+        "grow": {
+          "type": "boolean",
+          "title": "کشیده شدن در محور فرعی"
+        }
+      },
+      "additionalProperties": false
+    },
+    "skinOutletLeaf": {
+      "type": "object",
+      "title": "برگٔ خروجی (Outlet)",
+      "required": ["id", "children"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "title": "شناسه",
+          "description": "معمولاً `frontend_main_content` برای `<Outlet />`."
+        },
+        "children": {
+          "const": "<outlet>",
+          "title": "نوع برگ",
+          "description": "ثابت `<outlet>` — محل رندر صفحهٔ فرعی."
+        },
+        "align": {
+          "$ref": "#/$defs/layoutLeafAlign",
+          "title": "تراز"
+        },
+        "grow": {
+          "type": "boolean",
+          "title": "کشیده شدن در محور فرعی"
+        }
+      },
+      "additionalProperties": false
+    },
+    "skinStackNode": {
+      "type": "object",
+      "title": "گرهٔ stack",
+      "required": ["kind", "children"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "title": "شناسه (اختیاری)",
+          "description": "مثلاً `frontend_sidebar` برای استایل ویژه در `SpecShellLayout`."
+        },
+        "kind": {
+          "const": "stack",
+          "title": "نوع"
+        },
+        "direction": {
+          "type": "string",
+          "title": "جهت",
+          "enum": ["vertical", "horizontal"],
+          "description": "افقی ↔ `flex-direction: row` در MUI Stack."
+        },
+        "gap": {
+          "$ref": "#/$defs/gapValue",
+          "title": "فاصلهٔ بین فرزندان"
+        },
+        "children": {
+          "type": "array",
+          "minItems": 1,
+          "title": "فرزندان چیدمان",
+          "items": {
+            "$ref": "#/$defs/skinLayoutNode"
+          },
+          "x-ui": {
+            "arrayItemPresentation": "accordion"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "skinSplitNode": {
+      "type": "object",
+      "title": "گرهٔ split",
+      "required": ["kind", "children"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "title": "شناسه (اختیاری)"
+        },
+        "kind": {
+          "const": "split",
+          "title": "نوع"
+        },
+        "ratio": {
+          "type": "array",
+          "title": "نسبت عرض ستون‌ها",
+          "items": {
+            "type": "number",
+            "minimum": 0
+          },
+          "minItems": 1,
+          "description": "اگر طول با تعداد فرزندان برابر باشد، به‌صورت سهم flex استفاده می‌شود."
+        },
+        "gap": {
+          "$ref": "#/$defs/gapValue",
+          "title": "فاصلهٔ بین ستون‌ها"
+        },
+        "children": {
+          "type": "array",
+          "minItems": 2,
+          "title": "ستون‌های split",
+          "items": {
+            "$ref": "#/$defs/skinLayoutNode"
+          },
+          "x-ui": {
+            "arrayItemPresentation": "accordion"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "skinGridNode": {
+      "type": "object",
+      "title": "گرهٔ grid",
+      "required": ["kind", "areas"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "title": "شناسه (اختیاری)"
+        },
+        "kind": {
+          "const": "grid",
+          "title": "نوع"
+        },
+        "columns": {
+          "$ref": "#/$defs/gridColumns",
+          "title": "تعداد/پیکربندی ستون"
+        },
+        "gap": {
+          "$ref": "#/$defs/gapValue",
+          "title": "فاصلهٔ سلول‌ها"
+        },
+        "areas": {
+          "type": "array",
+          "minItems": 1,
+          "title": "ناحیه‌های گرید",
+          "items": {
+            "$ref": "#/$defs/gridAreaItem"
+          },
+          "x-ui": {
+            "arrayItemPresentation": "accordion"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "skinLayoutNode": {
+      "title": "گرهٔ چیدمان",
+      "description": "یکی از: outlet، برگٔ اسلات، stack، split یا grid. (برگٔ ساده با `additionalProperties: false` از `<outlet>` جدا می‌ماند.)",
+      "x-ui": {
+        "widget": "schema-driven-object-form",
+        "oneOfItemPresentation": "tab",
+        "objectDefName": "skinStackNode"
+      },
+      "oneOf": [
+        {
+          "$ref": "#/$defs/skinOutletLeaf",
+          "title": "خروجی (Outlet)"
+        },
+        {
+          "$ref": "#/$defs/skinPlainLeaf",
+          "title": "برگٔ اسلات"
+        },
+        {
+          "$ref": "#/$defs/skinStackNode",
+          "title": "stack"
+        },
+        {
+          "$ref": "#/$defs/skinSplitNode",
+          "title": "split"
+        },
+        {
+          "$ref": "#/$defs/skinGridNode",
+          "title": "grid"
+        }
+      ]
+    },
+    "skinRootLayoutStack": {
+      "type": "object",
+      "title": "ریشهٔ stack",
+      "required": ["kind"],
+      "properties": {
+        "kind": {
+          "const": "stack",
+          "title": "نوع"
+        },
+        "direction": {
+          "type": "string",
+          "title": "جهت",
+          "enum": ["vertical", "horizontal"],
+          "description": "افقی ↔ `flex-direction: row` در MUI Stack."
+        },
+        "gap": {
+          "$ref": "#/$defs/gapValue",
+          "title": "فاصلهٔ بین فرزندان"
+        },
+        "children": {
+          "type": "array",
+          "minItems": 0,
+          "title": "ریشهٔ چیدمان (فرزندان)",
+          "items": {
+            "$ref": "#/$defs/skinLayoutNode"
+          },
+          "x-ui": {
+            "arrayItemPresentation": "accordion"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "skinRootLayoutGrid": {
+      "type": "object",
+      "title": "ریشهٔ grid",
+      "required": ["kind"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "title": "شناسه (اختیاری)"
+        },
+        "kind": {
+          "const": "grid",
+          "title": "نوع"
+        },
+        "columns": {
+          "$ref": "#/$defs/gridColumns",
+          "title": "تعداد/پیکربندی ستون"
+        },
+        "gap": {
+          "$ref": "#/$defs/gapValue",
+          "title": "فاصلهٔ سلول‌ها"
+        },
+        "areas": {
+          "type": "array",
+          "minItems": 0,
+          "title": "ناحیه‌های ریشهٔ گرید",
+          "items": {
+            "$ref": "#/$defs/gridAreaItem"
+          },
+          "x-ui": {
+            "arrayItemPresentation": "accordion"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "skinRootLayout": {
+      "title": "ریشهٔ چیدمان",
+      "x-ui": {
+        "oneOfItemPresentation": "tab"
+      },
+      "oneOf": [
+        {
+          "$ref": "#/$defs/skinRootLayoutStack",
+          "title": "ریشهٔ stack"
+        },
+        {
+          "$ref": "#/$defs/skinRootLayoutGrid",
+          "title": "ریشهٔ grid"
+        }
+      ]
+    }
+  }
+}

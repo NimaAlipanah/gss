@@ -1,0 +1,44 @@
+{
+  "key": "internship.location.supervisor.bank-review.form.v1",
+  "name": "بررسی انتخاب مرکز از بانک — سرپرست کارگاه",
+  "description": "LocationVerificationPage — صف درخواست‌های pending_workshop_supervisor_approval",
+  "spec": {
+    "sections": [
+      {
+        "id": "bank_review",
+        "title": "بررسی انتخاب مرکز",
+        "columns": 1,
+        "fields": [
+          {
+            "id": "__reviewDecision",
+            "type": "text",
+            "label": "نوع اقدام",
+            "hidden": true
+          },
+          {
+            "id": "rejectReason",
+            "type": "textarea",
+            "label": "علت رد",
+            "rows": 3,
+            "width": "full",
+            "placeholder": "علت رد (در صورت رد الزامی است)",
+            "dependencies": [
+              {
+                "when": { "field": "__reviewDecision", "operator": "eq", "value": "REJECT" },
+                "then": { "visible": true, "required": true },
+                "else": { "visible": false, "required": false, "clearValue": true }
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "decisions": ["APPROVE", "REJECT"],
+    "settings": {
+      "dir": "rtl",
+      "validateOnBlur": true,
+      "showRequiredIndicator": true
+    }
+  },
+  "formFileName": "internship.location.supervisor.bank-review.form.v1.json"
+}

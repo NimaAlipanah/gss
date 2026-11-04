@@ -1,0 +1,19 @@
+-- Seed pointer — internship staff assignment
+--
+-- منبع حقیقت:
+--   specs/medu-apps/education/internship/runtime/flow-specs/internship.staff.assignment.v1.json
+--   specs/medu-apps/education/internship/runtime/form-specs/internship.staff.assignment.form.v1.json
+--
+-- سید SQL کامل (تولید از اسپک):
+--   databases/assessment/03-internship/flow-data/internship-seed-staff-assignment-flow-v10.sql
+--   databases/assessment/03-internship/flow-data/seed-workflow-internship-staff-assignment.sql
+--
+-- تولید / اعمال:
+--   node scripts/generate-internship-staff-assignment-seed.mjs
+--   node databases/assessment/03-internship/scripts/_seed-internship-staff-assignment-workflow-from-specs.mjs
+--   psql -d flow_orchestrator -f databases/assessment/03-internship/flow-data/internship-seed-staff-assignment-flow-v10.sql
+--
+-- نتیجه فعلی:
+--   flow: internship.staff.assignment.v1 v10 (PUBLISHED)
+--   form: internship.staff.assignment.form.v1 v6 (PUBLISHED)
+--   تأیید منطقه → ثبت نهایی در DB (finalize_assignment → end_region_approved)

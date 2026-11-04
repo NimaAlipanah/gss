@@ -1,0 +1,59 @@
+---
+description: راهنمای integration محصول جدید — sandbox assessment و legacyGateway
+globs: services/assessment/**,frontends/assessment/**,databases/**,specs/medu-apps/**
+alwaysApply: false
+---
+
+# Product Integration Sandbox
+
+مرجع کامل: `docs/onboarding-product-integration-playbook.md`
+
+## قلمرو
+
+| Zone | مسیر |
+|------|------|
+| 🟢 Sandbox | `services/assessment/NN-*`, `frontends/assessment/NN-mf-*` |
+| 🟢 SQL محصول | `databases/*-<module>-*.sql` (فایل **جدید**) |
+| 🟡 Wiring | Gateway config, Shell — **PR جدا** Platform Touch |
+
+## دستور پخت (خلاصه)
+
+```
+① Scaffold  → copy از 03-internship
+② Backend   → routes + userFromGatewayHeaders + assertModuleWriteAccess
+③ Connect   → SQL (iam_apps, api_access_rules, sections) + Platform PR
+④ Frontend  → legacyGateway.ts (UI prototype دست نخورده)
+⑤ Verify    → playbook §7 + `.cursor/rules/product-api-security-fail-closed.mdc` (DoD امنیت)
+```
+
+## فرانت آماده (الگو B — کارورزی)
+
+- UI/prototype را edit **نکن** مگر bug ظاهری
+- map در `legacyGateway.ts` → `../api/<module>.ts` → Gateway
+- `APP_NAME` = `iam_apps.name`
+- پس از تغییر legacy-prototype: `npm run gen:legacy` (در MF کارورزی)
+
+## Backend
+
+- header: `X-User-Id`, `X-User-Roles`, `X-Active-Role`, `X-Organ-Path`
+- mutation: `assertModuleWriteAccess(req, 'module_id')`
+- Base Entity: `@integrated-systems/base-entity-client` — نه direct DB
+- `FLOW_RUNTIME_INTERNAL_SECRET` همسان با flow-runtime
+
+## امنیت API (اجباری)
+
+Rule: `.cursor/rules/product-api-security-fail-closed.mdc` — fail-closed، strip bypass، IDOR، state machine، تست bypass.
+
+## قبل از اتمام task
+
+- DoD امنیت rule بالا (happy path + bypass test برای هر mutation جدید)
+- regression ذهنی: prereg + internship نباید بشکنند
+- `./scripts/ci/check-pr-boundaries.sh develop` — بدون تغییر RED zone در PR محصول
+
+## UI spec-driven (spec-kernel-exec)
+
+برای نوشتن/بازنویسی اسپک **هر محصول**: **`spec-first-strict.mdc`** (alwaysApply).
+
+- فقط `specs/medu-apps/**/<product>/**` و در صورت **`Runtime Touch`**: `specs/meta/spec-schema/**`
+- **سورس ممنوع:** `services/**`, `frontends/**`, `packages/spec-kernel-exec-*/**`, … — مگر Touch صریح
+- **هرگز** component React با نام محصول در runtime نساز؛ GAP بده

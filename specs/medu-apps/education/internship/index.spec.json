@@ -1,0 +1,194 @@
+{
+  "version": 2,
+  "specFolder": "internship",
+  "runtimeRoot": "runtime",
+  "documentationRoot": "documentation",
+  "integrationContracts": [
+    {
+      "key": "internship.classification-staff.integration.v1",
+      "path": "runtime/internship.classification-staff.integration.v1.json",
+      "flows": [
+        "internship.classification.v1",
+        "internship.staff.assignment.v1"
+      ]
+    },
+    {
+      "key": "internship.classification-grade.integration.v1",
+      "path": "runtime/internship.classification-grade.integration.v1.json",
+      "flows": [
+        "internship.classification.v1",
+        "internship.grade.submission.v1"
+      ]
+    }
+  ],
+  "flowVersions": {
+    "internship.classification.v1": 6,
+    "internship.staff.assignment.v1": 9,
+    "internship.grade.submission.v1": 3
+  },
+  "formVersions": {
+    "internship.classification.form.v1": 5,
+    "internship.staff.assignment.form.v1": 6,
+    "internship.grade.entry.form.v1": 1,
+    "internship.grade.manager.review.form.v1": 1
+  },
+  "entityCore": {
+    "internshipWorkplaces": {
+      "table": "internship.internship_workplaces",
+      "description": "بانک محل کارورزی — persist از تأیید مدیر (visibility پیش‌فرض school_only)"
+    },
+    "workplaceExperiences": {
+      "table": "internship.workplace_experiences",
+      "description": "تجربیات هنرجو روی مراکز بانک — draft / pending_review / submitted / approved / rejected / withdrawn؛ متن در فهرست staff مخفی است و مشاهده با باز کردن همان ردیف ثبت می‌شود؛ سیاست hq_internship_workplace_experiences_policy شامل studentWithdraw؛ تأیید/رد بدون یادداشت مدیر",
+      "statuses": ["draft", "pending_review", "submitted", "approved", "rejected", "withdrawn"],
+      "modulePolicyKey": "hq_internship_workplace_experiences_policy",
+      "fields": {
+        "id": "UUID",
+        "workplaceId": "مرکز (FK internship_workplaces)",
+        "studentUserId": "شناسه هنرجو",
+        "studentName": "کش نام نمایشی (fallback resolve از ثبت محل)",
+        "schoolOrgPath": "قلمرو مدرسه برای صف و ACL",
+        "body": "متن تجربه",
+        "rating": "امتیاز اختیاری ۱–۵",
+        "status": "وضعیت state machine",
+        "reviewedAt": "آخرین اقدام مدیر (تأیید / رد / حذف از انتشار)",
+        "reviewerUserId": "آخرین تصمیم‌گیرنده (audit)",
+        "withdrawnAt": "زمان حذف نرم توسط هنرجو",
+        "managerSeenAt": "اولین نمایش تجربهٔ در انتظار در کارتابل مدیر هنرستان",
+        "createdAt": "زمان ایجاد توسط هنرجو",
+        "updatedAt": "آخرین ویرایش توسط هنرجو (شامل ارسال به صف)"
+      },
+      "removedFields": {
+        "reviewNote": "یادداشت مدیر — محصول بدون note؛ ستون حذف شد",
+        "submittedAt": "حذف شد؛ زمان ارسال = updated_at هنگام pending_review",
+        "meta": "JSONB بلااستفاده",
+        "reviewerName": "نام تصمیم‌گیرنده — از session/identity resolve می‌شود نه persist",
+        "reviewerRoleScope": "قلمرو نقش — از session derive می‌شود"
+      },
+      "constraints": {
+        "uq_we_student_workplace_active": "partial unique (student_user_id, workplace_id) WHERE status IN (draft, pending_review, approved)",
+        "workplace_experiences_status_chk": "status IN (draft, pending_review, submitted, approved, rejected, withdrawn)",
+        "workplace_experiences_rating_chk": "rating IS NULL OR 1..5"
+      }
+    },
+    "operationalClass": {
+      "table": "internship.operational_classes",
+      "subjectType": "internship_operational_class",
+      "subjectIdPattern": "oc:{id}",
+      "flowKey": "internship.classification.v1",
+      "classStaffStatusField": "class_staff_status",
+      "supervisorIdField": "supervisor_id"
+    },
+    "courseStaffAssignmentProfile": {
+      "table": "internship.course_staff_assignment_profiles",
+      "subjectType": "internship_course_staff_profile",
+      "subjectIdPattern": "csp:{course_permission_id}@{school_org_path}",
+      "flowKey": "internship.staff.assignment.v1",
+      "workflowStatusField": "workflow_status",
+      "childTables": {
+        "adminStaffLines": "internship.course_admin_staff_assignments",
+        "classStaffLines": "internship.class_staff_assignments",
+        "events": "internship.course_staff_assignment_events"
+      }
+    },
+    "classGradeProfile": {
+      "table": "internship.class_grade_profiles",
+      "subjectType": "internship_class_grade_profile",
+      "subjectIdPattern": "cgp:{operational_class_id}",
+      "flowKey": "internship.grade.submission.v1",
+      "workflowStatusField": "workflow_status",
+      "managerDecisionField": "manager_decision",
+      "managerUserIdField": "manager_user_id",
+      "trackingCodeField": "tracking_code",
+      "denormFromOperationalClass": ["course_permission_id", "academic_year"],
+      "jsonbFields": ["extra"],
+      "generatedFields": ["supervisor_submit_stored", "workshop_submit_stored"],
+      "progressFields": ["student_count", "students_complete_count"],
+      "childTables": {
+        "studentGrades": "internship.class_student_grades",
+        "events": "internship.class_grade_events",
+        "finalizedSnapshots": "internship.class_grade_finalized_snapshots"
+      }
+    }
+  },
+  "forms": [
+    {
+      "key": "internship.course-type.select.form.v1",
+      "path": "runtime/form-specs/internship.course-type.select.form.v1.json"
+    },
+    {
+      "key": "internship.permit.request.form.v1",
+      "path": "runtime/form-specs/internship.permit.request.form.v1.json"
+    },
+    {
+      "key": "internship.region.review.form.v1",
+      "path": "runtime/form-specs/internship.region.review.form.v1.json"
+    },
+    {
+      "key": "internship.province.review.form.v1",
+      "path": "runtime/form-specs/internship.province.review.form.v1.json"
+    },
+    {
+      "key": "internship.hq-expert.review.form.v1",
+      "path": "runtime/form-specs/internship.hq-expert.review.form.v1.json"
+    },
+    {
+      "key": "internship.location.registration.form.v1",
+      "path": "runtime/form-specs/internship.location.registration.form.v1.json"
+    },
+    {
+      "key": "internship.location.manager.review.form.v1",
+      "path": "runtime/form-specs/internship.location.manager.review.form.v1.json"
+    },
+    {
+      "key": "internship.classification.form.v1",
+      "path": "runtime/form-specs/internship.classification.form.v1.json"
+    },
+    {
+      "key": "internship.staff.assignment.form.v1",
+      "path": "runtime/form-specs/internship.staff.assignment.form.v1.json"
+    },
+    {
+      "key": "internship.grade.entry.form.v1",
+      "path": "runtime/form-specs/internship.grade.entry.form.v1.json"
+    },
+    {
+      "key": "internship.grade.manager.review.form.v1",
+      "path": "runtime/form-specs/internship.grade.manager.review.form.v1.json"
+    },
+    {
+      "key": "internship.workplace.experience.submit.form.v1",
+      "path": "runtime/form-specs/internship.workplace.experience.submit.form.v1.json"
+    },
+    {
+      "key": "internship.workplace.experience.manager.review.form.v1",
+      "path": "runtime/form-specs/internship.workplace.experience.manager.review.form.v1.json"
+    }
+  ],
+  "flows": [
+    {
+      "key": "internship.request.approval.v1",
+      "path": "runtime/flow-specs/internship.request.approval.v1.json"
+    },
+    {
+      "key": "internship.location.registration.v1",
+      "path": "runtime/flow-specs/internship.location.registration.v1.json"
+    },
+    {
+      "key": "internship.classification.v1",
+      "path": "runtime/flow-specs/internship.classification.v1.json"
+    },
+    {
+      "key": "internship.staff.assignment.v1",
+      "path": "runtime/flow-specs/internship.staff.assignment.v1.json"
+    },
+    {
+      "key": "internship.grade.submission.v1",
+      "path": "runtime/flow-specs/internship.grade.submission.v1.json"
+    },
+    {
+      "key": "internship.workplace.experience.v1",
+      "path": "runtime/flow-specs/internship.workplace.experience.v1.json"
+    }
+  ]
+}

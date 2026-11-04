@@ -1,0 +1,37 @@
+---
+description: تشخیص مدرسه مستقل/اصلی در برابر ضمیمه — organ-base و person-base (HRM)
+globs: services/assessment/03-internship/**/*,services/general/02-base-entity/**/*,packages/base-entity-client/**/*,docs/services/general/02-base-entity/**/*
+alwaysApply: false
+---
+
+# HRM — مدرسه مستقل/اصلی در برابر ضمیمه
+
+مرجع کامل: `docs/services/general/02-base-entity/hrm-school-independent-annex.md`
+
+برای رسیدن به مدرسهٔ «منبع کادر/پرسنل» دو روش داریم. **هرگز پرسنل/UPRO را از organ ضمیمه نخوان** مگر صریحاً فقط لاگین/نقش همان واحد مد نظر باشد.
+
+## ۱) Organ-base
+
+| شرط روی `organ` | معنی | منبع پرسنل / path اصلی |
+|-----------------|------|-------------------------|
+| `local_id === hrm.mainunit_id` (یا `mainunit_id` خالی) | مستقل / اصلی | همین organ (`local_id` و path خودش) |
+| `local_id !== hrm.mainunit_id` | ضمیمه | organ با `local_id = mainunit_id` (path و کادر از آنجا) |
+
+- path مدرسهٔ ضمیمه و اصلی **متفاوت** است؛ تساوی path معیار تشخیص نیست.
+- بعد از تشخیص ضمیمه: resolve با `fetchOrganByLocalId(mainunit_id)` (یا معادل) سپس پرسنل/HRM از آن organ.
+
+مرجع کد: `schoolCadreAnnexResolve.ts` → `resolveCadreSourceLocalId`.
+
+## ۲) Person-base (ابلاغ مدیر — `hrm` eblaghform)
+
+منبع ردیف: جدول ابلاغ (مثلاً `hrm.bkfv14_eblaghformoalemnemone`) — شامل شناسهٔ شخص HRM + کد شغلی.
+
+| شرط روی ردیف ابلاغ | معنی | مدرسهٔ اصلی |
+|--------------------|------|-------------|
+| `or_path === or_main_path` | مستقل / اصلی | همان `or_path` |
+| `or_path !== or_main_path` | ضمیمه | `or_main_path` (کادر از واحد اصلی) |
+
+## Fail-closed
+
+- اگر `mainunit_id` / `or_main_path` لازم است ولی resolve نشد → خطا/خالی؛ fallback به organ ضمیمه برای کادر ممنوع.
+- organ-base و person-base را قاطی نکن: اول مشخص کن ورودی‌ات organ است یا ردیف ابلاغ شخص.

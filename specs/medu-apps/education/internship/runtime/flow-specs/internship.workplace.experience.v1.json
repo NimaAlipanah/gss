@@ -1,0 +1,47 @@
+{
+  "key": "internship.workplace.experience.v1",
+  "name": "فرایند تجربیات بانک مراکز کارورزی",
+  "description": "هنرجو بلافاصله بعد از تأیید محل، تجربهٔ دوره‌ای که در آن محل گذرانده را ثبت می‌کند (یک تجربه برای هر ثبت محل؛ کلاس‌بندی و ساخته شدن مرکز در بانک شرط نیست). محل خارج از هنرستان: تجربه به کارتابل مدیر همان مدرسه می‌رود و با تأیید او روی صفحهٔ مرکز منتشر می‌شود؛ اگر محل هنوز در بانک نیست، با افزوده شدن به بانک به مرکز وصل می‌شود. هنرجو تا قبل از باز شدن همان تجربه توسط مدیر یا کارشناس می‌تواند حذف نرم کند (withdrawn؛ برای هیچ‌کس نمایش داده نمی‌شود). محل داخل هنرستان: تجربهٔ دوره با وضعیت submitted در پنل مشاهده است و تا قبل از باز شدن همان ردیف توسط مدیر یا کارشناس قابل حذف است. سیاست ماژولی در app_config: hq_internship_workplace_experiences_policy (شامل studentWithdraw). اجرای زنده از فلو نیست.",
+  "domain": "internship",
+  "version": 1,
+  "initialNode": "start",
+  "terminalNodes": ["end_draft", "end_approved", "end_rejected", "end_withdrawn"],
+  "meta": {
+    "flowCode": "INTERNSHIP_WORKPLACE_EXPERIENCE",
+    "title": "تجربیات مراکز کارورزی",
+    "modulePolicyKey": "hq_internship_workplace_experiences_policy",
+    "entityTable": "internship.workplace_experiences",
+    "statuses": ["draft", "pending_review", "submitted", "approved", "rejected", "withdrawn"]
+  },
+  "nodes": [
+    { "id": "start", "type": "start", "name": "شروع" },
+    {
+      "id": "student_submit",
+      "type": "userTask",
+      "name": "ثبت تجربه توسط هنرجو",
+      "formKey": "internship.workplace.experience.submit.form.v1",
+      "assigneeRole": "student"
+    },
+    {
+      "id": "manager_review",
+      "type": "userTask",
+      "name": "بررسی توسط سطوح فعال",
+      "formKey": "internship.workplace.experience.manager.review.form.v1",
+      "assigneeRole": "schoolManager",
+      "reviewPolicyKeys": ["schoolManager", "regionReview", "provinceReview", "hqReview"]
+    },
+    { "id": "end_draft", "type": "end", "name": "پایان پیش‌نویس" },
+    { "id": "end_approved", "type": "end", "name": "منتشرشده" },
+    { "id": "end_rejected", "type": "end", "name": "ردشده" },
+    { "id": "end_withdrawn", "type": "end", "name": "حذف‌شده توسط هنرجو" }
+  ],
+  "transitions": [
+    { "from": "start", "to": "student_submit" },
+    { "from": "student_submit", "to": "end_draft", "when": { "action": "SAVE_DRAFT" } },
+    { "from": "student_submit", "to": "manager_review", "when": { "action": "SUBMIT" } },
+    { "from": "student_submit", "to": "end_withdrawn", "when": { "action": "WITHDRAW" } },
+    { "from": "manager_review", "to": "end_approved", "when": { "decision": "APPROVE" } },
+    { "from": "manager_review", "to": "end_rejected", "when": { "decision": "REJECT" } },
+    { "from": "manager_review", "to": "end_withdrawn", "when": { "action": "WITHDRAW" } }
+  ]
+}

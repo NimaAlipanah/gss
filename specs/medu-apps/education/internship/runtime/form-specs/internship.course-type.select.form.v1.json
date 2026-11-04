@@ -1,0 +1,47 @@
+{
+  "key": "internship.course-type.select.form.v1",
+  "name": "انتخاب شیوه اجرای دوره و محل اجرا",
+  "description": "گام اول — مدل دوفیلدی منطبق با کد: شیوه اجرای دوره (ضمن‌سال/تابستان) + محل اجرا (داخل/خارج هنرستان). ترکیب این دو مسیر بررسی را تعیین می‌کند: تابستان+خارج = بدون مجوز، تابستان+داخل = منطقه و استان (بدون ستاد)، ضمن‌سال = منطقه و استان و ستاد.",
+  "spec": {
+    "sections": [
+      {
+        "id": "course_period",
+        "title": "اطلاعات پایه دوره",
+        "columns": 2,
+        "fields": [
+          {
+            "id": "periodType",
+            "type": "select",
+            "label": "شیوه اجرای دوره",
+            "required": true,
+            "options": [
+              { "value": "during_year", "label": "ضمن سال" },
+              { "value": "summer", "label": "تابستان" }
+            ],
+            "help": "برای ضمن‌سال، مسیر شامل ستاد می‌شود."
+          },
+          {
+            "id": "locationScope",
+            "type": "select",
+            "label": "محل اجرا",
+            "required": true,
+            "options": [
+              { "value": "inside_school", "label": "داخل هنرستان" },
+              { "value": "outside_school", "label": "خارج هنرستان" }
+            ],
+            "help": "تابستان + خارج هنرستان نیازی به مجوز ندارد."
+          }
+        ]
+      }
+    ],
+    "decisions": [
+      "CONTINUE"
+    ],
+    "settings": {
+      "dir": "rtl",
+      "validateOnBlur": true,
+      "showRequiredIndicator": true
+    }
+  },
+  "formFileName": "internship.course-type.select.form.v1.json"
+}

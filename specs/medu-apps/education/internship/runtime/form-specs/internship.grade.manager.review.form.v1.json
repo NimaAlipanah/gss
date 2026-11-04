@@ -1,0 +1,37 @@
+{
+  "key": "internship.grade.manager.review.form.v1",
+  "name": "فرم بررسی نمره — مدیر",
+  "description": "کارتابل مدیر: مشاهده badge ارسال مربی/کارشناس، ویرایش unlock، بازگشت با کامنت، تأیید نهایی.",
+  "domain": "internship",
+  "version": 1,
+  "spec": {
+    "formMode": "review-table",
+    "relatedWorkflowKey": "internship.grade.submission.v1",
+    "integrationContract": "internship.classification-grade.integration.v1",
+    "presentationRef": "internship.grade.table.presentation.v1",
+    "actions": {
+      "draft": { "key": "SAVE_DRAFT", "label": "ذخیره پیش‌نویس" },
+      "unlockSupervisor": { "key": "UNLOCK", "label": "ویرایش", "targetSection": "supervisorCriteria" },
+      "unlockWorkshop": { "key": "UNLOCK", "label": "ویرایش", "targetSection": "workshopCriteria" },
+      "returnSupervisor": { "key": "RETURN", "label": "بازگشت بخش مربی", "requireComment": true, "targetRole": "SUPERVISOR" },
+      "returnWorkshop": { "key": "RETURN", "label": "بازگشت بخش کارشناس", "requireComment": true, "targetRole": "WORKSHOP_EXPERT" },
+      "approve": { "key": "APPROVE", "label": "تأیید و ثبت نهایی" }
+    },
+    "sections": [
+      {
+        "key": "manager_class_list",
+        "label": "کلاس‌های قابل بررسی",
+        "kind": "data-table",
+        "serviceBinding": "GET /class-grades/classes?scope=manager"
+      },
+      {
+        "key": "manager_grade_table",
+        "label": "جدول نمره",
+        "kind": "grade-entry-table",
+        "serviceBinding": "GET /class-grades/:classId/students",
+        "badges": ["supervisorSubmitted", "workshopSubmitted"],
+        "showUnlockButtons": true
+      }
+    ]
+  }
+}

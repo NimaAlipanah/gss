@@ -1,0 +1,505 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://integratedsystems.local/spec-schema/flow-spec.schema.json",
+  "title": "Runtime Flow Spec",
+  "description": "دو شکل رایج: (۱) فلو گراف نود — هم‌تراز با services/general/03-2-flow-runtime، نمونه‌های <SPEC_ROOT>/**/flow-specs، و frontends/general/03-mf-workflow-studio (TASK_TYPES). (۲) ماشین حالت — مثل services/assessment/01-exam-centers/.../exam-center-approval.flowspec.json",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/flowSpecGraph"
+    },
+    {
+      "$ref": "#/$defs/flowSpecStateMachine"
+    }
+  ],
+  "$defs": {
+    "flowSpecGraph": {
+      "type": "object",
+      "title": "فلو مبتنی بر نود (nodes)",
+      "description": "کلیدهای ورودی: initialNode در اسناد analyse؛ startNode نام مستعار در GetInitialForm/StartFlow؛ terminalNodes پایان‌ها؛ endNodes نام مستعار در AdvanceInstance",
+      "properties": {
+        "key": {
+          "type": "string",
+          "description": "شناسهٔ یکتای فلو (مثلاً registration.capacity.request.v1)"
+        },
+        "name": {
+          "type": "string",
+          "description": "عنوان نمایشی"
+        },
+        "description": {
+          "type": "string",
+          "description": "توضیح برای انسان"
+        },
+        "domain": {
+          "type": "string",
+          "description": "دامنهٔ منطقی (مثلاً registration، education-history)"
+        },
+        "version": {
+          "type": "number",
+          "description": "نسخهٔ اسپک"
+        },
+        "initialNode": {
+          "type": "string",
+          "description": "شناسهٔ نود شروع (معمولاً به نود task.start اشاره می‌کند)",
+          "x-ui": {
+            "ref": "flow.node.id"
+          }
+        },
+        "startNode": {
+          "type": "string",
+          "description": "نام مستعار optional؛ رانتایم در صورت نبود initialNode از آن یا از نود task.start استفاده می‌کند",
+          "x-ui": {
+            "ref": "flow.node.id"
+          }
+        },
+        "terminalNodes": {
+          "type": "array",
+          "description": "نودهای پایان (task.end) برای گزارش و پیش‌بینی خروج",
+          "items": {
+            "type": "string",
+            "x-ui": {
+              "ref": "flow.node.id"
+            }
+          },
+          "minItems": 1
+        },
+        "endNodes": {
+          "type": "array",
+          "description": "نام مستعار optional برای terminalNodes در برخی مسیرهای AdvanceInstance",
+          "items": {
+            "type": "string",
+            "x-ui": {
+              "ref": "flow.node.id"
+            }
+          }
+        },
+        "nodes": {
+          "type": "object",
+          "description": "نگاشت شناسهٔ نود به تعریف نود",
+          "minProperties": 1,
+          "additionalProperties": {
+            "$ref": "#/$defs/flowNode"
+          }
+        }
+      },
+      "required": [
+        "key",
+        "name",
+        "initialNode",
+        "terminalNodes",
+        "nodes"
+      ],
+      "additionalProperties": true
+    },
+    "flowSpecStateMachine": {
+      "type": "object",
+      "title": "ماشین حالت (states)",
+      "description": "شکل جایگزین با states/allowedTransitions؛ برای موتورهای state-based",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "version": {
+          "type": "number"
+        },
+        "initialState": {
+          "type": "string"
+        },
+        "terminalStates": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1
+        },
+        "states": {
+          "type": "object",
+          "minProperties": 1,
+          "additionalProperties": {
+            "$ref": "#/$defs/flowStateDef"
+          }
+        },
+        "parallelGroups": {
+          "type": "object",
+          "additionalProperties": true,
+          "description": "گروه‌های بررسی موازی (مثلاً multi_unit_review)"
+        },
+        "globalHooks": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "metadata": {
+          "type": "object",
+          "additionalProperties": true,
+          "description": "متادیتای دامنه (entityType، SLA، …)"
+        }
+      },
+      "required": [
+        "name",
+        "version",
+        "initialState",
+        "terminalStates",
+        "states"
+      ],
+      "additionalProperties": true
+    },
+    "flowStateDef": {
+      "type": "object",
+      "description": "تعریف یک state؛ ساختار دقیق بسته به محصول",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "type": {
+          "type": "string",
+          "description": "مثلاً initial، standard، terminal، parallel_fork"
+        },
+        "allowedRoles": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "allowedTransitions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "to": {
+                "type": "string"
+              },
+              "action": {
+                "type": "string"
+              },
+              "guards": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "requiredFields": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "required": [
+              "to",
+              "action"
+            ],
+            "additionalProperties": true
+          }
+        },
+        "validationRules": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "taskConfig": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "hooks": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "slaConfig": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "autoTransition": {
+          "type": "object",
+          "additionalProperties": true
+        }
+      },
+      "additionalProperties": true
+    },
+    "flowBranch": {
+      "type": "object",
+      "description": "شاخهٔ تصمیم برای task.form (decision با action کاربر مطابقت دارد)",
+      "properties": {
+        "decision": {
+          "type": "string",
+          "description": "مقدار decision ارسالی از فرم/کاربر"
+        },
+        "target": {
+          "type": "string",
+          "description": "شناسهٔ نود مقصد",
+          "x-ui": {
+            "ref": "flow.node.id"
+          }
+        },
+        "condition": {
+          "type": "string",
+          "description": "در برخی اسپک‌های قدیمی؛ اختیاری"
+        }
+      },
+      "required": [
+        "decision",
+        "target"
+      ],
+      "additionalProperties": true
+    },
+    "routerCondition": {
+      "type": "object",
+      "description": "شرط task.router؛ condition با context ارزیابی می‌شود (مثلاً var == 'value' یا true/false)",
+      "properties": {
+        "condition": {
+          "type": "string"
+        },
+        "next": {
+          "type": "string",
+          "x-ui": {
+            "ref": "flow.node.id"
+          }
+        }
+      },
+      "required": [
+        "next"
+      ],
+      "additionalProperties": true
+    },
+    "formTaskConfig": {
+      "type": "object",
+      "title": "config برای task.form",
+      "properties": {
+        "formKey": {
+          "type": "string",
+          "description": "کلید ارجاع به Form Spec (spec.key) از لیست فرم‌های همان specFolder",
+          "x-ui": {
+            "ref": "form.spec.key",
+            "dir": "ltr"
+          }
+        },
+        "formVersion": {
+          "type": "number"
+        },
+        "assignedRole": {
+          "type": "string"
+        },
+        "decisions": {
+          "type": "array",
+          "description": "فهرست دکمه‌های تصمیم مجاز روی فرم",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": true
+    },
+    "rulesTaskConfig": {
+      "type": "object",
+      "title": "config برای task.rules",
+      "properties": {
+        "ruleKeys": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "کلیدهای RuleSpec در مخزن قوانین"
+        }
+      },
+      "additionalProperties": true
+    },
+    "sendTaskConfig": {
+      "type": "object",
+      "title": "config برای task.send",
+      "description": "هم‌تراز با runSendTaskFromNodeConfig",
+      "properties": {
+        "endpoint": {
+          "type": "string"
+        },
+        "method": {
+          "type": "string",
+          "enum": [
+            "GET",
+            "POST",
+            "PUT",
+            "PATCH",
+            "DELETE"
+          ]
+        },
+        "bodyFromContext": {
+          "type": "string",
+          "description": "کلید در runtimeContext (مثلاً formData)"
+        },
+        "body": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "continueOnError": {
+          "type": "boolean"
+        },
+        "timeoutMs": {
+          "type": "number"
+        }
+      },
+      "additionalProperties": true
+    },
+    "queryTaskConfig": {
+      "type": "object",
+      "title": "config برای task.query",
+      "description": "هم‌تراز با runQueryTaskFromNodeConfig / TaskEditor",
+      "properties": {
+        "queryType": {
+          "type": "string",
+          "enum": [
+            "period_check",
+            "access_check"
+          ],
+          "description": "استعلام‌های builtin"
+        },
+        "periodKey": {
+          "type": "string"
+        },
+        "allowedRoles": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "sourceType": {
+          "type": "string",
+          "enum": [
+            "inline",
+            "api"
+          ]
+        },
+        "query": {
+          "type": "string"
+        },
+        "dataSource": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "validityType": {
+          "type": "string"
+        },
+        "validityConditions": {
+          "type": "array"
+        },
+        "outputMapping": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": true
+    },
+    "routerTaskConfig": {
+      "type": "object",
+      "title": "config برای task.router",
+      "properties": {
+        "conditions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/routerCondition"
+          }
+        },
+        "default": {
+          "type": "string",
+          "description": "نود بعدی اگر هیچ شرطی برقرار نشد"
+        }
+      },
+      "additionalProperties": true
+    },
+    "computeTaskConfig": {
+      "type": "object",
+      "title": "config برای task.compute",
+      "properties": {
+        "computeType": {
+          "type": "string",
+          "enum": [
+            "aggregate_parallel"
+          ],
+          "description": "مثلاً جمع‌بندی نتایج موازی از context.parallelReviews"
+        }
+      },
+      "additionalProperties": true
+    },
+    "flowNode": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "type": {
+          "type": "string",
+          "description": "انواع از workflow-studio TASK_TYPES و AdvanceInstance",
+          "enum": [
+            "task.start",
+            "task.end",
+            "task.form",
+            "task.rules",
+            "task.send",
+            "task.query",
+            "task.router",
+            "task.compute",
+            "task.parallel"
+          ]
+        },
+        "name": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string",
+          "description": "اختیاری؛ توضیح نمایشی نود"
+        },
+        "next": {
+          "type": "string",
+          "description": "نود بعدی برای خطی (task.start، task.rules، task.send، task.query، task.compute، …)",
+          "x-ui": {
+            "ref": "flow.node.id"
+          }
+        },
+        "assignedRole": {
+          "type": "string",
+          "description": "نقش assignee (می‌تواند در سطح نود یا داخل config باشد)"
+        },
+        "config": {
+          "type": "object",
+          "description": "بسته به type؛ الگوهای مرجع در $defs: formTaskConfig، rulesTaskConfig، sendTaskConfig، queryTaskConfig، routerTaskConfig، computeTaskConfig",
+          "additionalProperties": true
+        },
+        "branches": {
+          "type": "array",
+          "description": "برای task.form معمولاً با تصمیم کاربر",
+          "items": {
+            "$ref": "#/$defs/flowBranch"
+          }
+        },
+        "conditions": {
+          "type": "array",
+          "description": "برای task.router؛ می‌تواند در config نیز تکرار شود",
+          "items": {
+            "$ref": "#/$defs/routerCondition"
+          }
+        },
+        "default": {
+          "type": "string",
+          "description": "مسیر پیش‌فرض task.router اگر در سطح نود باشد",
+          "x-ui": {
+            "ref": "flow.node.id"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "type",
+        "name"
+      ],
+      "additionalProperties": true
+    }
+  }
+}

@@ -1,0 +1,1623 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://integratedsystems.local/spec-schema/form-spec.schema.json",
+  "title": "Runtime Form Spec",
+  "description": "هم‌تراز با packages/shared-ui DynamicFormRenderer (FormSpec / FormSection / FormField) و نمونه‌های <SPEC_ROOT>/**/form-specs و form.inputs.spec.json",
+  "type": "object",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/singleFormSpec"
+    },
+    {
+      "$ref": "#/$defs/formsBundleSpec"
+    }
+  ],
+  "$defs": {
+    "stringOrNumber": {
+      "x-ui": {
+        "oneOfItemPresentation": "button-group"
+      },
+      "oneOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "number"
+        }
+      ]
+    },
+    "stringOrNumberOrBoolean": {
+      "x-ui": {
+        "oneOfItemPresentation": "button-group"
+      },
+      "oneOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "number"
+        },
+        {
+          "type": "boolean"
+        }
+      ]
+    },
+    "relevantWhen": {
+      "type": "object",
+      "description": "شرط نمایش فیلد در فرم پویا (ادیتور اسکیما-محور): به FieldDependency در DynamicFormRenderer نگاشت می‌شود.",
+      "properties": {
+        "field": {
+          "type": "string",
+          "description": "شناسهٔ فیلد مرجع در همان formField (مثلاً type)"
+        },
+        "equals": {
+          "description": "وقتی مقدار فیلد مرجع دقیقاً برابر این باشد (مثلاً \"date\")"
+        },
+        "in": {
+          "type": "array",
+          "description": "وقتی مقدار فیلد مرجع یکی از این مقادیر باشد"
+        }
+      },
+      "required": [
+        "field"
+      ]
+    },
+    "inspectorOptionsDataSource": {
+      "type": "object",
+      "description": "منبع گزینه از API اینسپکتور ران‌تایم (همان الگوی entity-core-specs.frontends: endpoint نسبی، پارامترها در query یا در مسیر با :paramName).",
+      "properties": {
+        "endpoint": {
+          "type": "string",
+          "description": "مسیر نسبی API؛ می‌تواند شامل :specFolder یا پارامترهای دیگر باشد (مثل inspector/specs/:specFolder/...)."
+        },
+        "paramMap": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "نگاشت نام query param به نام فیلد هم‌سطح در همان آبجکت فرم (برای ویجت‌های استاندارد select)."
+        },
+        "requiredParamKeys": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "method": {
+          "type": "string",
+          "enum": [
+            "GET",
+            "POST"
+          ]
+        },
+        "responsePath": {
+          "type": "string",
+          "description": "مسیر آرایه در پاسخ JSON (پیش‌فرض در کلاینت: data)"
+        },
+        "valueKey": {
+          "type": "string"
+        },
+        "labelKey": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "endpoint"
+      ],
+      "additionalProperties": true
+    },
+    "validationRule": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "description": "نوع قانون؛ زیرمجموعهٔ ValidationType در validation.ts",
+          "enum": [
+            "required",
+            "minLength",
+            "maxLength",
+            "min",
+            "max",
+            "pattern",
+            "email",
+            "phone",
+            "mobile",
+            "nationalCode",
+            "postalCode",
+            "url",
+            "numeric",
+            "integer",
+            "decimal",
+            "positive",
+            "negative",
+            "nonNegative",
+            "alpha",
+            "alphaNumeric",
+            "persianOnly",
+            "englishOnly",
+            "persianAlphaNumeric",
+            "noWhitespace",
+            "trimmed",
+            "creditCard",
+            "iban",
+            "shebaNumber",
+            "bankCard",
+            "date",
+            "dateAfter",
+            "dateBefore",
+            "dateRange",
+            "time",
+            "datetime",
+            "ip",
+            "ipv4",
+            "ipv6",
+            "mac",
+            "uuid",
+            "json",
+            "hexColor",
+            "slug",
+            "username",
+            "password",
+            "strongPassword",
+            "match",
+            "notMatch",
+            "equalTo",
+            "notEqualTo",
+            "oneOf",
+            "noneOf",
+            "unique",
+            "arrayMinLength",
+            "arrayMaxLength",
+            "fileSize",
+            "fileType",
+            "imageMaxDimensions",
+            "custom"
+          ]
+        },
+        "value": {
+          "description": "برای pattern، min، max، match، …"
+        },
+        "message": {
+          "type": "string"
+        },
+        "applyWhen": {
+          "type": "object",
+          "additionalProperties": true
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "additionalProperties": true
+    },
+    "fieldValidation": {
+      "type": "object",
+      "properties": {
+        "rules": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/validationRule"
+          }
+        },
+        "type": {
+          "type": "string",
+          "description": "میانبر تک‌قانون (legacy)"
+        },
+        "message": {
+          "type": "string"
+        },
+        "min": {
+          "type": "number"
+        },
+        "max": {
+          "type": "number"
+        },
+        "pattern": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": true
+    },
+    "fieldOption": {
+      "type": "object",
+      "x-ui": {
+        "widget": "schema-driven-object-form"
+      },
+      "properties": {
+        "value": {
+          "$ref": "#/$defs/stringOrNumberOrBoolean"
+        },
+        "label": {
+          "type": "string"
+        },
+        "disabled": {
+          "type": "boolean"
+        },
+        "group": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "value",
+        "label"
+      ],
+      "additionalProperties": true
+    },
+    "dataSourceParamValue": {
+      "description": "مقدار پارامتر dataSource. می‌تواند مقدار ساده باشد یا با قالب‌های وابسته به فرم (مثل $fieldId یا $amount * 10) از مقادیر فرم resolve شود.",
+      "oneOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "number"
+        },
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "null"
+        },
+        {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/dataSourceParamValue"
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/dataSourceParamValue"
+          }
+        }
+      ]
+    },
+    "dataSourceParams": {
+      "type": "object",
+      "description": "پارامترهای query/body برای dataSource. در DynamicFormRenderer نسخه JSON-only از DataSourceParams است (حالت تابع در JSON قابل نمایش نیست).",
+      "additionalProperties": {
+        "$ref": "#/$defs/dataSourceParamValue"
+      }
+    },
+    "serviceRef": {
+      "allOf": [
+        {
+          "$ref": "spec-runtime-binding.schema.json#/$defs/exclusiveResponsePipeFields"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string",
+              "title": "نام سرویس",
+              "description": "همان `services[].name` در import سرویس؛ فهرست گزینه در ادیتور از همهٔ پوشه‌ها: GET /inspector/services-catalog/options/service-names.",
+              "x-ui": {
+                "optionsDataSource": {
+                  "endpoint": "inspector/services-catalog/options/service-names"
+                }
+              }
+            },
+            "controller": {
+              "type": "string",
+              "title": "نام کنترلر",
+              "description": "همان `controllers[].name` در همان سرویس.",
+              "x-ui": {
+                "dir": "ltr",
+                "optionsDataSource": {
+                  "endpoint": "inspector/services-catalog/options/controllers",
+                  "paramMap": {
+                    "serviceName": "name"
+                  },
+                  "requiredParamKeys": [
+                    "serviceName"
+                  ]
+                }
+              }
+            },
+            "action": {
+              "type": "string",
+              "title": "نام اکشن",
+              "description": "همان `actions[].name` داخل کنترلر؛ رانتایم متد HTTP و مسیر کامل را از import می‌سازد.",
+              "x-ui": {
+                "dir": "ltr",
+                "optionsDataSource": {
+                  "endpoint": "inspector/services-catalog/options/actions",
+                  "paramMap": {
+                    "serviceName": "name",
+                    "controllerName": "controller"
+                  },
+                  "requiredParamKeys": [
+                    "serviceName",
+                    "controllerName"
+                  ]
+                }
+              }
+            },
+            "query": {
+              "description": "پارامترهای query canonical: آرایهٔ name/value (یا migration از object).",
+              "oneOf": [
+                {
+                  "type": "array",
+                  "x-ui": {
+                    "arrayItemPresentation": "datagrid",
+                    "dataGridColumnKeys": [
+                      "name",
+                      "value"
+                    ]
+                  },
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "name": {
+                        "type": "string",
+                        "title": "نام پارامتر"
+                      },
+                      "value": {
+                        "type": "string",
+                        "title": "مقدار"
+                      },
+                      "required": {
+                        "type": "boolean"
+                      },
+                      "source": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "name",
+                      "value"
+                    ],
+                    "x-ui": {
+                      "widget": "schema-driven-object-form"
+                    }
+                  }
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "string"
+                  }
+                }
+              ]
+            },
+            "params": {
+              "type": "object",
+              "description": "path params canonical",
+              "additionalProperties": true
+            },
+            "body": {
+              "description": "بدنهٔ درخواست canonical"
+            },
+            "responsePipe": {
+              "$ref": "spec-runtime-binding.schema.json#/$defs/responsePipe"
+            },
+            "responsePipes": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "spec-runtime-binding.schema.json#/$defs/responsePipe"
+              }
+            },
+            "requiredParamKeys": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "برای dataSource: تا پر نشوند fetch انجام نشود."
+            }
+          },
+          "required": [
+            "name",
+            "controller",
+            "action"
+          ],
+          "additionalProperties": true
+        }
+      ]
+    },
+    "serviceRefOrMany": {
+      "title": "یک یا چند serviceRef",
+      "x-ui": {
+        "oneOfItemPresentation": "tab"
+      },
+      "oneOf": [
+        {
+          "$ref": "#/$defs/serviceRef",
+          "title": "یک سرویس"
+        },
+        {
+          "type": "array",
+          "title": "چند سرویس (batch)",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/serviceRef"
+          },
+          "x-ui": {
+            "arrayItemPresentation": "datagrid",
+            "dataGridColumnKeys": [
+              "name",
+              "controller",
+              "action"
+            ]
+          }
+        }
+      ]
+    },
+    "dataSourceConfig": {
+      "type": "object",
+      "description": "FieldDataSourceConfig — گزینه‌های داینامیک از API",
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "api",
+            "service"
+          ]
+        },
+        "endpoint": {
+          "type": "string",
+          "x-relevantWhen": {
+            "field": "type",
+            "equals": "api"
+          },
+          "x-ui": {
+            "dir": "ltr"
+          }
+        },
+        "method": {
+          "type": "string",
+          "x-relevantWhen": {
+            "field": "type",
+            "equals": "api"
+          },
+          "enum": [
+            "GET",
+            "POST"
+          ]
+        },
+        "service": {
+          "$ref": "#/$defs/serviceRefOrMany",
+          "x-relevantWhen": {
+            "field": "type",
+            "equals": "service"
+          },
+          "x-ui": {
+            "widget": "schema-driven-object-form"
+          }
+        },
+        "valueKey": {
+          "type": "string"
+        },
+        "labelKey": {
+          "type": "string"
+        },
+        "responsePath": {
+          "type": "string"
+        },
+        "params": {
+          "$ref": "#/$defs/dataSourceParams"
+        },
+        "requiredParamKeys": {
+          "type": "array",
+          "description": "اگر هر کدام از این کلیدها در params خالی باشد، تا تکمیل مقدار، fetch انجام نمی‌شود.",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "endpoint"
+      ],
+      "additionalProperties": true
+    },
+    "defaultValueSource": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "context"
+            },
+            "key": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "type",
+            "key"
+          ],
+          "additionalProperties": true
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "api"
+            },
+            "endpoint": {
+              "type": "string"
+            },
+            "method": {
+              "type": "string",
+              "enum": [
+                "GET",
+                "POST"
+              ]
+            },
+            "params": {
+              "type": "object",
+              "additionalProperties": true
+            },
+            "responsePath": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "type",
+            "endpoint"
+          ],
+          "additionalProperties": true
+        }
+      ]
+    },
+    "formField": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "title": "شناسه فیلد",
+          "description": "شناسه فیلد؛ برای اتصال به مدل دامنه معمولاً به صورت entityTypeName.attributeName (dot notation) از import انواع موجودیت (entity-types) انتخاب می‌شود. ادیتور فرم: ویجت entity-attribute-path با منبع پیش‌نویس تب انواع موجودیت یا فایل روی دیسک.",
+          "x-ui": {
+            "widget": "entity-attribute-path",
+            "dir": "ltr",
+            "pathsOptionsDataSource": {
+              "endpoint": "inspector/specs/:specFolder/entity-types-import/attribute-path-options",
+              "method": "GET",
+              "responsePath": "data",
+              "valueKey": "value",
+              "labelKey": "label"
+            }
+          }
+        },
+        "label": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "type": {
+          "type": "string",
+          "description": "نوع ویجت؛ در DynamicFormRenderer پشتیبانی‌شده یا به‌صورت پیش‌فرض (متن). انواع اضافه ممکن است در آینده اضافه شوند.",
+          "enum": [
+            "text",
+            "email",
+            "tel",
+            "url",
+            "search",
+            "password",
+            "number",
+            "currency",
+            "percent",
+            "phone",
+            "date",
+            "textarea",
+            "chipList",
+            "select",
+            "radio",
+            "checkbox",
+            "boolean",
+            "switch",
+            "checkbox-group",
+            "chips",
+            "slider",
+            "rating",
+            "display",
+            "readonly",
+            "alert",
+            "divider",
+            "equipment_row",
+            "composite",
+            "file",
+            "row-repeater"
+          ]
+        },
+        "multiple": {
+          "type": "boolean",
+          "x-relevantWhen": {
+            "field": "type",
+            "in": [
+              "select",
+              "checkbox-group",
+              "chipList"
+            ]
+          }
+        },
+        "calendar": {
+          "type": "string",
+          "enum": [
+            "shamsi",
+            "miladi"
+          ],
+          "x-relevantWhen": {
+            "field": "type",
+            "equals": "date"
+          }
+        },
+        "shamsiYearMin": {
+          "type": "number",
+          "x-relevantWhen": {
+            "field": "calendar",
+            "equals": "shamsi"
+          }
+        },
+        "shamsiYearMax": {
+          "type": "number",
+          "x-relevantWhen": {
+            "field": "calendar",
+            "equals": "shamsi"
+          }
+        },
+        "required": {
+          "type": "boolean"
+        },
+        "placeholder": {
+          "type": "string"
+        },
+        "helperText": {
+          "type": "string"
+        },
+        "readOnly": {
+          "type": "boolean"
+        },
+        "disabled": {
+          "type": "boolean"
+        },
+        "hidden": {
+          "type": "boolean"
+        },
+        "defaultValue": {},
+        "defaultValueSource": {
+          "$ref": "#/$defs/defaultValueSource"
+        },
+        "asyncSearch": {
+          "type": "boolean"
+        },
+        "searchable": {
+          "type": "boolean"
+        },
+        "clearable": {
+          "type": "boolean"
+        },
+        "groupBy": {
+          "type": "string"
+        },
+        "width": {
+          "type": "string",
+          "enum": [
+            "full",
+            "half",
+            "third",
+            "quarter",
+            "auto"
+          ]
+        },
+        "layout": {
+          "type": "string",
+          "enum": [
+            "horizontal",
+            "vertical"
+          ]
+        },
+        "dir": {
+          "type": "string",
+          "enum": [
+            "ltr",
+            "rtl",
+            "auto"
+          ]
+        },
+        "min": {
+          "oneOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "string"
+            }
+          ]
+        },
+        "max": {
+          "oneOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "string"
+            }
+          ]
+        },
+        "step": {
+          "type": "number"
+        },
+        "minRows": {
+          "type": "number"
+        },
+        "rows": {
+          "type": "number"
+        },
+        "maxRows": {
+          "type": "number"
+        },
+        "maxLength": {
+          "type": "number"
+        },
+        "minLength": {
+          "type": "number"
+        },
+        "autoComplete": {
+          "type": "string"
+        },
+        "autoFocus": {
+          "type": "boolean"
+        },
+        "accept": {
+          "type": "string"
+        },
+        "maxSize": {
+          "type": "number"
+        },
+        "marks": {
+          "oneOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "value": {
+                    "type": "number"
+                  },
+                  "label": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "value",
+                  "label"
+                ],
+                "additionalProperties": true
+              }
+            }
+          ]
+        },
+        "track": {
+          "oneOf": [
+            {
+              "type": "string",
+              "enum": [
+                "normal",
+                "inverted"
+              ]
+            },
+            {
+              "type": "boolean",
+              "const": false
+            }
+          ]
+        },
+        "precision": {
+          "type": "number"
+        },
+        "ref": {
+          "type": "string",
+          "description": "برای composite: کلید کامپوننت ثبت‌شده (مثلاً iam.role-notation-editor.v1)"
+        },
+        "fields": {
+          "type": "array",
+          "description": "برای type=composite: زیرفیلدها",
+          "items": {
+            "$ref": "#/$defs/formField"
+          }
+        },
+        "optionsSource": {
+          "type": "string"
+        },
+        "options": {
+          "type": "array",
+          "x-ui": {
+            "arrayItemPresentation": "accordion"
+          },
+          "items": {
+            "$ref": "#/$defs/fieldOption"
+          }
+        },
+        "dataSource": {
+          "$ref": "#/$defs/dataSourceConfig",
+          "x-ui": {
+            "widget": "schema-driven-object-form"
+          }
+        },
+        "validation": {
+          "$ref": "#/$defs/fieldValidation"
+        },
+        "validateWhen": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "visibleWhen": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "dependencies": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": true
+          }
+        },
+        "computed": {
+          "type": "object",
+          "properties": {
+            "formula": {
+              "type": "string"
+            },
+            "dependencies": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "required": [
+            "formula",
+            "dependencies"
+          ],
+          "additionalProperties": true
+        },
+        "variant": {
+          "type": "string",
+          "enum": [
+            "standard",
+            "outlined",
+            "filled"
+          ]
+        },
+        "size": {
+          "type": "string",
+          "enum": [
+            "small",
+            "medium"
+          ]
+        },
+        "color": {
+          "type": "string",
+          "enum": [
+            "primary",
+            "secondary",
+            "error",
+            "info",
+            "success",
+            "warning"
+          ]
+        },
+        "prefix": {
+          "type": "string"
+        },
+        "suffix": {
+          "type": "string"
+        },
+        "format": {
+          "type": "string",
+          "enum": [
+            "number",
+            "currency",
+            "percent",
+            "date",
+            "datetime",
+            "phone"
+          ]
+        },
+        "meta": {
+          "type": "object",
+          "additionalProperties": true
+        }
+      },
+      "required": [
+        "id",
+        "type"
+      ],
+      "additionalProperties": true
+    },
+    "tableColumnConfig": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "label",
+            "number",
+            "select",
+            "text"
+          ]
+        },
+        "align": {
+          "type": "string"
+        },
+        "width": {
+          "type": "string"
+        },
+        "min": {
+          "type": "number"
+        },
+        "max": {
+          "type": "number"
+        },
+        "step": {
+          "type": "number"
+        },
+        "editable": {
+          "type": "boolean"
+        },
+        "showButtons": {
+          "type": "boolean"
+        },
+        "dependsOn": {
+          "type": "string"
+        },
+        "options": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "label": {
+                "type": "string"
+              },
+              "value": {}
+            },
+            "required": [
+              "label"
+            ],
+            "additionalProperties": true
+          }
+        }
+      },
+      "required": [
+        "id",
+        "label"
+      ],
+      "additionalProperties": true
+    },
+    "formSectionDataService": {
+      "title": "سرویس دادهٔ سکشن",
+      "allOf": [
+        {
+          "$ref": "spec-runtime-binding.schema.json#/$defs/exclusiveResponsePipeFields"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string",
+              "title": "نام سرویس",
+              "description": "همان `services[].name` در import سرویس؛ فهرست گزینه در ادیتور از همهٔ پوشه‌ها و workspaceهای SPECS_ROOT: GET /inspector/services-catalog/options/service-names (آرایهٔ value/label).",
+              "x-ui": {
+                "optionsDataSource": {
+                  "endpoint": "inspector/services-catalog/options/service-names"
+                }
+              }
+            },
+            "controller": {
+              "type": "string",
+              "title": "نام کنترلر",
+              "description": "همان `controllers[].name` در همان سرویس.",
+              "x-ui": {
+                "dir": "ltr",
+                "optionsDataSource": {
+                  "endpoint": "inspector/services-catalog/options/controllers",
+                  "paramMap": {
+                    "serviceName": "name"
+                  },
+                  "requiredParamKeys": [
+                    "serviceName"
+                  ]
+                }
+              }
+            },
+            "action": {
+              "type": "string",
+              "title": "نام اکشن",
+              "description": "همان `actions[].name` داخل کنترلر؛ رانتایم متد HTTP و مسیر کامل را از import می‌سازد.",
+              "x-ui": {
+                "dir": "ltr",
+                "optionsDataSource": {
+                  "endpoint": "inspector/services-catalog/options/actions",
+                  "paramMap": {
+                    "serviceName": "name",
+                    "controllerName": "controller"
+                  },
+                  "requiredParamKeys": [
+                    "serviceName",
+                    "controllerName"
+                  ]
+                }
+              }
+            },
+            "method": {
+              "type": "string",
+              "title": "متد",
+              "description": "الگوی قدیمی همراه با api."
+            },
+            "api": {
+              "type": "string",
+              "title": "API",
+              "description": "الگوی قدیمی همراه با method."
+            },
+            "query": {
+              "title": "نگاشت پارامتر (مسیر یا query invoke)",
+              "description": "آرایهٔ name/value؛ مقدار می‌تواند قالب `{{ fields.fieldId.value }}` باشد.",
+              "type": "array",
+              "x-ui": {
+                "arrayItemPresentation": "datagrid",
+                "dataGridColumnKeys": [
+                  "name",
+                  "value"
+                ]
+              },
+              "items": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "value": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "name",
+                  "value"
+                ],
+                "x-ui": {
+                  "widget": "schema-driven-object-form"
+                }
+              }
+            },
+            "requiredParamKeys": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "title": "کلیدهای اجباری قبل از invoke"
+            },
+            "params": {
+              "type": "object",
+              "additionalProperties": true
+            },
+            "body": {},
+            "responsePipe": {
+              "$ref": "spec-runtime-binding.schema.json#/$defs/responsePipe"
+            },
+            "responsePipes": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "spec-runtime-binding.schema.json#/$defs/responsePipe"
+              }
+            }
+          },
+          "additionalProperties": true
+        }
+      ]
+    },
+    "formSectionDataServiceOrMany": {
+      "title": "یک یا چند سرویس ارسال سکشن",
+      "oneOf": [
+        {
+          "$ref": "#/$defs/formSectionDataService"
+        },
+        {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/formSectionDataService"
+          },
+          "x-ui": {
+            "arrayItemPresentation": "datagrid",
+            "dataGridColumnKeys": [
+              "name",
+              "controller",
+              "action"
+            ]
+          }
+        }
+      ]
+    },
+    "formSection": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "title": "شناسه سکشن"
+        },
+        "title": {
+          "type": "string",
+          "title": "عنوان سکشن"
+        },
+        "subtitle": {
+          "type": "string",
+          "title": "زیرعنوان سکشن"
+        },
+        "description": {
+          "type": "string",
+          "title": "توضیحات سکشن"
+        },
+        "type": {
+          "type": "string",
+          "title": "نوع سکشن",
+          "description": "اختیاری. workflow-studio (`FormEditor`): default، equipment_table، table، space_table، card. رندر فرم (`@integrated-systems/shared-ui` DynamicFormRenderer): equipment_table، space_table، grouped_asset_tables به‌صورت اختصاصی؛ بقیهٔ مقادیر مثل default/table/card مثل سکشن معمولی (گرید فیلد) رندر می‌شوند.",
+          "enum": [
+            "default",
+            "equipment_table",
+            "table",
+            "space_table",
+            "card",
+            "grouped_asset_tables"
+          ],
+          "x-ui": {
+            "hiddenInForm": true
+          }
+        },
+        "columns": {
+          "type": "number",
+          "title": "تعداد ستون‌ها",
+          "enum": [
+            1,
+            2,
+            3,
+            4
+          ]
+        },
+        "collapsible": {
+          "type": "boolean",
+          "title": "قابل باز/بسته شدن"
+        },
+        "defaultCollapsed": {
+          "type": "boolean",
+          "title": "پیش‌فرض بسته بودن"
+        },
+        "fields": {
+          "type": "array",
+          "title": "فیلدها",
+          "x-ui": {
+            "arrayItemPresentation": "datagrid",
+            "dataGridColumnKeys": [
+              "id",
+              "title",
+              "type"
+            ]
+          },
+          "items": {
+            "$ref": "#/$defs/formField",
+            "x-ui": {
+              "widget": "schema-driven-object-form"
+            }
+          }
+        },
+        "submitService": {
+          "$ref": "#/$defs/formSectionDataServiceOrMany",
+          "title": "سرویس ارسال سکشن",
+          "description": "invoke همان سکشن در ویزارد (قبل از مرحله بعد) یا هنگام ثبت؛ تک آبجکت یا آرایهٔ چند اکشن در یک batch.",
+          "x-ui": {
+            "widget": "schema-driven-object-form"
+          }
+        },
+        "showWhen": {
+          "type": "object",
+          "title": "شرایط نمایش سکشن",
+          "additionalProperties": true
+        },
+        "tableColumns": {
+          "type": "array",
+          "title": "ستون‌ها جدول",
+          "items": {
+            "$ref": "#/$defs/tableColumnConfig"
+          }
+        },
+        "rows": {
+          "type": "array",
+          "title": "ردیف‌ها جدول",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "label": {
+                "type": "string"
+              },
+              "defaults": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            },
+            "required": [
+              "id"
+            ],
+            "additionalProperties": true
+          }
+        },
+        "aggregations": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "title": {
+                "type": "string"
+              },
+              "op": {
+                "const": "sum"
+              },
+              "column": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "title",
+              "op",
+              "column"
+            ],
+            "additionalProperties": true
+          }
+        },
+        "groups": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": true
+          }
+        },
+        "rowSumValidation": {
+          "type": "object",
+          "properties": {
+            "message": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": true
+        }
+      },
+      "required": [
+        "id",
+        "fields"
+      ],
+      "additionalProperties": true
+    },
+    "formSettings": {
+      "type": "object",
+      "title": "تنظیمات رفتار و نمایش",
+      "properties": {
+        "formMode": {
+          "type": "string",
+          "title": "حالت فرم",
+          "description": "مثلاً single یا wizard",
+          "enum": ["single", "wizard"]
+        },
+        "dir": {
+          "type": "string",
+          "title": "جهت",
+          "enum": ["rtl", "ltr", "auto"]
+        },
+        "validateOnChange": {
+          "type": "boolean",
+          "title": "اعتبارسنجی هنگام تغییر"
+        },
+        "validateOnBlur": {
+          "type": "boolean",
+          "title": "اعتبارسنجی هنگام blur"
+        },
+        "showRequiredIndicator": {
+          "type": "boolean",
+          "title": "نمایش علامت الزامی"
+        },
+        "requiredIndicator": {
+          "type": "string",
+          "title": "متن علامت الزامی"
+        },
+        "size": {
+          "type": "string",
+          "title": "اندازه کنترل‌ها",
+          "enum": ["small", "medium"]
+        },
+        "wizardNextLabel": {
+          "type": "string",
+          "title": "برچسب دکمهٔ بعد (ویزارد)"
+        },
+        "wizardSubmitLabel": {
+          "type": "string",
+          "title": "برچسب دکمهٔ ثبت (ویزارد)"
+        },
+        "showHeader": {
+          "type": "boolean",
+          "title": "نمایش هدر Paper",
+          "description": "برای فرم inline در صفحه spec معمولاً false"
+        },
+        "flatPaper": {
+          "type": "boolean",
+          "title": "Paper تخت",
+          "description": "بدون سایه/پس‌زمینه — مناسب فرم inline داخل presentation"
+        }
+      },
+      "additionalProperties": true
+    },
+    "rowRepeaterSelectOption": {
+      "type": "object",
+      "properties": {
+        "value": { "type": "string" },
+        "label": { "type": "string" }
+      },
+      "required": ["value", "label"],
+      "additionalProperties": true
+    },
+    "rowRepeaterConfig": {
+      "type": "object",
+      "title": "پیکربندی row-repeater",
+      "properties": {
+        "minRows": { "type": "number", "minimum": 0 },
+        "defaultRow": { "type": "object", "additionalProperties": true },
+        "stageFilterContextKey": { "type": "string", "description": "کلید context میزبان برای فیلتر stageGradeSets" },
+        "requiredFields": { "type": "array", "items": { "type": "string" } },
+        "uniqueKeyFields": { "type": "array", "items": { "type": "string" } },
+        "sectionTitle": { "type": "string" },
+        "addRowLabel": { "type": "string" },
+        "emptyStateTitle": { "type": "string" },
+        "emptyStateDescription": { "type": "string" },
+        "requiredHint": { "type": "string" },
+        "shiftOptions": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/rowRepeaterSelectOption" }
+        },
+        "gradeOptions": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/rowRepeaterSelectOption" }
+        },
+        "stageGradeSets": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "array",
+            "items": { "type": "number" }
+          }
+        },
+        "branchOptions": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/rowRepeaterSelectOption" }
+        },
+        "majorsByBranch": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "array",
+            "items": { "$ref": "#/$defs/rowRepeaterSelectOption" }
+          }
+        },
+        "labels": { "type": "object", "additionalProperties": { "type": "string" } },
+        "placeholders": { "type": "object", "additionalProperties": { "type": "string" } },
+        "messages": { "type": "object", "additionalProperties": { "type": "string" } },
+        "hints": { "type": "object", "additionalProperties": { "type": "string" } },
+        "validation": {
+          "type": "object",
+          "properties": {
+            "branchMajorMinGrade": { "type": "number" },
+            "branchMajorMaxGrade": { "type": "number" }
+          },
+          "additionalProperties": true
+        }
+      },
+      "additionalProperties": true
+    },
+    "formSpecBody": {
+      "type": "object",
+      "properties": {
+        "sections": {
+          "type": "array",
+          "title": "بخش‌ها",
+          "description": "نمایش لیست بخش‌ها: x-ui.arrayItemPresentation = accordion | datagrid | fragment. برای datagrid می‌توان x-ui.dataGridColumnKeys ست کرد.",
+          "x-ui": {
+            "arrayItemPresentation": "accordion",
+            "dataGridColumnKeys": [
+              "id",
+              "title",
+              "type"
+            ]
+          },
+          "items": {
+            "$ref": "#/$defs/formSection",
+            "x-ui": {
+              "widget": "schema-driven-object-form"
+            }
+          }
+        },
+        "decisions": {
+          "type": "array",
+          "title": "تصمیم‌ها",
+          "description": "شناسهٔ دکمهٔ تصمیم (ارسال به سرور به‌عنوان decision). مقادیر رایج در نمونه‌های فرم؛ می‌توان بعداً به فهرست افزود.",
+          "items": {
+            "type": "string",
+            "enum": [
+              "APPROVE",
+              "CANCEL",
+              "FINALIZE",
+              "INQUIRE",
+              "NEEDS_CORRECTION",
+              "NEXT",
+              "REJECT",
+              "RETURN_FOR_CORRECTION",
+              "SAVE",
+              "SAVE_DRAFT",
+              "SUBMIT",
+              "SUBMIT_FOR_APPROVAL",
+              "SUBMIT_TO_SCHOOL"
+            ]
+          },
+          "x-ui": {
+            "widget": "chipList",
+            "dir": "ltr"
+          }
+        },
+        "settings": {
+          "$ref": "#/$defs/formSettings",
+          "title": "تنظیمات",
+          "x-ui": {
+            "widget": "schema-driven-object-form"
+          }
+        },
+        "extensions": {
+          "type": "object",
+          "title": "پیکربندی ویجت‌های تخصصی",
+          "description": "کلیدهای عمومی برای kindهای فرم؛ مثلاً rowRepeater برای فیلد row-repeater.",
+          "properties": {
+            "rowRepeater": {
+              "$ref": "#/$defs/rowRepeaterConfig",
+              "title": "row-repeater"
+            }
+          },
+          "additionalProperties": true
+        }
+      },
+      "required": [
+        "sections"
+      ],
+      "additionalProperties": true
+    },
+    "singleFormSpec": {
+      "type": "object",
+      "properties": {
+        "key": {
+          "type": "string",
+          "title": "کلید فرم"
+        },
+        "name": {
+          "type": "string",
+          "title": "نام فرم"
+        },
+        "description": {
+          "type": "string",
+          "title": "توضیحات"
+        },
+        "spec": {
+          "$ref": "#/$defs/formSpecBody",
+          "title": "بدنهٔ فرم",
+          "x-ui": {
+            "widget": "schema-driven-object-form",
+            "objectItemPresentation": "fragment",
+            "objectDefName": "formSpecBody"
+          }
+        }
+      },
+      "required": [
+        "key",
+        "name",
+        "spec"
+      ],
+      "additionalProperties": true
+    },
+    "formsBundleItem": {
+      "type": "object",
+      "properties": {
+        "key": {
+          "type": "string",
+          "title": "کلید فرم"
+        },
+        "name": {
+          "type": "string",
+          "title": "نام فرم"
+        },
+        "pagePathPattern": {
+          "type": "string"
+        },
+        "routePath": {
+          "type": "string"
+        },
+        "componentNames": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "compositeComponents": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "sourceFile": {
+          "type": "string"
+        },
+        "notes": {
+          "type": "string"
+        },
+        "spec": {
+          "$ref": "#/$defs/formSpecBody",
+          "title": "بدنهٔ فرم",
+          "x-ui": {
+            "widget": "schema-driven-object-form",
+            "objectDefName": "formSpecBody",
+            "objectItemPresentation": "fragment"
+          }
+        }
+      },
+      "required": [
+        "key",
+        "name",
+        "spec"
+      ],
+      "additionalProperties": true
+    },
+    "formsBundleSpec": {
+      "type": "object",
+      "properties": {
+        "version": {
+          "type": "number"
+        },
+        "exportedAt": {
+          "type": "string"
+        },
+        "source": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "settings": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "forms": {
+          "type": "array",
+          "title": "فرم‌ها",
+          "x-ui": {
+            "arrayItemPresentation": "accordion"
+          },
+          "items": {
+            "$ref": "#/$defs/formsBundleItem",
+            "x-ui": {
+              "widget": "schema-driven-object-form"
+            }
+          }
+        }
+      },
+      "required": [
+        "forms"
+      ],
+      "additionalProperties": true
+    }
+  }
+}

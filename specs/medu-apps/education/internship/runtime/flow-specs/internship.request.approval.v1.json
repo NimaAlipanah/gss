@@ -1,0 +1,421 @@
+{
+  "key": "internship.request.approval.v1",
+  "name": "فرآیند کسب مجوز زمان‌بندی کارورزی و کارآموزی",
+  "description": "مدیر هنرستان شیوه اجرای دوره را انتخاب می‌کند؛ تابستان-خارج هنرستان بدون مجوز پایان می‌یابد؛ تابستان-داخل هنرستان پس از تایید منطقه و استان مجوز صادر می‌شود؛ ضمن‌سال پس از استان به ستاد ارجاع و سپس صدور مجوز",
+  "domain": "internship",
+  "version": 2,
+  "initialNode": "start",
+  "terminalNodes": [
+    "end_no_permit_required",
+    "end_draft_saved",
+    "end_rejected",
+    "end_issued"
+  ],
+  "meta": {
+    "flowCode": "INTERNSHIP_PERMIT_SCHEDULING",
+    "title": "فرآیند کسب مجوز — کارورزی و کارآموزی",
+    "bpmnVersion": "V02_1404.12.06",
+    "analysisRef": "تحلیل سامانه کارورزی و کارآموزی — فرآیند کسب مجوز",
+    "roles": {
+      "SCHOOL_MANAGER": "مدیر هنرستان",
+      "REGION_EXPERT": "کارشناس منطقه",
+      "PROVINCE_EXPERT": "کارشناس استان",
+      "HQ_EXPERT": "کارشناس ستاد"
+    },
+    "iamRoleBindings": {
+      "apps.internship.roles.region-expert": "REGION_EXPERT",
+      "apps.internship.roles.province-expert": "PROVINCE_EXPERT",
+      "apps.internship.roles.hq": "HQ_EXPERT"
+    },
+    "kartablLegacyKeys": {
+      "region_review": "region",
+      "province_review": "province",
+      "hq_expert_review": "hq"
+    },
+    "reviewPolicyKeys": {
+      "region_review": "regionReview",
+      "province_review": "provinceReview",
+      "hq_expert_review": "hqReview"
+    },
+    "kartablModuleIds": {
+      "region": "timing_kartabl",
+      "province": "timing_kartabl_province",
+      "hq": "timing_kartabl_hq"
+    },
+    "courseModel": {
+      "description": "مدل دوفیلدی منطبق با کد معتبر: periodType + locationScope. مسیر بررسی از ترکیب این دو مشتق می‌شود.",
+      "fields": {
+        "periodType": { "during_year": "ضمن سال", "summer": "تابستان" },
+        "locationScope": { "inside_school": "داخل هنرستان", "outside_school": "خارج هنرستان" }
+      },
+      "derivedRouting": {
+        "summer + outside_school": "courseRoute=no_permit → بدون کارتابل کارشناسی؛ صدور مستقیم و نهایی‌سازی مجوز",
+        "summer + inside_school": "courseRoute=no_hq → منطقه → استان → صدور مجوز (بدون ستاد)",
+        "during_year (هر محل اجرا)": "courseRoute=full → منطقه → استان → ستاد → صدور مجوز"
+      },
+      "routerField": {
+        "name": "courseRoute",
+        "note": "فیلد مشتق که هنگام انتخاب شیوه اجرای دوره توسط مدیر در formData قرار می‌گیرد (موتور روتر فقط شرط ساده key == 'value' را پشتیبانی می‌کند).",
+        "values": { "no_permit": "تابستان-خارج هنرستان", "no_hq": "تابستان-داخل هنرستان", "full": "ضمن‌سال" }
+      }
+    },
+    "sla": {
+      "reviewWarningHours": 24,
+      "appliesToNodes": [
+        "region_review",
+        "province_review",
+        "hq_expert_review"
+      ]
+    },
+    "recallPolicy": {
+      "description": "واکشی تا قبل از مشاهده توسط سطح بعد — در سرویس/domain پیاده‌سازی می‌شود",
+      "schoolRecallBefore": "region_review_viewed",
+      "regionRecallBefore": "province_review_viewed",
+      "provinceRecallBefore": "hq_expert_review_viewed"
+    },
+    "notifications": {
+      "onSchoolSubmit": "notify_region_assigned",
+      "onRegionApprove": "notify_province_assigned",
+      "onProvinceApproveDuringYear": "notify_hq_assigned",
+      "onFinalReject": "notify_rejection",
+      "onReturn": "notify_return_for_edit",
+      "onIssued": "issue_permit"
+    }
+  },
+  "nodes": {
+    "start": {
+      "id": "start",
+      "type": "task.start",
+      "name": "شروع",
+      "next": "course_type_select"
+    },
+    "course_type_select": {
+      "id": "course_type_select",
+      "type": "task.form",
+      "name": "ورود به سامانه و انتخاب شیوه اجرای دوره",
+      "description": "انتخاب تابستان-خارج / تابستان-داخل / ضمن‌سال",
+      "sort_order": 1,
+      "wizard_item": true,
+      "config": {
+        "formKey": "internship.course-type.select.form.v1",
+        "assignedRole": "SCHOOL_MANAGER",
+        "decisions": [
+          "CONTINUE"
+        ]
+      },
+      "branches": [
+        {
+          "decision": "CONTINUE",
+          "target": "route_course_period"
+        }
+      ]
+    },
+    "route_course_period": {
+      "id": "route_course_period",
+      "type": "task.router",
+      "name": "تشخیص شیوه اجرای دوره",
+      "description": "تابستان-خارج: بدون مجوز؛ تابستان-داخل و ضمن‌سال: ادامه ثبت درخواست",
+      "config": {
+        "conditions": [
+          {
+            "condition": "courseRoute == 'no_permit'",
+            "next": "notify_no_permit_required"
+          }
+        ],
+        "default": "permit_request"
+      }
+    },
+    "notify_no_permit_required": {
+      "id": "notify_no_permit_required",
+      "type": "task.send",
+      "name": "اعلان — نیاز به مجوز نیست",
+      "config": {
+        "endpoint": "/api/v1/internship/notifications/no-permit-required/:id",
+        "method": "POST",
+        "bodyFromContext": "formData",
+        "continueOnError": true
+      },
+      "next": "end_no_permit_required"
+    },
+    "permit_request": {
+      "id": "permit_request",
+      "type": "task.form",
+      "name": "ثبت اطلاعات و بارگذاری مستندات",
+      "description": "تکمیل فرم درخواست زمان‌بندی مجوز",
+      "sort_order": 2,
+      "wizard_item": true,
+      "config": {
+        "formKey": "internship.permit.request.form.v1",
+        "assignedRole": "SCHOOL_MANAGER",
+        "decisions": [
+          "SUBMIT",
+          "SAVE_DRAFT"
+        ]
+      },
+      "branches": [
+        {
+          "decision": "SUBMIT",
+          "target": "notify_region_assigned"
+        },
+        {
+          "decision": "SAVE_DRAFT",
+          "target": "end_draft_saved"
+        }
+      ]
+    },
+    "school_edit_after_return": {
+      "id": "school_edit_after_return",
+      "type": "task.form",
+      "name": "اصلاح درخواست توسط مدیر هنرستان",
+      "description": "پس از بازگردانی از منطقه یا واکشی",
+      "config": {
+        "formKey": "internship.permit.request.form.v1",
+        "assignedRole": "SCHOOL_MANAGER",
+        "decisions": [
+          "RESUBMIT"
+        ]
+      },
+      "branches": [
+        {
+          "decision": "RESUBMIT",
+          "target": "notify_region_assigned"
+        }
+      ]
+    },
+    "notify_region_assigned": {
+      "id": "notify_region_assigned",
+      "type": "task.send",
+      "name": "اعلان ارسال به کارشناس منطقه",
+      "config": {
+        "endpoint": "/api/v1/internship/notifications/region-assigned/:id",
+        "method": "POST",
+        "bodyFromContext": "formData",
+        "continueOnError": true
+      },
+      "next": "region_review"
+    },
+    "region_review": {
+      "id": "region_review",
+      "type": "task.form",
+      "name": "بررسی و تایید کارشناس منطقه",
+      "description": "تایید / رد قطعی / بازگردانی به مدیر هنرستان — SLA ۲۴ ساعت",
+      "config": {
+        "formKey": "internship.region.review.form.v1",
+        "assignedRole": "REGION_EXPERT",
+        "decisions": [
+          "APPROVE",
+          "REJECT",
+          "RETURN"
+        ],
+        "slaHours": 24
+      },
+      "branches": [
+        {
+          "decision": "APPROVE",
+          "target": "notify_province_assigned"
+        },
+        {
+          "decision": "REJECT",
+          "target": "notify_rejection"
+        },
+        {
+          "decision": "RETURN",
+          "target": "notify_return_to_school"
+        }
+      ]
+    },
+    "notify_province_assigned": {
+      "id": "notify_province_assigned",
+      "type": "task.send",
+      "name": "اعلان ارسال به کارشناس استان",
+      "config": {
+        "endpoint": "/api/v1/internship/notifications/province-assigned/:id",
+        "method": "POST",
+        "bodyFromContext": "formData",
+        "continueOnError": true
+      },
+      "next": "province_review"
+    },
+    "province_review": {
+      "id": "province_review",
+      "type": "task.form",
+      "name": "بررسی و تایید کارشناس استان",
+      "description": "تایید → تفکیک مسیر (تابستان داخل: صدور مجوز / ضمن‌سال: ستاد)",
+      "config": {
+        "formKey": "internship.province.review.form.v1",
+        "assignedRole": "PROVINCE_EXPERT",
+        "decisions": [
+          "APPROVE",
+          "REJECT",
+          "RETURN"
+        ],
+        "slaHours": 24
+      },
+      "branches": [
+        {
+          "decision": "APPROVE",
+          "target": "route_after_province"
+        },
+        {
+          "decision": "REJECT",
+          "target": "notify_rejection"
+        },
+        {
+          "decision": "RETURN",
+          "target": "notify_return_to_region"
+        }
+      ]
+    },
+    "route_after_province": {
+      "id": "route_after_province",
+      "type": "task.router",
+      "name": "تفکیک مسیر نهایی پس از استان",
+      "description": "ضمن‌سال → ستاد؛ تابستان-داخل هنرستان → صدور مجوز (بدون ستاد)",
+      "config": {
+        "conditions": [
+          {
+            "condition": "courseRoute == 'full'",
+            "next": "notify_hq_assigned"
+          }
+        ],
+        "default": "issue_permit"
+      }
+    },
+    "notify_hq_assigned": {
+      "id": "notify_hq_assigned",
+      "type": "task.send",
+      "name": "اعلان ارسال به کارشناس ستاد",
+      "config": {
+        "endpoint": "/api/v1/internship/notifications/hq-assigned/:id",
+        "method": "POST",
+        "bodyFromContext": "formData",
+        "continueOnError": true
+      },
+      "next": "hq_expert_review"
+    },
+    "hq_expert_review": {
+      "id": "hq_expert_review",
+      "type": "task.form",
+      "name": "بررسی و تایید نهایی کارشناس ستاد",
+      "description": "فقط ضمن‌سال — تایید / رد قطعی / بازگردانی به استان",
+      "config": {
+        "formKey": "internship.hq-expert.review.form.v1",
+        "assignedRole": "HQ_EXPERT",
+        "decisions": [
+          "APPROVE",
+          "REJECT",
+          "RETURN"
+        ],
+        "slaHours": 24
+      },
+      "branches": [
+        {
+          "decision": "APPROVE",
+          "target": "issue_permit"
+        },
+        {
+          "decision": "REJECT",
+          "target": "notify_rejection"
+        },
+        {
+          "decision": "RETURN",
+          "target": "notify_return_to_province"
+        }
+      ]
+    },
+    "notify_return_to_school": {
+      "id": "notify_return_to_school",
+      "type": "task.send",
+      "name": "اعلان بازگردانی به مدیر هنرستان",
+      "config": {
+        "endpoint": "/api/v1/internship/notifications/return-to-school/:id",
+        "method": "POST",
+        "bodyFromContext": "formData",
+        "continueOnError": true
+      },
+      "next": "school_edit_after_return"
+    },
+    "notify_return_to_region": {
+      "id": "notify_return_to_region",
+      "type": "task.send",
+      "name": "اعلان بازگردانی به کارشناس منطقه",
+      "config": {
+        "endpoint": "/api/v1/internship/notifications/return-to-region/:id",
+        "method": "POST",
+        "bodyFromContext": "formData",
+        "continueOnError": true
+      },
+      "next": "region_review"
+    },
+    "notify_return_to_province": {
+      "id": "notify_return_to_province",
+      "type": "task.send",
+      "name": "اعلان بازگردانی به کارشناس استان",
+      "config": {
+        "endpoint": "/api/v1/internship/notifications/return-to-province/:id",
+        "method": "POST",
+        "bodyFromContext": "formData",
+        "continueOnError": true
+      },
+      "next": "province_review"
+    },
+    "notify_rejection": {
+      "id": "notify_rejection",
+      "type": "task.send",
+      "name": "اعلان رد قطعی به مدیر هنرستان",
+      "config": {
+        "endpoint": "/api/v1/internship/notifications/rejected/:id",
+        "method": "POST",
+        "bodyFromContext": "formData",
+        "continueOnError": true
+      },
+      "next": "end_rejected"
+    },
+    "issue_permit": {
+      "id": "issue_permit",
+      "type": "task.send",
+      "name": "صدور کد رهگیری و مجوز — تغییر وضعیت به صادر شده",
+      "description": "پس از تایید استان (تابستان داخل) یا تایید ستاد (ضمن‌سال)",
+      "config": {
+        "endpoint": "/api/v1/internship/requests/:id/issue-permit",
+        "method": "POST",
+        "bodyFromContext": "formData",
+        "continueOnError": true
+      },
+      "next": "notify_permit_issued"
+    },
+    "notify_permit_issued": {
+      "id": "notify_permit_issued",
+      "type": "task.send",
+      "name": "اعلان صدور مجوز به مدیر هنرستان",
+      "config": {
+        "endpoint": "/api/v1/internship/notifications/permit-issued/:id",
+        "method": "POST",
+        "bodyFromContext": "formData",
+        "continueOnError": true
+      },
+      "next": "end_issued"
+    },
+    "end_no_permit_required": {
+      "id": "end_no_permit_required",
+      "type": "task.end",
+      "name": "پایان — مجوز لازم نیست (تابستان خارج هنرستان)"
+    },
+    "end_draft_saved": {
+      "id": "end_draft_saved",
+      "type": "task.end",
+      "name": "پایان — پیش‌نویس ذخیره شد"
+    },
+    "end_rejected": {
+      "id": "end_rejected",
+      "type": "task.end",
+      "name": "پایان — رد قطعی"
+    },
+    "end_issued": {
+      "id": "end_issued",
+      "type": "task.end",
+      "name": "پایان — مجوز صادر شد"
+    }
+  },
+  "flowFileName": "internship.request.approval.v1.json"
+}

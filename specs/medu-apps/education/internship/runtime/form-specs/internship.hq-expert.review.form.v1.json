@@ -1,0 +1,75 @@
+{
+  "key": "internship.hq-expert.review.form.v1",
+  "name": "بررسی نهایی کارشناس ستاد",
+  "description": "تأیید / رد قطعی / بازگردانی به استان — فیلدها با __reviewDecision از رانتایم",
+  "spec": {
+    "sections": [
+      {
+        "id": "hq_review",
+        "title": "بررسی ستاد",
+        "columns": 1,
+        "fields": [
+          {
+            "id": "__reviewDecision",
+            "type": "text",
+            "label": "نوع اقدام",
+            "hidden": true
+          },
+          {
+            "id": "hqFinalNote",
+            "type": "textarea",
+            "label": "نظر نهایی کارشناس ستاد",
+            "required": false,
+            "rows": 4,
+            "width": "full",
+            "placeholder": "در صورت نیاز توضیح تکمیلی بنویسید…",
+            "dependencies": [
+              {
+                "when": { "field": "__reviewDecision", "operator": "eq", "value": "APPROVE" },
+                "then": { "visible": true, "required": false },
+                "else": { "visible": false, "required": false, "clearValue": true }
+              }
+            ]
+          },
+          {
+            "id": "rejectionReason",
+            "type": "textarea",
+            "label": "علت رد قطعی",
+            "rows": 4,
+            "width": "full",
+            "placeholder": "دلیل رد قطعی این مجوز را بنویسید…",
+            "dependencies": [
+              {
+                "when": { "field": "__reviewDecision", "operator": "eq", "value": "REJECT" },
+                "then": { "visible": true, "required": true },
+                "else": { "visible": false, "required": false, "clearValue": true }
+              }
+            ]
+          },
+          {
+            "id": "returnReason",
+            "type": "textarea",
+            "label": "علت بازگردانی به کارشناس استان",
+            "rows": 4,
+            "width": "full",
+            "placeholder": "توضیح دهید چه اصلاحی لازم است…",
+            "dependencies": [
+              {
+                "when": { "field": "__reviewDecision", "operator": "eq", "value": "RETURN" },
+                "then": { "visible": true, "required": true },
+                "else": { "visible": false, "required": false, "clearValue": true }
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "decisions": ["APPROVE", "REJECT", "RETURN"],
+    "settings": {
+      "dir": "rtl",
+      "validateOnBlur": true,
+      "showRequiredIndicator": true
+    }
+  },
+  "formFileName": "internship.hq-expert.review.form.v1.json"
+}

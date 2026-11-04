@@ -1,0 +1,168 @@
+{
+  "key": "internship.location.manager.review.form.v1",
+  "name": "بررسی محل کارآموزی — مدیر هنرستان",
+  "description": "LocationReviewPage — بررسی درخواست؛ استعلام اختیاری سرپرست کارگاه؛ تأیید یا بازگشت جهت اصلاح",
+  "spec": {
+    "sections": [
+      {
+        "id": "workshop_expert_approval",
+        "title": "سرپرست کارگاه — استعلام اختیاری",
+        "description": "کد ملی از فرم هنرجو خوانده می‌شود. مدیر در صورت نیاز پاپ‌آپ استعلام را باز می‌کند؛ نتیجه در form_data ذخیره می‌شود ولی برای تأیید محل خارجی الزامی نیست.",
+        "columns": 1,
+        "fields": [
+          {
+            "id": "studentSupervisorNationalId",
+            "type": "text",
+            "label": "کد ملی سرپرست کارگاه (از فرم هنرجو)",
+            "readOnly": true,
+            "dir": "ltr",
+            "bindFrom": "locationRegistration.supervisorNationalId"
+          },
+          {
+            "id": "workshopExpertPersonnelId",
+            "type": "hidden",
+            "label": "شناسه پرسنلی سرپرست کارگاه (پس از استعلام موفق)",
+            "bindFrom": "locationRegistration.workshopExpertPersonnelId"
+          },
+          {
+            "id": "supervisorInquiryTrigger",
+            "type": "action",
+            "label": "استعلام سرپرست کارگاه (اختیاری)",
+            "action": "openSupervisorInquiryPopup",
+            "icon": "person_search",
+            "help": "پاپ‌آپ استعلام: بررسی وجود شخص در سامانه و نقش سرپرست کارگاه؛ در صورت نیاز اختصاص نقش. برای تأیید خارجی الزامی نیست.",
+            "dependencies": [
+              {
+                "when": { "field": "studentSupervisorNationalId", "operator": "empty" },
+                "then": { "visible": false },
+                "else": { "visible": true }
+              }
+            ]
+          },
+          {
+            "id": "workshopSupervisorInquiryPanel",
+            "type": "composite",
+            "label": "استعلام و اختصاص نقش",
+            "ref": "internship.workshop-supervisor-inquiry.v1",
+            "width": "full",
+            "config": {
+              "nationalIdField": "studentSupervisorNationalId",
+              "personnelIdField": "workshopExpertPersonnelId",
+              "nationalIdReadOnly": true,
+              "inquiryOnly": true,
+              "presentation": "modal",
+              "modalTriggerField": "supervisorInquiryTrigger",
+              "inquiryEndpoint": "/api/v1/internship/personnel/supervisor-inquiry",
+              "importEndpoint": "/api/v1/internship/personnel/supervisor-import",
+              "legacyComponent": "WorkshopSupervisorInquiryPanel"
+            },
+            "dependencies": [
+              {
+                "when": { "field": "studentSupervisorNationalId", "operator": "empty" },
+                "then": { "visible": false },
+                "else": { "visible": false, "note": "Rendered inside modal when trigger clicked" }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "manager_review",
+        "title": "بررسی مدیر هنرستان",
+        "columns": 1,
+        "fields": [
+          {
+            "id": "__reviewDecision",
+            "type": "text",
+            "label": "نوع اقدام",
+            "hidden": true
+          },
+          {
+            "id": "returnNote",
+            "type": "textarea",
+            "label": "علت بازگردانی / رد",
+            "rows": 4,
+            "width": "full",
+            "maxLength": 400,
+            "placeholder": "علت رد یا توضیح اصلاح لازم را بنویسید…",
+            "dependencies": [
+              {
+                "when": { "field": "__reviewDecision", "operator": "eq", "value": "RETURN" },
+                "then": { "visible": true, "required": true },
+                "else": { "visible": false, "required": false, "clearValue": true }
+              }
+            ]
+          },
+          {
+            "id": "addToLocationBank",
+            "type": "checkbox",
+            "label": "افزودن محل تاییدشده به بانک محل کارآموزی",
+            "required": false,
+            "help": "فقط برای تأیید محل خارج از هنرستان — اختیاری؛ مدیر می‌تواند بدون افزودن به بانک هم تأیید کند.",
+            "dependencies": [
+              {
+                "when": { "field": "__reviewDecision", "operator": "eq", "value": "APPROVE" },
+                "then": { "visible": true, "required": false },
+                "else": { "visible": false, "required": false, "clearValue": true }
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "decisions": ["APPROVE", "RETURN"],
+    "settings": {
+      "dir": "rtl",
+      "validateOnBlur": true,
+      "showRequiredIndicator": true
+    },
+    "extensions": {
+      "locationReviewWizard": {
+        "legacyPage": "LocationReviewPage.jsx",
+        "approvalRequiresWorkshopExpertWhenNatPresent": true,
+        "workshopExpertInquiryScope": "outside_school_only",
+        "managerActionsPanel": {
+          "layout": "compact_two_column_plus_return",
+          "approveRow": {
+            "outside": {
+              "title": "تأیید محل خارج از هنرستان",
+              "buttons": ["supervisorInquiryPopup", "approveExternal"],
+              "optionalCheckbox": "addToLocationBank"
+            },
+            "inside": {
+              "title": "تأیید کارورزی داخل هنرستان",
+              "buttons": ["approveInside"]
+            }
+          },
+          "returnBox": {
+            "titleInsideBox": true,
+            "fullWidthButton": true
+          }
+        },
+        "decisionModes": {
+          "standard": {
+            "label": "تأیید محل کارورزی (خارج)",
+            "workplaceLocationScope": "outside_school",
+            "requiresSupervisorInquiryWhenNatPresent": true,
+            "supportsAddToLocationBank": true
+          },
+          "inside_school_classify": {
+            "label": "تأیید کارورزی داخل هنرستان",
+            "workplaceLocationScope": "inside_school",
+            "requiresSupervisorInquiryWhenNatPresent": false,
+            "replacesStudentWorkplaceWithSchoolSnapshot": true,
+            "archivesOriginalIn": "studentSubmittedSnapshot",
+            "postNavigate": "none — پس از تأیید در همان صفحه بررسی محل می‌ماند؛ کلاس‌بندی فلو جدا و مستقل است",
+            "consentNotRequired": true
+          }
+        },
+        "introductionLetter": {
+          "enabledByLaunchConfig": "introductionLetterEnabled",
+          "defaultEnabled": false,
+          "uiWhenDisabled": "disabled_with_badge_به_زودی"
+        }
+      }
+    }
+  },
+  "formFileName": "internship.location.manager.review.form.v1.json"
+}

@@ -1,0 +1,256 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://integratedsystems.local/spec-schema/entity-core-specs.database-views.schema.json",
+  "title": "Entity Core Database Views Import",
+  "description": "واردات ویوهای دیتابیس (نام منطقی، اتصال، نام فیزیکی، تعریف ساخت‌یافتهٔ کوئری). نمونه‌ها: <SPEC_ROOT>/**/runtime/entity-core-specs/*.database-views.json",
+  "$defs": {
+    "databaseViewsDocument": {
+      "title": "سند ویوهای دیتابیس",
+      "type": "object",
+      "properties": {
+        "database_views": {
+          "type": "array",
+          "title": "ویوها",
+          "description": "فهرست ویوهای ثبت‌شده در مدل entity-core",
+          "items": {
+            "$ref": "#/$defs/databaseViewImport"
+          },
+          "x-ui": {
+            "arrayItemPresentation": "datagrid",
+            "dataGridColumnKeys": [
+              "name",
+              "database_name",
+              "target_schema",
+              "target_view_name",
+              "comment"
+            ]
+          }
+        }
+      },
+      "required": [
+        "database_views"
+      ],
+      "additionalProperties": false
+    },
+    "viewTableRef": {
+      "type": "object",
+      "title": "ارجاع جدول",
+      "description": "اسکیما و نام جدول و نام مستعار در کوئری",
+      "x-ui": {
+        "widget": "schema-driven-object-form"
+      },
+      "properties": {
+        "schema": {
+          "type": "string",
+          "title": "اسکیما",
+          "description": "در صورت خالی، پیش‌فرض قرارداد دیتابیس یا public"
+        },
+        "table": {
+          "type": "string",
+          "title": "نام جدول"
+        },
+        "alias": {
+          "type": "string",
+          "title": "نام مستعار جدول",
+          "description": "نام کوتاه جدول در FROM / JOIN"
+        }
+      },
+      "required": [
+        "table",
+        "alias"
+      ],
+      "additionalProperties": false
+    },
+    "viewJoinClause": {
+      "type": "object",
+      "title": "شرط JOIN",
+      "description": "یک JOIN به جدول دیگر با شرط ON",
+      "x-ui": {
+        "widget": "schema-driven-object-form"
+      },
+      "properties": {
+        "join_kind": {
+          "type": "string",
+          "title": "نوع JOIN",
+          "enum": [
+            "inner",
+            "left",
+            "right",
+            "full",
+            "cross"
+          ]
+        },
+        "schema": {
+          "type": "string",
+          "title": "اسکیمای جدول سمت راست"
+        },
+        "table": {
+          "type": "string",
+          "title": "نام جدول"
+        },
+        "alias": {
+          "type": "string",
+          "title": "نام مستعار جدول"
+        },
+        "on": {
+          "type": "string",
+          "title": "شرط ON",
+          "description": "عبارت SQL شرط اتصال (مثلاً u.id = p.user_id). برای cross معمولاً خالی.",
+          "x-ui": {
+            "widget": "textarea"
+          }
+        }
+      },
+      "required": [
+        "join_kind",
+        "table",
+        "alias"
+      ],
+      "additionalProperties": false
+    },
+    "viewSelectColumn": {
+      "type": "object",
+      "title": "ستون خروجی",
+      "description": "یا عبارت آزاد، یا ارجاع table_alias + column_name",
+      "x-ui": {
+        "widget": "schema-driven-object-form"
+      },
+      "properties": {
+        "output_alias": {
+          "type": "string",
+          "title": "آلیاس ستون در ویو",
+          "description": "نام ستون در نتیجهٔ SELECT (AS)"
+        },
+        "table_alias": {
+          "type": "string",
+          "title": "نام مستعار جدول",
+          "description": "برای ستون ساده از یکی از جداول"
+        },
+        "column_name": {
+          "type": "string",
+          "title": "نام ستون",
+          "description": "همراه table_alias؛ اگر expression پر باشد نادیده گرفته می‌شود"
+        },
+        "expression": {
+          "type": "string",
+          "title": "عبارت",
+          "description": "در صورت نیاز به عبارت ترکیبی، تابع، زیرکوئری و غیره به‌جای ستون ساده",
+          "x-ui": {
+            "widget": "textarea"
+          }
+        }
+      },
+      "required": [
+        "output_alias"
+      ],
+      "additionalProperties": false
+    },
+    "viewDefinition": {
+      "type": "object",
+      "title": "بدنهٔ SELECT ویو",
+      "description": "جدول پایه، لیست JOINها، و ستون‌های خروجی با آلیاس",
+      "properties": {
+        "from": {
+          "title": "از جدول",
+          "description": "جدول اصلی بند FROM",
+          "allOf": [
+            {
+              "$ref": "#/$defs/viewTableRef"
+            }
+          ],
+          "x-ui": {
+            "widget": "schema-driven-object-form",
+            "objectDefName": "viewTableRef"
+          }
+        },
+        "joins": {
+          "type": "array",
+          "title": "JOINها",
+          "description": "به ترتیب نوشتن در کوئری",
+          "items": {
+            "$ref": "#/$defs/viewJoinClause"
+          },
+          "x-ui": {
+            "widget": "schema-driven-object-form"
+          }
+        },
+        "columns": {
+          "type": "array",
+          "title": "ستون‌ها",
+          "description": "فهرست SELECT؛ هر ردیف نام ستون در ویو (output_alias) و منبع",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/viewSelectColumn"
+          },
+          "x-ui": {
+            "widget": "schema-driven-object-form"
+          }
+        }
+      },
+      "required": [
+        "from",
+        "columns"
+      ],
+      "additionalProperties": false
+    },
+    "databaseViewImport": {
+      "type": "object",
+      "description": "یک ویوی منطقی و محل ذخیرهٔ هدف در DB",
+      "x-ui": {
+        "widget": "schema-driven-object-form"
+      },
+      "properties": {
+        "name": {
+          "type": "string",
+          "title": "نام منطقی",
+          "description": "شناسهٔ منطقی ویو (مثلاً dv_registration_school_summary)"
+        },
+        "database_name": {
+          "type": "string",
+          "title": "دیتابیس منطقی",
+          "description": "نام اتصال/دیتابیس منطقی (همان قرارداد data-tables و databases)"
+        },
+        "target_schema": {
+          "type": "string",
+          "title": "اسکیمای هدف",
+          "description": "نام schema/catalog هدف؛ در صورت خالی، پیش‌فرض engine یا دیتابیس اتصال استفاده می‌شود."
+        },
+        "target_view_name": {
+          "type": "string",
+          "title": "نام ویوی فیزیکی",
+          "description": "نام ویوی فیزیکی در دیتابیس"
+        },
+        "comment": {
+          "type": "string",
+          "title": "توضیح",
+          "description": "توضیح کوتاه ویو",
+          "x-ui": {
+            "widget": "textarea"
+          }
+        },
+        "view_definition": {
+          "type": "object",
+          "title": "تعریف کوئری ویو",
+          "description": "ساختار FROM / JOIN / ستون‌ها و آلیاس‌ها؛ برای تولید SQL در مهاجرت یا runtime",
+          "x-ui": {
+            "widget": "schema-driven-object-form",
+            "objectDefName": "viewDefinition"
+          },
+          "allOf": [
+            {
+              "$ref": "#/$defs/viewDefinition"
+            }
+          ]
+        }
+      },
+      "required": [
+        "name",
+        "database_name",
+        "target_view_name",
+        "view_definition"
+      ],
+      "additionalProperties": true
+    }
+  },
+  "$ref": "#/$defs/databaseViewsDocument"
+}

@@ -1,0 +1,35 @@
+{
+  "key": "internship.workplace.experience.manager.review.form.v1",
+  "name": "بررسی تجربه مرکز — مدیر / سطوح فعال",
+  "description": "WorkplaceExperiencesQueuePage — تأیید و انتشار یا رد بدون یادداشت برای هنرجو؛ وارده (pending) و صادره (approved/rejected)",
+  "spec": {
+    "sections": [
+      {
+        "id": "review",
+        "title": "تصمیم بررسی",
+        "columns": 1,
+        "fields": [
+          {
+            "id": "body",
+            "type": "textarea",
+            "label": "متن تجربه هنرجو",
+            "readOnly": true
+          },
+          {
+            "id": "rating",
+            "type": "text",
+            "label": "امتیاز",
+            "readOnly": true
+          },
+          {
+            "id": "__reviewDecision",
+            "type": "text",
+            "label": "نوع اقدام",
+            "hidden": true,
+            "help": "APPROVE یا REJECT — بدون یادداشت به هنرجو"
+          }
+        ]
+      }
+    ]
+  }
+}

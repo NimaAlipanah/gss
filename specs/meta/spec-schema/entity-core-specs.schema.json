@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://integratedsystems.local/spec-schema/entity-core-specs.schema.json",
+  "title": "Runtime Entity Core Import Specs (Aggregator)",
+  "oneOf": [
+    { "$ref": "entity-core-specs.services.schema.json" },
+    { "$ref": "entity-core-specs.frontends.schema.json" },
+    { "$ref": "entity-core-specs.products.schema.json" },
+    { "$ref": "entity-core-specs.databases.schema.json" },
+    { "$ref": "entity-core-specs.data-tables.schema.json" },
+    { "$ref": "entity-core-specs.database-views.schema.json" },
+    { "$ref": "entity-core-specs.stored-procedures.schema.json" },
+    { "$ref": "entity-core-specs.entity-types.schema.json" },
+    { "$ref": "entity-core-specs.data-table-relations.schema.json" },
+    { "$ref": "entity-core-specs.external-services.schema.json" }
+  ]
+}

@@ -1,0 +1,38 @@
+{
+  "name": "@integrated-systems/shared-ui-base",
+  "version": "0.1.0",
+  "description": "لایهٔ مشترک shared-ui: تایپ‌های public، JS/هلپر خالص، و React خالص (بدون MUI). قرارداد API و re-export وابستگی به shared-ui-mui6 ندارد.",
+  "type": "module",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "default": "./src/index.ts"
+    }
+  },
+  "sideEffects": false,
+  "files": ["src"],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "peerDependencies": {
+    "@mui/material": "^6.0.0",
+    "react": "^18.0.0"
+  },
+  "peerDependenciesMeta": {
+    "@mui/material": {
+      "optional": true
+    }
+  },
+  "dependencies": {
+    "@integrated-systems/file-server-client": "file:../file-server-client"
+  },
+  "devDependencies": {
+    "@mui/material": "^6.3.1",
+    "@types/react": "^18.3.0",
+    "typescript": "~5.6.0",
+    "vitest": "^4.1.4"
+  }
+}

@@ -1,0 +1,1204 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://integratedsystems.local/spec-schema/entity-core-specs.frontends.schema.json",
+  "title": "Entity Core Frontends Import",
+  "type": "object",
+  "properties": {
+    "frontends": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/frontendItem"
+      }
+    }
+  },
+  "required": ["frontends"],
+  "additionalProperties": false,
+  "$defs": {
+    "allowed_roles": {
+      "type": "array",
+      "title": "حداقل یکی از نقش‌ها",
+      "description": "نوتیشن نقش IAM (branch قبل از @، مثل roles.student یا apps.pre-register.roles.principal). در رانتایم با نقش سشن تطبیق branch انجام می‌شود؛ پسوند @مسیر سازمان اختیاری است.",
+      "items": {
+        "type": "string"
+      }
+    },
+    "serviceRef": {
+      "allOf": [
+        {
+          "$ref": "spec-runtime-binding.schema.json#/$defs/exclusiveResponsePipeFields"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string",
+              "title": "نام سرویس",
+              "description": "همان `services[].name` در import سرویس؛ فهرست گزینه در ادیتور از GET /inspector/services-catalog.",
+              "x-ui": {
+                "optionsDataSource": {
+                  "endpoint": "inspector/services-catalog/options/service-names"
+                }
+              }
+            },
+            "controller": {
+              "type": "string",
+              "title": "نام کنترلر",
+              "description": "همان `controllers[].name` در همان سرویس.",
+              "x-ui": {
+                "dir": "ltr",
+                "optionsDataSource": {
+                  "endpoint": "inspector/services-catalog/options/controllers",
+                  "paramMap": {
+                    "serviceName": "name"
+                  },
+                  "requiredParamKeys": ["serviceName"]
+                }
+              }
+            },
+            "action": {
+              "type": "string",
+              "title": "نام اکشن",
+              "description": "همان `actions[].name` داخل کنترلر؛ رانتایم متد HTTP و مسیر کامل را از import می‌سازد.",
+              "x-ui": {
+                "dir": "ltr",
+                "optionsDataSource": {
+                  "endpoint": "inspector/services-catalog/options/actions",
+                  "paramMap": {
+                    "serviceName": "name",
+                    "controllerName": "controller"
+                  },
+                  "requiredParamKeys": ["serviceName", "controllerName"]
+                }
+              }
+            },
+            "query": {
+              "description": "پارامترهای query canonical (name/value)؛ object قدیمی فقط در migration داخلی.",
+              "type": "array",
+              "x-ui": {
+                "arrayItemPresentation": "datagrid",
+                "dataGridColumnKeys": ["name", "value"]
+              },
+              "items": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "title": "نام پارامتر"
+                  },
+                  "value": {
+                    "title": "مقدار"
+                  },
+                  "required": {
+                    "type": "boolean"
+                  },
+                  "source": {
+                    "type": "string"
+                  }
+                },
+                "required": ["name"],
+                "x-ui": {
+                  "widget": "schema-driven-object-form"
+                }
+              }
+            },
+            "params": {
+              "type": "object",
+              "description": "path params برای invoke (canonical)",
+              "additionalProperties": true
+            },
+            "body": {
+              "description": "بدنهٔ درخواست در صورت نیاز (canonical)"
+            },
+            "responsePipe": {
+              "$ref": "spec-runtime-binding.schema.json#/$defs/responsePipe"
+            },
+            "responsePipes": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "spec-runtime-binding.schema.json#/$defs/responsePipe"
+              }
+            },
+            "requiredParamKeys": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "کلیدهایی که باید قبل از invoke پر شوند."
+            },
+            "pipe": {
+              "type": "string",
+              "title": "نام پیپ (legacy)",
+              "description": "ترجیحاً از responsePipe با kind side-effect استفاده شود.",
+              "enum": ["json-export"]
+            }
+          },
+          "required": ["name", "controller", "action"],
+          "additionalProperties": true
+        }
+      ]
+    },
+    "serviceRefOrMany": {
+      "title": "یک یا چند serviceRef",
+      "description": "تک آبجکت یا آرایهٔ حداقل یک عضو؛ رانتایم به آرایه normalize می‌شود.",
+      "x-ui": {
+        "oneOfItemPresentation": "tab"
+      },
+      "oneOf": [
+        {
+          "$ref": "#/$defs/serviceRef",
+          "title": "یک سرویس"
+        },
+        {
+          "type": "array",
+          "title": "چند سرویس (batch)",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/serviceRef"
+          },
+          "x-ui": {
+            "arrayItemPresentation": "datagrid",
+            "dataGridColumnKeys": ["name", "controller", "action"]
+          }
+        }
+      ]
+    },
+    "muiMaterialIcon": {
+      "type": "string",
+      "title": "آیکن Material Icons",
+      "description": "تنها قرارداد اسپک: لایگچر snake_case فونت Material Icons (همان نام منطقی exportهای `@mui/icons-material` با حروف کوچک و `_`). مثال: `manage_search`، `dashboard`، `filter_list`. مقادیر دیگر در صورت تطبیق با الگو مجازند.",
+      "enum": [
+        "add",
+        "api",
+        "app_registration",
+        "apps",
+        "assessment",
+        "assignment",
+        "assignment_ind",
+        "badge",
+        "business",
+        "calendar_month",
+        "category",
+        "close",
+        "dashboard",
+        "delete",
+        "download",
+        "edit",
+        "extension",
+        "filter_list",
+        "filter_list_alt",
+        "filter_list_off",
+        "filter_list_on",
+        "history",
+        "inventory_2",
+        "manage_search",
+        "pending_actions",
+        "people",
+        "person",
+        "person_add",
+        "route",
+        "rule",
+        "school",
+        "search",
+        "settings",
+        "settings_applications",
+        "tune",
+        "upload",
+        "view_module"
+      ]
+    },
+    "dialogConfig": {
+      "type": "object",
+      "properties": {
+        "triggerLabel": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "openVia": {
+          "type": "string",
+          "enum": ["button", "row"]
+        },
+        "maxWidth": {
+          "type": "string",
+          "enum": ["xs", "sm", "md", "lg", "xl"]
+        },
+        "triggerAlign": {
+          "type": "string",
+          "enum": ["left", "right"]
+        },
+        "triggerVariant": {
+          "type": "string",
+          "description": "ظاهر دکمهٔ باز کردن دیالوگ: primary (پررنگ) یا secondary (حاشیه‌دار، مانند اکسپورت JSON)",
+          "enum": ["primary", "secondary", "danger"]
+        },
+        "triggerButtonSize": {
+          "type": "string",
+          "description": "اندازهٔ دکمهٔ باز کردن دیالوگ؛ اگر خالی باشد `medium` جور می‌شود",
+          "enum": ["small", "medium", "large"]
+        },
+        "triggerIcon": {
+          "title": "آیکون دکمهٔ باز کردن",
+          "$ref": "#/$defs/muiMaterialIcon"
+        }
+      },
+      "additionalProperties": true
+    },
+    "confirmConfig": {
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "title": "عنوان"
+        },
+        "message": {
+          "type": "string",
+          "title": "پیام"
+        },
+        "confirmText": {
+          "type": "string",
+          "title": "متن تایید"
+        },
+        "cancelText": {
+          "type": "string",
+          "title": "متن لغو"
+        },
+        "confirmIcon": {
+          "$ref": "#/$defs/muiMaterialIcon",
+          "title": "آیکون تایید"
+        },
+        "confirmVariant": {
+          "type": "string",
+          "title": "رنگ تایید",
+          "enum": ["primary", "secondary", "success", "warning", "error"]
+        }
+      },
+      "additionalProperties": true
+    },
+    "tableColumn": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "title": "شناسه"
+        },
+        "label": {
+          "type": "string",
+          "title": "برچسب"
+        },
+        "accessorKey": {
+          "type": "string",
+          "title": "کلید دسترسی"
+        },
+        "bold": {
+          "type": "boolean",
+          "title": "توپر (bold)"
+        },
+        "cellFormat": {
+          "type": "string",
+          "enum": [
+            "boolean_active",
+            "boolean_icon",
+            "boolean_yes_no",
+            "shamsi_date",
+            "shamsi_datetime",
+            "tags_chips"
+          ],
+          "title": "فرمت سلول"
+        }
+      },
+      "required": ["id", "label", "accessorKey"],
+      "additionalProperties": true
+    },
+    "tableSearchField": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "title": "شناسه"
+        },
+        "label": {
+          "type": "string",
+          "title": "برچسب"
+        },
+        "accessorKey": {
+          "type": "string",
+          "title": "کلید دسترسی"
+        }
+      },
+      "required": ["id", "label", "accessorKey"],
+      "additionalProperties": true
+    },
+    "searchbar": {
+      "type": "object",
+      "properties": {
+        "active": {
+          "type": "boolean",
+          "title": "فعال"
+        },
+        "type": {
+          "type": "string",
+          "enum": ["advanced", "complex_search"],
+          "title": "نوع جستجو"
+        },
+        "toggleable": {
+          "type": "boolean",
+          "title": "قابل بازشو"
+        },
+        "toggleLabel": {
+          "type": "string",
+          "title": "برچسب بازشو"
+        },
+        "toggleIcon": {
+          "title": "آیکون بازشو",
+          "$ref": "#/$defs/muiMaterialIcon"
+        },
+        "placeholder": {
+          "type": "string",
+          "title": "برچسب جایگزین"
+        },
+        "fields": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/tableSearchField",
+            "x-ui": {
+              "widget": "schema-driven-object-form"
+            }
+          },
+          "title": "فیلدهای جستجو"
+        }
+      },
+      "required": ["active"],
+      "additionalProperties": true
+    },
+    "pagination": {
+      "type": "object",
+      "properties": {
+        "active": {
+          "type": "boolean",
+          "title": "فعال"
+        },
+        "options": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "title": "گزینه‌های صفحه‌بندی",
+          "x-ui": {
+            "dir": "ltr"
+          }
+        }
+      },
+      "required": ["active", "options"],
+      "additionalProperties": true
+    },
+    "chartSeries": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "title": "شناسه سری"
+        },
+        "label": {
+          "type": "string",
+          "title": "عنوان سری"
+        },
+        "dataKey": {
+          "type": "string",
+          "title": "کلید داده"
+        },
+        "color": {
+          "type": "string",
+          "title": "رنگ"
+        },
+        "stack": {
+          "type": "string",
+          "title": "گروه استک"
+        }
+      },
+      "required": ["label", "dataKey"],
+      "additionalProperties": true
+    },
+    "chartConfig": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "title": "نوع نمودار",
+          "enum": ["bar", "line", "area", "pie"]
+        },
+        "title": {
+          "type": "string",
+          "title": "عنوان نمودار"
+        },
+        "height": {
+          "type": "number",
+          "title": "ارتفاع"
+        },
+        "xKey": {
+          "type": "string",
+          "title": "کلید محور X"
+        },
+        "labelKey": {
+          "type": "string",
+          "title": "کلید برچسب"
+        },
+        "legend": {
+          "type": "boolean",
+          "title": "نمایش legend"
+        },
+        "series": {
+          "type": "array",
+          "title": "سری‌ها",
+          "items": {
+            "$ref": "#/$defs/chartSeries",
+            "x-ui": {
+              "widget": "schema-driven-object-form"
+            }
+          }
+        }
+      },
+      "required": ["type"],
+      "additionalProperties": true
+    },
+    "componentSpecRef": {
+      "type": "object",
+      "properties": {
+        "key": {
+          "type": "string"
+        }
+      },
+      "required": ["key"],
+      "additionalProperties": true
+    },
+    "componentRoute": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "params": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        }
+      },
+      "required": ["path", "name"],
+      "additionalProperties": true
+    },
+    "componentItem": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "title": "شناسه کامپوننت"
+        },
+        "kind": {
+          "type": "string",
+          "title": "نوع کامپوننت",
+          "enum": [
+            "table",
+            "form",
+            "action_button",
+            "custom",
+            "details",
+            "filters",
+            "chart",
+            "presentation",
+            "list",
+            "tabs",
+            "flow-inbox",
+            "flow-outbox",
+            "flow-my-requests",
+            "flow-start"
+          ]
+        },
+        "name": {
+          "type": "string",
+          "title": "نام کامپوننت"
+        },
+        "label": {
+          "type": "string",
+          "title": "برچسب"
+        },
+        "sort_order": {
+          "type": "number",
+          "title": "ترتیب"
+        },
+        "allowed_roles": {
+          "$ref": "#/$defs/allowed_roles",
+          "title": "محدودیت نقش (کامپوننت)",
+          "description": "اگر ست باشد، فقط با یکی از این نقش‌ها رندر می‌شود؛ اگر خالی باشد از `route.allowed_roles` و سپس `page.allowed_roles` ارث می‌برد."
+        },
+        "icon": {
+          "$ref": "#/$defs/muiMaterialIcon",
+          "title": "آیکون"
+        },
+        "align": {
+          "type": "string",
+          "x-ui": {
+            "hiddenInForm": true
+          }
+        },
+        "presentation": {
+          "type": "string",
+          "title": "نحوه نمایش",
+          "enum": ["dialog", "route"],
+          "x-relevantWhen": {
+            "field": "kind",
+            "in": ["action_button", "form"]
+          }
+        },
+        "dialog": {
+          "$ref": "#/$defs/dialogConfig",
+          "title": "تنظیمات دیالوگ",
+          "x-relevantWhen": {
+            "field": "presentation",
+            "in": ["dialog"]
+          },
+          "x-ui": {
+            "widget": "schema-driven-object-form"
+          }
+        },
+        "confirm": {
+          "$ref": "#/$defs/confirmConfig",
+          "title": "تأیید قبل از اجرای اکشن",
+          "x-relevantWhen": {
+            "field": "kind",
+            "in": ["action_button"]
+          },
+          "x-ui": {
+            "widget": "schema-driven-object-form"
+          }
+        },
+        "columns": {
+          "type": "array",
+          "title": "ستون‌ها",
+          "x-relevantWhen": {
+            "field": "kind",
+            "in": ["table"]
+          },
+          "x-ui": {
+            "arrayItemPresentation": "datagrid",
+            "dataGridColumnKeys": ["id", "label", "accessorKey"]
+          },
+          "items": {
+            "$ref": "#/$defs/tableColumn",
+            "x-ui": {
+              "widget": "schema-driven-object-form"
+            }
+          }
+        },
+        "pagination": {
+          "$ref": "#/$defs/pagination",
+          "title": "صفحه‌بندی",
+          "x-relevantWhen": {
+            "field": "kind",
+            "in": ["table"]
+          },
+          "x-ui": {
+            "widget": "schema-driven-object-form"
+          }
+        },
+        "searchbar": {
+          "$ref": "#/$defs/searchbar",
+          "title": "جستجو",
+          "x-relevantWhen": {
+            "field": "kind",
+            "in": ["table"]
+          },
+          "x-ui": {
+            "widget": "schema-driven-object-form"
+          }
+        },
+        "actions": {
+          "type": "array",
+          "title": "عملیات سطری",
+          "x-relevantWhen": {
+            "field": "kind",
+            "in": ["table"]
+          },
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "icon": {
+                "$ref": "#/$defs/muiMaterialIcon",
+                "title": "آیکون"
+              }
+            },
+            "required": ["id"],
+            "x-ui": {
+              "widget": "schema-driven-object-form"
+            }
+          }
+        },
+        "service": {
+          "$ref": "#/$defs/serviceRefOrMany",
+          "title": "ارجاع سرویس",
+          "x-ui": {
+            "widget": "schema-driven-object-form"
+          }
+        },
+        "spec": {
+          "$ref": "#/$defs/componentSpecRef",
+          "title": "ارجاع اسپک فرم",
+          "x-relevantWhen": {
+            "field": "kind",
+            "equals": "form"
+          },
+          "x-ui": {
+            "widget": "schema-driven-object-form"
+          }
+        },
+        "route": {
+          "$ref": "#/$defs/componentRoute",
+          "title": "مسیریابی کامپوننت",
+          "x-ui": {
+            "hiddenInForm": true
+          }
+        },
+        "config": {
+          "type": "object",
+          "description": "تنظیمات اختصاصی kind (مثلاً form: reviewActions/submitServices؛ table: فیلتر). فقط کلیدهای مستندشده در specs/meta/spec-schema را برای قابلیت جدید اضافه کن — با Runtime Touch و به‌روزرسانی همین اسکیما.",
+          "properties": {
+            "reviewActions": {
+              "type": "array",
+              "description": "فرم inline: دکمه‌های تصمیم (SAVE/SUBMIT/…) با label و color؛ decision به submitServices نگاشت می‌شود.",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "decision": { "type": "string" },
+                  "label": { "type": "string" },
+                  "color": { "type": "string" },
+                  "variant": {
+                    "type": "string",
+                    "enum": ["contained", "outlined", "text"],
+                    "description": "variant دکمه MUI — پیش‌فرض contained"
+                  },
+                  "size": {
+                    "type": "string",
+                    "enum": ["small", "medium", "large"],
+                    "description": "اندازه دکمه — برای فرم inline معمولاً small"
+                  },
+                  "disabled": {
+                    "type": "boolean",
+                    "description": "غیرفعال ثابت"
+                  },
+                  "enabledWhen": {
+                    "type": "object",
+                    "description": "شرط فعال‌بودن دکمه (همان قرارداد showWhen فرم). disabled وقتی شرط برقرار نباشد.",
+                    "additionalProperties": true
+                  }
+                },
+                "required": ["decision", "label"]
+              }
+            },
+            "submitServices": {
+              "type": "object",
+              "description": "فرم inline: نگاشت decision → service ref (GET روی component.service؛ POST اینجا).",
+              "additionalProperties": {
+                "$ref": "spec-runtime-binding.schema.json#/$defs/serviceRefSingle"
+              }
+            }
+          },
+          "x-ui": {
+            "hiddenInForm": true
+          },
+          "additionalProperties": true
+        },
+        "chart": {
+          "$ref": "#/$defs/chartConfig",
+          "title": "تنظیمات نمودار",
+          "x-relevantWhen": {
+            "field": "kind",
+            "equals": "chart"
+          },
+          "x-ui": {
+            "widget": "schema-driven-object-form"
+          }
+        }
+      },
+      "required": ["id", "kind"],
+      "additionalProperties": true
+    },
+    "routeLayoutNode": {
+      "type": "object",
+      "title": "گره چیدمان",
+      "description": "stack / split / برگ؛ فرزندان به‌صورت تو در تو ویرایش می‌شوند.",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "title": "نوع گره",
+          "enum": ["component", "stack", "split"]
+        },
+        "id": {
+          "type": "string",
+          "title": "شناسه کامپوننت (برگ)"
+        },
+        "align": {
+          "type": "string",
+          "title": "تراز",
+          "enum": ["start", "center", "end"]
+        },
+        "grow": {
+          "type": "boolean",
+          "title": "رشد (flex)"
+        },
+        "direction": {
+          "type": "string",
+          "title": "جهت (stack)",
+          "enum": ["vertical", "horizontal"],
+          "x-relevantWhen": {
+            "field": "kind",
+            "equals": "stack"
+          }
+        },
+        "gap": {
+          "title": "فاصله",
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "x-relevantWhen": {
+            "field": "kind",
+            "in": ["stack", "split"]
+          }
+        },
+        "ratio": {
+          "type": "array",
+          "title": "نسبت split",
+          "items": {
+            "type": "number"
+          },
+          "x-relevantWhen": {
+            "field": "kind",
+            "equals": "split"
+          }
+        },
+        "children": {
+          "type": "array",
+          "title": "فرزندان",
+          "x-relevantWhen": {
+            "field": "kind",
+            "in": ["stack", "split"]
+          },
+          "items": {
+            "$ref": "#/$defs/routeLayoutNode",
+            "x-ui": {
+              "widget": "schema-driven-object-form",
+              "objectDefName": "routeLayoutNode"
+            }
+          }
+        }
+      },
+      "additionalProperties": true
+    },
+    "routeLayout": {
+      "type": "object",
+      "title": "چیدمان مسیر",
+      "description": "مطابق SpecRouteLayout در رانتایم: stack یا grid",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "title": "نوع چیدمان",
+          "enum": ["stack", "grid"]
+        },
+        "direction": {
+          "type": "string",
+          "title": "جهت (stack)",
+          "enum": ["vertical", "horizontal"],
+          "x-relevantWhen": {
+            "field": "kind",
+            "equals": "stack"
+          }
+        },
+        "gap": {
+          "title": "فاصله",
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "number"
+            }
+          ]
+        },
+        "columns": {
+          "type": "number",
+          "title": "تعداد ستون (grid)",
+          "description": "برای ستون‌ها به‌صورت آبجکت از نمای JSON استفاده کنید.",
+          "x-relevantWhen": {
+            "field": "kind",
+            "equals": "grid"
+          }
+        },
+        "areas": {
+          "type": "array",
+          "title": "ناحیه‌های گرید",
+          "x-relevantWhen": {
+            "field": "kind",
+            "equals": "grid"
+          },
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "title": "شناسه ناحیه"
+              },
+              "column": {
+                "type": "string",
+                "title": "ستون"
+              },
+              "align": {
+                "type": "string",
+                "title": "تراز",
+                "enum": ["start", "center", "end"]
+              },
+              "grow": {
+                "type": "boolean",
+                "title": "رشد (flex)"
+              }
+            },
+            "additionalProperties": true
+          }
+        },
+        "children": {
+          "type": "array",
+          "title": "فرزندان (stack)",
+          "description": "stack / split / برگ؛ هر آیتم فرم تو در تو با افزودن/حذف است.",
+          "x-relevantWhen": {
+            "field": "kind",
+            "equals": "stack"
+          },
+          "items": {
+            "$ref": "#/$defs/routeLayoutNode",
+            "x-ui": {
+              "widget": "schema-driven-object-form",
+              "objectDefName": "routeLayoutNode"
+            }
+          }
+        }
+      },
+      "required": ["kind"],
+      "additionalProperties": true
+    },
+    "routeItem": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string",
+          "title": "مسیر",
+          "x-ui": {
+            "dir": "ltr"
+          }
+        },
+        "name": {
+          "type": "string",
+          "title": "نام مسیر"
+        },
+        "title": {
+          "type": "string",
+          "title": "عنوان مسیر"
+        },
+        "function_type": {
+          "type": "string",
+          "title": "نوع عملکرد",
+          "enum": [
+            "list",
+            "detail",
+            "form",
+            "simple_form",
+            "redirect",
+            "navigation",
+            "report",
+            "page"
+          ]
+        },
+        "sort_order": {
+          "type": "number",
+          "title": "ترتیب"
+        },
+        "tabView": {
+          "type": "boolean",
+          "title": "نمایش در تب"
+        },
+        "disabled": {
+          "type": "boolean",
+          "title": "غیرفعال"
+        },
+        "allowed_roles": {
+          "$ref": "#/$defs/allowed_roles",
+          "title": "محدودیت نقش (مسیر)",
+          "description": "اگر ست باشد، فقط با یکی از این نقش‌ها قابل دسترس است؛ اگر خالی باشد از محدودیت سطح صفحه (`page.allowed_roles`) ارث می‌برد."
+        },
+        "meta": {
+          "type": "object",
+          "x-ui": {
+            "hiddenInForm": true
+          },
+          "properties": {
+            "layout": {
+              "$ref": "#/$defs/routeLayout",
+              "title": "چیدمان"
+            },
+            "components": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/componentItem"
+              }
+            },
+            "service": {
+              "$ref": "#/$defs/serviceRefOrMany"
+            },
+            "workflow": {
+              "type": "object",
+              "additionalProperties": true
+            },
+            "showRouteHeading": {
+              "type": "boolean",
+              "title": "نمایش عنوان مسیر بالای صفحه",
+              "description": "اگر false باشد، عنوان مسیر (h1 بالای محتوا) رندر نمی‌شود؛ منوی سایدبار از عنوان صفحه (`page.title`) استفاده می‌کند."
+            }
+          },
+          "additionalProperties": true
+        }
+      },
+      "required": [
+        "path",
+        "name",
+        "title",
+        "function_type",
+        "sort_order",
+        "tabView",
+        "disabled"
+      ],
+      "additionalProperties": true
+    },
+    "pageItem": {
+      "type": "object",
+      "properties": {
+        "path_pattern": {
+          "type": "string",
+          "title": "الگوی مسیر صفحه"
+        },
+        "name": {
+          "type": "string",
+          "title": "نام صفحه"
+        },
+        "title": {
+          "type": "string",
+          "title": "عنوان صفحه"
+        },
+        "description": {
+          "type": ["string", "null"],
+          "title": "توضیحات",
+          "x-ui": {
+            "widget": "textarea"
+          }
+        },
+        "sort_order": {
+          "type": "number",
+          "title": "ترتیب"
+        },
+        "disabled": {
+          "type": "boolean",
+          "title": "غیرفعال"
+        },
+        "showInMenu": {
+          "type": "boolean",
+          "title": "نمایش در منو"
+        },
+        "allowed_roles": {
+          "$ref": "#/$defs/allowed_roles",
+          "title": "محدودیت نقش (صفحه)",
+          "description": "اگر ست باشد، تمام مسیرهای این صفحه فقط وقتی در دسترسند که کاربر حداقل یکی از این نقش‌ها را داشته باشد؛ مگر اینکه برای مسیر خاص `route.allowed_roles` متفاوت تعریف شده باشد."
+        },
+        "menu_icon": {
+          "$ref": "#/$defs/muiMaterialIcon",
+          "title": "آیکون منو"
+        },
+        "routes": {
+          "type": "array",
+          "x-ui": {
+            "hiddenInForm": true
+          },
+          "items": {
+            "$ref": "#/$defs/routeItem"
+          }
+        }
+      },
+      "required": [
+        "path_pattern",
+        "name",
+        "title",
+        "sort_order",
+        "disabled",
+        "showInMenu",
+        "routes"
+      ],
+      "additionalProperties": true
+    },
+    "frontendSidebarMenuSection": {
+      "type": "object",
+      "title": "بخش منوی سایدبار",
+      "description": "گروه‌بندی صفحات منو. عنوان و آیکون هر آیتم از `pages[].title` و `pages[].menu_icon` resolve می‌شود؛ visibility از `navItems` فیلترشده رانتایم. فیلد **`color`** نقش تم هر سکشن را برای هدر (پس‌زمینهٔ کم‌رنگ و متن/آیکون از `palette[color].main`) تعیین می‌کند — نه hex ثابت.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "title": "شناسه بخش"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "title": "عنوان بخش"
+        },
+        "icon": {
+          "$ref": "#/$defs/muiMaterialIcon",
+          "title": "آیکون بخش"
+        },
+        "color": {
+          "type": "string",
+          "title": "رنگ تم بخش",
+          "enum": [
+            "primary",
+            "success",
+            "warning",
+            "info",
+            "secondary"
+          ],
+          "default": "primary"
+        },
+        "sort_order": {
+          "type": "number",
+          "title": "ترتیب"
+        },
+        "pages": {
+          "type": "array",
+          "title": "صفحات (name)",
+          "description": "ارجاع به `pages[].name` در همان frontend؛ فقط صفحاتی که در navItems فیلترشده باشند نمایش داده می‌شوند.",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 1
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "pages"
+      ],
+      "additionalProperties": false
+    },
+    "frontendSidebarMenu": {
+      "type": "object",
+      "title": "گروه‌بندی منوی سایدبار",
+      "properties": {
+        "sections": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/frontendSidebarMenuSection"
+          },
+          "minItems": 1
+        }
+      },
+      "required": [
+        "sections"
+      ],
+      "additionalProperties": false
+    },
+    "frontendMeta": {
+      "type": "object",
+      "title": "متای frontend",
+      "description": "دادهٔ کمکی برای رانتایم و مهاجرت legacy؛ فیلدهای اضافی با `additionalProperties` مجازند.",
+      "properties": {
+        "sidebarMenu": {
+          "$ref": "#/$defs/frontendSidebarMenu",
+          "title": "گروه‌بندی منوی سایدبار"
+        },
+        "flowKeys": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "title": "کلیدهای فلو"
+        },
+        "legacyRouteAliases": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "title": "alias مسیر legacy"
+        },
+        "accessCatalog": {
+          "type": "object",
+          "additionalProperties": true,
+          "title": "کاتالوگ دسترسی (legacy)"
+        },
+        "sourceMicrofrontend": {
+          "type": "string",
+          "title": "مسیر میکروفرانت منبع"
+        },
+        "basename": {
+          "type": "string",
+          "title": "basename روتر"
+        }
+      },
+      "additionalProperties": true
+    },
+    "frontendItem": {
+      "type": "object",
+      "properties": {
+        "slug": {
+          "type": "string",
+          "title": "شناسه (slug)"
+        },
+        "name": {
+          "type": "string",
+          "title": "نام"
+        },
+        "title": {
+          "type": "string",
+          "title": "عنوان"
+        },
+        "description": {
+          "type": "string",
+          "title": "توضیحات"
+        },
+        "base_url": {
+          "type": "string",
+          "title": "Base URL"
+        },
+        "pages": {
+          "type": "array",
+          "x-ui": {
+            "hiddenInForm": true
+          },
+          "items": {
+            "$ref": "#/$defs/pageItem"
+          }
+        },
+        "meta": {
+          "$ref": "#/$defs/frontendMeta",
+          "title": "متای frontend"
+        }
+      },
+      "required": ["slug", "name", "title", "description", "base_url", "pages"],
+      "additionalProperties": true
+    }
+  }
+}

@@ -1,0 +1,549 @@
+{
+  "key": "internship.staff.assignment.form.v1",
+  "name": "فرم تخصیص نیروی اداری دوره",
+  "description": "فرم تخصیص نیروی اداری v6 — سقف آموزشگاه، انتخاب عوامل و تخصیص ساعت، بررسی منطقه با تأیید و ثبت نهایی / بازگشت جهت اصلاح. پس از تأیید منطقه داده در DB قفل می‌شود؛ ارسال HRM نداریم.",
+  "domain": "internship",
+  "version": 6,
+  "spec": {
+    "formMode": "wizard",
+    "relatedWorkflowKey": "internship.staff.assignment.v1",
+    "integrationContract": "internship.classification-staff.integration.v1",
+    "actions": {
+      "continue": {
+        "key": "CONTINUE",
+        "label": "ادامه",
+        "wizardNavigation": true
+      },
+      "back": {
+        "key": "BACK",
+        "label": "بازگشت",
+        "wizardNavigation": true
+      },
+      "draft": {
+        "key": "SAVE_DRAFT",
+        "label": "ذخیره پیش‌نویس",
+        "keepsEditable": true
+      },
+      "cancel": {
+        "key": "CANCEL",
+        "label": "انصراف"
+      },
+      "submitRegion": {
+        "key": "SUBMIT",
+        "label": "ثبت و ارسال به منطقه",
+        "allowedSections": ["step_admin_summary"]
+      },
+      "regionApprove": {
+        "key": "APPROVE",
+        "label": "تأیید و ثبت نهایی",
+        "allowedSections": ["step_region_review"]
+      },
+      "regionReturn": {
+        "key": "RETURN",
+        "label": "بازگشت جهت اصلاح",
+        "allowedSections": ["step_region_review"],
+        "requireComment": true
+      },
+      "resubmit": {
+        "key": "RESUBMIT",
+        "label": "ارسال مجدد به منطقه",
+        "allowedSections": ["step_admin_staff_table"]
+      }
+    },
+    "sections": [
+      {
+        "id": "step_hour_cap_summary",
+        "title": "سقف کل ساعات اداری آموزشگاه",
+        "description": "به محض ورود، از آمار کل هنرجویان کلاسبندی‌شده (داخل و خارج) محاسبه می‌شود. مجموع ساعات جدول عوامل اداری هرگز نباید از این سقف فراتر رود.",
+        "columns": 2,
+        "fields": [
+          {
+            "id": "coursePermissionId",
+            "type": "text",
+            "label": "شناسه مجوز / دوره",
+            "readOnly": true,
+            "required": true
+          },
+          {
+            "id": "schoolOrgPath",
+            "type": "text",
+            "label": "مسیر سازمانی مدرسه",
+            "readOnly": true,
+            "required": true
+          },
+          {
+            "id": "schoolName",
+            "type": "text",
+            "label": "هنرستان",
+            "readOnly": true,
+            "required": true
+          },
+          {
+            "id": "academicYear",
+            "type": "text",
+            "label": "سال تحصیلی دوره",
+            "readOnly": true,
+            "required": true,
+            "help": "مثال: ۱۴۰۴–۱۴۰۵ — تخصیص اداری یک‌بار برای کل دوره در سطح آموزشگاه است، نه به ازای هر کلاس."
+          },
+          {
+            "id": "classifiedStudentCountInside",
+            "type": "number",
+            "label": "تعداد هنرجوی کلاسبندی‌شده — داخل هنرستان",
+            "readOnly": true,
+            "help": "هر نفر × ۰٫۹ ساعت"
+          },
+          {
+            "id": "classifiedStudentCountOutside",
+            "type": "number",
+            "label": "تعداد هنرجوی کلاسبندی‌شده — خارج هنرستان",
+            "readOnly": true,
+            "help": "هر نفر × ۱٫۱۵ ساعت"
+          },
+          {
+            "id": "hourCapInside",
+            "type": "number",
+            "label": "سقف ساعت ناشی از داخل (×۰٫۹)",
+            "readOnly": true
+          },
+          {
+            "id": "hourCapOutside",
+            "type": "number",
+            "label": "سقف ساعت ناشی از خارج (×۱٫۱۵)",
+            "readOnly": true
+          },
+          {
+            "id": "hourCapTotal",
+            "type": "number",
+            "label": "سقف کل ساعات اداری آموزشگاه",
+            "readOnly": true,
+            "width": "full",
+            "help": "مجموع (داخل×۰٫۹) + (خارج×۱٫۱۵). بنر بالای صفحه."
+          },
+          {
+            "id": "hourCapAllocated",
+            "type": "number",
+            "label": "مجموع ساعت تخصیص‌یافته در این فرم",
+            "readOnly": true
+          },
+          {
+            "id": "hourCapRemaining",
+            "type": "number",
+            "label": "باقی‌مانده سقف آموزشگاه",
+            "readOnly": true,
+            "computedFrom": "hourCapTotal - hourCapAllocated"
+          },
+          {
+            "id": "individualHourCap",
+            "type": "number",
+            "label": "سقف مطلق فردی (هر شخص حقیقی)",
+            "readOnly": true,
+            "defaultValue": "146",
+            "help": "هیچ ردیفی بیش از این مقدار نمی‌پذیرد؛ اگر سقف آموزشگاه کمتر باشد، همان سقف آموزشگاه حاکم است."
+          },
+          {
+            "id": "dualSchoolManagerBanner",
+            "type": "display",
+            "label": "مدیر دو‌کده",
+            "width": "full",
+            "readOnly": true,
+            "visibleWhen": "dualSchoolManager.active=true",
+            "config": {
+              "bindFields": [
+                "dualSchoolManager.pairedSchoolOrgPath",
+                "dualSchoolManager.pairedSchoolName",
+                "dualSchoolManager.managerPersonalCap",
+                "dualSchoolManager.hoursOnThisSchool",
+                "dualSchoolManager.hoursOnPairedSchool",
+                "dualSchoolManager.hoursRemainingForManager"
+              ]
+            },
+            "help": "فقط برای پست مدیر: سقف شخصی از تجمیع هنرجویان هر دو مدرسه و سقف ۱۴۶ به‌دست می‌آید؛ توزیع شناور بین دو فرم مجاز است."
+          },
+          {
+            "id": "classStaffReadinessTable",
+            "type": "composite",
+            "label": "آمادگی کلاس‌ها (مربی ناظر — فقط خواندنی)",
+            "width": "full",
+            "readOnly": true,
+            "ref": "internship.class-staff-readiness-table.v1",
+            "config": {
+              "dataSource": {
+                "type": "api",
+                "url": "/api/v1/internship/course-staff-profiles/:profileId/class-readiness"
+              },
+              "columns": [
+                { "key": "operationalClassId", "label": "شناسه کلاس", "type": "hidden" },
+                { "key": "className", "label": "نام کلاس" },
+                { "key": "studentCount", "label": "تعداد هنرجو" },
+                {
+                  "key": "classStaffStatus",
+                  "label": "وضعیت نیرو",
+                  "valueLabels": {
+                    "pending": "بدون مربی",
+                    "draft": "پیش‌نویس",
+                    "supervisor_assigned": "مربی ثبت شد",
+                    "complete": "کامل"
+                  }
+                },
+                { "key": "supervisorName", "label": "مربی ناظر" },
+                {
+                  "key": "deepLink",
+                  "label": "رفتن به کلاس‌بندی",
+                  "type": "link",
+                  "route": "class-classification",
+                  "queryParams": ["operationalClassId"]
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "id": "step_admin_staff_table",
+        "title": "انتخاب عوامل اداری و تخصیص ساعت",
+        "description": "جدول ابتدا خالی است. فقط کادر اداری رسمی همین هنرستان (مدیر، معاون فنی/آموزشی/اجرایی، سرپرست بخش، خدمتگزار، …) قابل جستجوست — هنرآموز و استادکار ممنوع. ساعت هر نفر را وارد کنید.",
+        "columns": 1,
+        "fields": [
+          {
+            "id": "regionResubmitHint",
+            "type": "display",
+            "label": "راهنمای اصلاح",
+            "readOnly": true,
+            "width": "full",
+            "visibleWhen": "workflow_status=region_returned",
+            "defaultValue": "منطقه درخواست را برای اصلاح بازگردانده است. دلیل را ببینید؛ پس از اصلاح جدول و ساعات، «ارسال مجدد به منطقه» را بزنید."
+          },
+          {
+            "id": "regionDecisionCommentReadonly",
+            "type": "textarea",
+            "label": "دلیل بازگشت جهت اصلاح",
+            "readOnly": true,
+            "width": "full",
+            "visibleWhen": "workflow_status=region_returned"
+          },
+          {
+            "id": "adminPersonnelSearch",
+            "type": "search",
+            "label": "جستجوی پرسنل اداری",
+            "width": "full",
+            "placeholder": "نام و نام خانوادگی یا کد ملی",
+            "config": {
+              "searchBy": ["fullName", "nationalId"],
+              "dataSource": {
+                "type": "api",
+                "url": "/api/v1/internship/personnel/administrative",
+                "params": { "schoolOrgPath": "$schoolOrgPath" }
+              },
+              "forbiddenPositions": ["ART_TEACHER", "MASTER_CRAFTSMAN"],
+              "addToTableField": "adminStaffTable",
+              "emptyInitialTable": true
+            }
+          },
+          {
+            "id": "adminStaffTable",
+            "type": "composite",
+            "label": "جدول عوامل اداری دوره",
+            "width": "full",
+            "ref": "internship.admin-staff-table.v1",
+            "config": {
+              "emptyByDefault": true,
+              "persistTable": "internship.course_admin_staff_assignments",
+              "columns": [
+                { "key": "personnelId", "label": "شناسه پرسنل", "type": "hidden" },
+                { "key": "fullName", "label": "نام و نام خانوادگی" },
+                { "key": "nationalId", "label": "کد ملی" },
+                {
+                  "key": "personnelPosition",
+                  "label": "سمت",
+                  "valueLabels": {
+                    "MANAGER": "مدیر",
+                    "DEPUTY": "معاون",
+                    "DEPUTY_TECHNICAL": "معاون فنی",
+                    "DEPUTY_EDUCATIONAL": "معاون آموزشی",
+                    "DEPUTY_EXECUTIVE": "معاون اجرایی",
+                    "DEPARTMENT_HEAD": "سرپرست بخش",
+                    "JANITOR": "خدمتگزار",
+                    "ADMINISTRATIVE": "عامل اداری"
+                  }
+                },
+                {
+                  "key": "allocatedHours",
+                  "label": "ساعت تخصیصی",
+                  "type": "number",
+                  "min": 0,
+                  "maxRef": "rowEffectiveHourCap",
+                  "help": "حداکثر = min(سقف فردی ۱۴۶، باقی‌مانده سقف آموزشگاه، و برای مدیر دو‌کده: باقی‌مانده سقف شخصی فرامدرسه‌ای)"
+                },
+                {
+                  "key": "rowEffectiveHourCap",
+                  "label": "سقف مؤثر این ردیف",
+                  "type": "number",
+                  "readOnly": true,
+                  "computed": true
+                },
+                { "key": "remove", "label": "حذف", "type": "action", "action": "removeRow" }
+              ],
+              "forbiddenPositions": ["ART_TEACHER", "MASTER_CRAFTSMAN"]
+            },
+            "required": true
+          }
+        ]
+      },
+      {
+        "id": "step_admin_summary",
+        "title": "خلاصه و ثبت ارسال به منطقه",
+        "columns": 1,
+        "fields": [
+          {
+            "id": "adminValidationSummary",
+            "type": "display",
+            "label": "خلاصه اعتبارسنجی",
+            "width": "full",
+            "config": {
+              "checks": [
+                "schoolTotalWithinCap",
+                "individualHourCapRespected",
+                "dualSchoolManagerCrossCapRespected",
+                "atLeastOneAdminStaff",
+                "allClassesHaveSupervisor"
+              ]
+            }
+          },
+          {
+            "id": "adminConfirmCheckbox",
+            "type": "checkbox",
+            "label": "صحت تخصیص عوامل اداری را بررسی کردم.",
+            "required": true,
+            "width": "full"
+          },
+          {
+            "id": "regionResubmitHintOnSummary",
+            "type": "display",
+            "label": "پس از رد منطقه",
+            "readOnly": true,
+            "width": "full",
+            "visibleWhen": "workflow_status=region_returned",
+            "defaultValue": "پس از اصلاح، دوباره ارسال کنید تا به کارتابل منطقه برگردد."
+          }
+        ]
+      },
+      {
+        "id": "step_region_review",
+        "title": "بررسی و تأیید نیروی اداری کارآموزی مدارس",
+        "description": "کارتابل کارشناس منطقه — دو دکمه: تأیید و ثبت نهایی، یا بازگشت جهت اصلاح (با دلیل اجباری). تأیید = ماندگاری در DB بدون ارسال HRM.",
+        "columns": 1,
+        "fields": [
+          {
+            "id": "regionReviewSummary",
+            "type": "display",
+            "label": "خلاصه درخواست مدرسه",
+            "readOnly": true,
+            "width": "full",
+            "config": {
+              "showFields": [
+                "schoolName",
+                "academicYear",
+                "hourCapTotal",
+                "hourCapAllocated",
+                "adminStaffTable"
+              ]
+            }
+          },
+          {
+            "id": "regionDecisionComment",
+            "type": "textarea",
+            "label": "دلیل بازگشت جهت اصلاح",
+            "maxLength": 2000,
+            "requiredWhen": "RETURN",
+            "help": "برای بازگشت جهت اصلاح، نوشتن دلیل الزامی است."
+          }
+        ]
+      }
+    ],
+    "settings": {
+      "dir": "rtl",
+      "validateOnBlur": true,
+      "wizardProgressVisible": true
+    },
+    "decisions": [
+      "CONTINUE",
+      "BACK",
+      "SAVE_DRAFT",
+      "CANCEL",
+      "SUBMIT",
+      "APPROVE",
+      "RETURN",
+      "RESUBMIT"
+    ],
+    "extensions": {
+      "staffAssignmentWizard": {
+        "formCode": "STAFF_ASSIGNMENT",
+        "chrome": {
+          "pageTitle": "تخصیص نیروی اداری دوره",
+          "legacyRoute": "staff-assignment",
+          "topBannerField": "hourCapTotal",
+          "topBannerLabel": "سقف کل ساعات اداری آموزشگاه"
+        },
+        "emptyInitialStaffTable": true,
+        "searchBeforeAdd": true,
+        "dualSchoolManager": {
+          "enabled": true,
+          "appliesOnlyToPosition": "MANAGER",
+          "matchBy": "nationalId",
+          "aggregateStudentCountsAcrossPairedSchools": true,
+          "managerPersonalCap": "min(individualHourCap, formula(insideA+insideB, outsideA+outsideB))",
+          "floatHoursAcrossSchoolForms": true,
+          "crossSubmitValidation": "hoursThisSchool + hoursOtherSchoolProfile <= managerPersonalCap",
+          "otherAdminStaffRemainPerSchool": true,
+          "note": "مدیر دو‌کده (دو school_org_path جدا با یک کد ملی): سقف شخصی فرامدرسه‌ای؛ توزیع شناور بین دو فرم. معاون/خدمتگزار فقط سقف همان آموزشگاه + سقف فردی."
+        },
+        "wizardSteps": [
+          {
+            "key": "hour_cap",
+            "title": "سقف ساعت آموزشگاه",
+            "flowNode": "step_hour_cap_summary",
+            "sectionId": "step_hour_cap_summary",
+            "sortOrder": 1
+          },
+          {
+            "key": "admin_table",
+            "title": "انتخاب عوامل اداری و تخصیص ساعت",
+            "flowNode": "step_admin_staff_table",
+            "sectionId": "step_admin_staff_table",
+            "sortOrder": 2
+          },
+          {
+            "key": "summary",
+            "title": "خلاصه و ارسال",
+            "flowNode": "step_admin_summary",
+            "sectionId": "step_admin_summary",
+            "sortOrder": 3
+          }
+        ],
+        "shellTabs": [
+          {
+            "id": "course_admin",
+            "label": "عوامل اداری دوره",
+            "wizardOnly": true
+          },
+          {
+            "id": "class_staff_readiness",
+            "label": "آمادگی کلاس‌ها",
+            "readOnly": true,
+            "sectionId": "step_hour_cap_summary",
+            "fieldId": "classStaffReadinessTable"
+          }
+        ]
+      }
+    },
+    "roleBehavior": {
+      "SCHOOL_MANAGER": {
+        "canEditSections": [
+          "step_hour_cap_summary",
+          "step_admin_staff_table",
+          "step_admin_summary"
+        ],
+        "lockedWhenStatuses": [
+          "submitted_to_region",
+          "submitted_to_hrm"
+        ],
+        "canResubmitAfterRegionReturn": true
+      },
+      "REGION_EXPERT": {
+        "kartablTitle": "بررسی و تأیید نیروی اداری کارآموزی مدارس",
+        "canEditSections": ["step_region_review"]
+      }
+    },
+    "errorMessages": {
+      "adminMaxIndividual": "حداکثر ساعت قابل تخصیص برای هر نفر ۱۴۶ ساعت است.",
+      "adminRequired": "انتخاب حداقل یک عامل اداری الزامی است.",
+      "readonlyAfterSubmitRegion": "پس از ارسال به منطقه، فرم تا تصمیم کارشناس قفل است.",
+      "readonlyAfterRegionApproved": "پس از تأیید و ثبت نهایی منطقه، فرم قابل ویرایش نیست.",
+      "readonlyAfterHrm": "پس از تأیید و ثبت نهایی منطقه، فرم قابل ویرایش نیست.",
+      "adminHoursNonNegative": "ساعت تخصیصی نمی‌تواند منفی باشد.",
+      "adminNoEducational": "هنرآموز و استادکار در این بخش مجاز نیستند.",
+      "adminTotalExceedsSchoolCap": "مجموع ساعت‌های جدول از سقف کل ساعات اداری آموزشگاه بیشتر است.",
+      "adminOnlyAdministrative": "فقط کادر اداری رسمی همین هنرستان قابل انتخاب هستند.",
+      "dualSchoolManagerExceedsPersonalCap": "مجموع ساعت پست مدیر در دو مدرسه از سقف مجاز شخصی مدیر (حداکثر ۱۴۶، یا کمتر اگر سهمیه تجمیعی دو مدرسه کمتر باشد) فراتر رفته است.",
+      "notEligibleNoClasses": "حداقل یک کلاس باید کلاس‌بندی شده باشد.",
+      "missingSupervisor": "همه کلاس‌های این دوره باید در فرآیند کلاس‌بندی مربی ناظر داشته باشند.",
+      "regionRejectRequiresComment": "برای بازگشت جهت اصلاح، نوشتن دلیل الزامی است."
+    },
+    "entityMappings": {
+      "courseStaffProfile": {
+        "entityType": "internship.course_staff_assignment_profile",
+        "subjectIdPattern": "csp:{coursePermissionId}@{schoolOrgPath}",
+        "table": "internship.course_staff_assignment_profiles"
+      },
+      "courseAdminStaffAssignment": {
+        "entityType": "internship.course_admin_staff_assignment",
+        "parentField": "coursePermissionId",
+        "table": "internship.course_admin_staff_assignments"
+      },
+      "classStaffAssignment": {
+        "entityType": "internship.class_staff_assignment",
+        "table": "internship.class_staff_assignments",
+        "managedByFlow": "internship.classification.v1",
+        "readOnlyInThisForm": true
+      }
+    },
+    "businessValidationRules": {
+      "workflowRoleLabels": {
+        "INTERNAL_MENTOR": "مربی ناظر",
+        "ADMINISTRATIVE_AGENT": "عامل اداری"
+      },
+      "personnelPositionLabels": {
+        "MANAGER": "مدیر",
+        "DEPUTY": "معاون",
+        "DEPUTY_TECHNICAL": "معاون فنی",
+        "DEPUTY_EDUCATIONAL": "معاون آموزشی",
+        "DEPUTY_EXECUTIVE": "معاون اجرایی",
+        "DEPARTMENT_HEAD": "سرپرست بخش",
+        "JANITOR": "خدمتگزار",
+        "ADMINISTRATIVE": "عامل اداری",
+        "ART_TEACHER": "هنرآموز",
+        "MASTER_CRAFTSMAN": "استادکار"
+      },
+      "hourCapFormula": {
+        "insideMultiplier": 0.9,
+        "outsideMultiplier": 1.15,
+        "individualHourCap": 146,
+        "schoolTotalFormula": "(classifiedInside × 0.9) + (classifiedOutside × 1.15)",
+        "examples": [
+          { "outside": 200, "inside": 0, "schoolCap": 230 },
+          { "outside": 0, "inside": 100, "schoolCap": 90 },
+          { "outside": 100, "inside": 100, "schoolCap": 205 }
+        ],
+        "effectiveRowCap": "min(individualHourCap, schoolRemainingCap [, dualSchoolManagerRemainingPersonalCap if position=MANAGER])"
+      },
+      "dualSchoolManagerValidation": {
+        "scope": "nationalId + position=MANAGER across paired school_org_paths",
+        "steps": [
+          "aggregate classified inside/outside students of both schools",
+          "managerPersonalCap = min(146, formula(aggregated))",
+          "on SUBMIT: hoursManagerThisSchool + hoursManagerOtherSchool <= managerPersonalCap"
+        ],
+        "floatExamplesWhenCapIs146": [
+          { "schoolA": 100, "schoolB": 46 },
+          { "schoolA": 146, "schoolB": 0 }
+        ],
+        "otherPositions": "independent per school — school cap + individual 146 only"
+      },
+      "crossFlowGates": {
+        "submitToRegionRequiresSupervisors": {
+          "contractRef": "gate_staff_submit_region_requires_supervisors",
+          "check": "ALL operational_classes.class_staff_status IN ('supervisor_assigned','complete')"
+        }
+      },
+      "forbiddenAdminPositions": ["ART_TEACHER", "MASTER_CRAFTSMAN"],
+      "adminStaffForbiddenActions": [
+        "report_review",
+        "grade_submission",
+        "internship_location_approval",
+        "class_membership",
+        "class_operational_panel"
+      ]
+    }
+  }
+}

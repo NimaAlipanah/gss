@@ -1,0 +1,188 @@
+{
+  "key": "internship.permit.request.form.v1",
+  "name": "فرم درخواست زمان‌بندی مجوز دوره کارورزی و کارآموزی",
+  "description": "منطبق با فرم واقعی کد (TimingPermissionCreatePage). هر پرونده دارای عنوان/توضیحات کلی و یک یا چند آیتم مجوز است؛ بخش «آیتم مجوز» تکرارشونده است.",
+  "spec": {
+    "sections": [
+      {
+        "id": "case",
+        "title": "اطلاعات پرونده",
+        "columns": 1,
+        "fields": [
+          {
+            "id": "caseTitle",
+            "type": "text",
+            "label": "عنوان پرونده",
+            "required": true,
+            "minLength": 5,
+            "placeholder": "مثال: پرونده مجوز کارآموزی پایه یازدهم"
+          },
+          {
+            "id": "caseDescription",
+            "type": "textarea",
+            "label": "توضیحات پرونده",
+            "required": true,
+            "minLength": 10,
+            "rows": 3,
+            "width": "full",
+            "placeholder": "شرح کلی پرونده و نکات مهم همه مجوزها"
+          }
+        ]
+      },
+      {
+        "id": "permitItem",
+        "title": "آیتم مجوز",
+        "columns": 2,
+        "repeatable": true,
+        "minItems": 1,
+        "maxItems": 10,
+        "itemKey": "items",
+        "fields": [
+          {
+            "id": "periodType",
+            "type": "select",
+            "label": "شیوه اجرای دوره",
+            "required": true,
+            "options": [
+              { "value": "during_year", "label": "ضمن سال" },
+              { "value": "summer", "label": "تابستان" }
+            ]
+          },
+          {
+            "id": "locationScope",
+            "type": "select",
+            "label": "محل اجرا",
+            "required": true,
+            "options": [
+              { "value": "inside_school", "label": "داخل هنرستان" },
+              { "value": "outside_school", "label": "خارج هنرستان" }
+            ]
+          },
+          {
+            "id": "academicYear",
+            "type": "text",
+            "label": "سال تحصیلی",
+            "required": true,
+            "readOnly": true,
+            "help": "بر اساس سال جاری به‌صورت خودکار ثبت می‌شود."
+          },
+          {
+            "id": "majorBranch",
+            "type": "select",
+            "label": "شاخه",
+            "required": true,
+            "options": [
+              { "value": "industry", "label": "صنعت" },
+              { "value": "art", "label": "هنر" },
+              { "value": "services", "label": "خدمات" },
+              { "value": "agriculture", "label": "کشاورزی" }
+            ]
+          },
+          {
+            "id": "major",
+            "type": "select",
+            "label": "رشته",
+            "required": true,
+            "dependsOn": "majorBranch",
+            "options": [
+              { "value": "کامپیوتر", "label": "کامپیوتر", "branch": "industry" },
+              { "value": "الکترونیک", "label": "الکترونیک", "branch": "industry" },
+              { "value": "برق", "label": "برق", "branch": "industry" },
+              { "value": "مکانیک", "label": "مکانیک", "branch": "industry" },
+              { "value": "معماری", "label": "معماری", "branch": "industry" },
+              { "value": "تاسیسات", "label": "تاسیسات", "branch": "industry" },
+              { "value": "صنایع چوب", "label": "صنایع چوب", "branch": "industry" },
+              { "value": "گرافیک", "label": "گرافیک", "branch": "art" },
+              { "value": "حسابداری", "label": "حسابداری", "branch": "services" },
+              { "value": "آشپزی", "label": "آشپزی", "branch": "agriculture" }
+            ]
+          },
+          {
+            "id": "courseCode",
+            "type": "text",
+            "label": "کد رشته",
+            "required": false,
+            "readOnly": true,
+            "dir": "ltr",
+            "help": "به‌صورت خودکار بر اساس رشته انتخابی پر می‌شود."
+          },
+          {
+            "id": "grade",
+            "type": "select",
+            "label": "پایه",
+            "required": true,
+            "options": [
+              { "value": "11", "label": "پایه یازدهم" },
+              { "value": "12", "label": "پایه دوازدهم" }
+            ]
+          },
+          {
+            "id": "courseHours",
+            "type": "number",
+            "label": "ساعت",
+            "required": true,
+            "readOnly": true,
+            "help": "از اطلاعات استاندارد رشته پر می‌شود."
+          },
+          {
+            "id": "startDate",
+            "type": "date",
+            "label": "تاریخ شروع",
+            "required": true,
+            "calendar": "jalali"
+          },
+          {
+            "id": "endDate",
+            "type": "date",
+            "label": "تاریخ پایان",
+            "required": true,
+            "calendar": "jalali",
+            "afterField": "startDate"
+          },
+          {
+            "id": "planTitle",
+            "type": "text",
+            "label": "عنوان برنامه عملیاتی",
+            "required": true,
+            "width": "full",
+            "placeholder": "مثال: برنامه اجرایی دوره کارآموزی رشته شبکه برای پایه یازدهم"
+          },
+          {
+            "id": "description",
+            "type": "textarea",
+            "label": "توضیحات برنامه عملیاتی",
+            "required": true,
+            "minLength": 30,
+            "maxLength": 500,
+            "rows": 4,
+            "width": "full",
+            "help": "بین ۳۰ تا ۵۰۰ کاراکتر."
+          }
+        ]
+      },
+      {
+        "id": "documents",
+        "title": "مستندات",
+        "columns": 1,
+        "fields": [
+          {
+            "id": "documentsUploaded",
+            "type": "checkbox",
+            "label": "مستندات لازم بارگذاری شد",
+            "required": false
+          }
+        ]
+      }
+    ],
+    "decisions": [
+      "SUBMIT",
+      "SAVE_DRAFT"
+    ],
+    "settings": {
+      "dir": "rtl",
+      "validateOnBlur": true,
+      "showRequiredIndicator": true
+    }
+  },
+  "formFileName": "internship.permit.request.form.v1.json"
+}

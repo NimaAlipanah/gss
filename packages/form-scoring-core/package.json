@@ -1,0 +1,22 @@
+{
+  "name": "@integrated-systems/form-scoring-core",
+  "version": "0.1.0",
+  "description": "منطق مشترک امتیازدهی فرم‌ها (سقف خط/گروه، اعتبارسنجی سرور) — قابل استفاده در چند دامنه",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": ["dist"],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "prepare": "npm run build"
+  },
+  "devDependencies": {
+    "typescript": "~5.6.0"
+  }
+}
