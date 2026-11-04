@@ -108,6 +108,18 @@ export function buildEnvFiles(cfg) {
       VITE_FLOW_KEY: 'internship.request.approval.v1',
       VITE_LOGIN_PATH: 'http://localhost:5176/login/',
     },
+    'frontends/general/03-mf-workflow-studio/.env': {
+      VITE_LOGIN_URL: 'http://localhost:5176/login/',
+    },
+    'frontends/general/04-mf-flow-monitor/.env': {
+      VITE_LOGIN_URL: 'http://localhost:5176/login/',
+    },
+    'frontends/general/00-mf-iam/.env': {
+      VITE_SHELL_ORIGIN: 'http://localhost:5173',
+    },
+    'frontends/general/02-mf-base-entity/.env': {
+      VITE_SHELL_ORIGIN: 'http://localhost:5173',
+    },
   };
 }
 

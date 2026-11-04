@@ -12,6 +12,16 @@ export function workflowHref(path = ''): string {
 }
 
 /**
+ * صفحهٔ ورود SSO با بازگشت به آدرس فعلی. پیش‌فرض `/login` روی همان دامنه (پشت Gateway)؛
+ * در اجرای محلی چندپورتی `VITE_LOGIN_URL` را به آدرس MF-SSO بدهید.
+ */
+export function workflowLoginHref(): string {
+  const loginUrl = (import.meta.env.VITE_LOGIN_URL as string | undefined)?.trim() || '/login'
+  const separator = loginUrl.includes('?') ? '&' : '?'
+  return `${loginUrl}${separator}returnUrl=${encodeURIComponent(window.location.href)}`
+}
+
+/**
  * `location.pathname` را به مسیر نسبی زیر ریشهٔ اپ تبدیل می‌کند، مثل `specs/flows/uuid/edit`.
  */
 export function workflowRelativePath(pathname: string): string {
