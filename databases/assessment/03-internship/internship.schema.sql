@@ -1,15 +1,17 @@
 -- internship DB schema baseline (canonical)
 -- اجرا: psql -h localhost -U postgres -d internship -f databases/assessment/03-internship/internship.schema.sql
 --
--- مایگریشن‌هایی که باید بعد از این اجرا بشن (روی DB زنده):
---   migration/internship.guest-student-membership-events.20260929.sql   ← backfill عضویت مهمان
---   migration/internship.course-staff-approved-snapshots.20260921234600.sql ← backfill اسنپ‌شات
---   migration/internship.mgcm-unique-per-host-school.20260930130000.sql ← تغییر index یکتایی
---   migration/internship.roster-removal-void.20261006120000.sql         ← index void/cancel
---   migration/internship.workplace-experiences-location-anchor.20260930120000.sql ← تغییر constraint
---   migration/internship.backfill-grade-score-quarter.20260924123000.sql ← backfill نمرات
---
 CREATE SCHEMA IF NOT EXISTS internship;
+
+-- پیکربندی اپ (فاز لانچ، فیچرفلگ‌ها) — سرویس هم با ensureAppConfigTable می‌سازد
+CREATE TABLE IF NOT EXISTS internship.app_config (
+  config_key TEXT PRIMARY KEY,
+  config_data JSONB NOT NULL DEFAULT '{}'::jsonb,
+  description TEXT NOT NULL DEFAULT '',
+  is_active BOOLEAN NOT NULL DEFAULT true,
+  created_at TIMESTAMP NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMP NOT NULL DEFAULT NOW()
+);
 
 CREATE TABLE IF NOT EXISTS internship.location_registrations (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -132,73 +134,6 @@ CREATE UNIQUE INDEX IF NOT EXISTS idx_iw_source_registration
   ON internship.internship_workplaces (source_registration_id)
   WHERE source_registration_id IS NOT NULL;
 
--- تجربیات هنرجو روی بانک مراکز (با تأیید مدیر)
--- rating_subject: 'workplace' = نظر روی مرکز، 'course' = نظر روی دوره
-CREATE TABLE IF NOT EXISTS internship.workplace_experiences (
-  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  workplace_id UUID REFERENCES internship.internship_workplaces(id) ON DELETE CASCADE,
-  student_user_id TEXT NOT NULL,
-  student_name TEXT NOT NULL DEFAULT '',
-  school_org_path TEXT NOT NULL DEFAULT '',
-  body TEXT NOT NULL DEFAULT '',
-  rating INT,
-  rating_subject TEXT NOT NULL DEFAULT 'workplace',
-  status TEXT NOT NULL DEFAULT 'draft',
-  reviewer_user_id TEXT NOT NULL DEFAULT '',
-  reviewed_at TIMESTAMPTZ,
-  withdrawn_at TIMESTAMPTZ,
-  manager_seen_at TIMESTAMPTZ,
-  location_scope TEXT,
-  location_registration_id UUID REFERENCES internship.location_registrations(id) ON DELETE SET NULL,
-  operational_class_id UUID,
-  course_permission_id TEXT NOT NULL DEFAULT '',
-  context_snapshot JSONB,
-  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-  CONSTRAINT workplace_experiences_status_chk
-    CHECK (status IN ('draft', 'pending_review', 'submitted', 'approved', 'rejected', 'withdrawn', 'cancelled')),
-  CONSTRAINT workplace_experiences_rating_chk
-    CHECK (rating IS NULL OR (rating >= 1 AND rating <= 5)),
-  CONSTRAINT workplace_experiences_rating_subject_chk
-    CHECK (rating_subject IN ('workplace', 'course')),
-  CONSTRAINT workplace_experiences_location_scope_chk
-    CHECK (location_scope IS NULL OR location_scope IN ('inside_school', 'outside_school')),
-  CONSTRAINT workplace_experiences_subject_target_chk
-    CHECK (rating_subject = 'workplace' OR workplace_id IS NULL)
-);
-
-CREATE INDEX IF NOT EXISTS idx_we_workplace_status
-  ON internship.workplace_experiences (workplace_id, status);
-CREATE INDEX IF NOT EXISTS idx_we_school_status
-  ON internship.workplace_experiences (school_org_path, status);
-CREATE INDEX IF NOT EXISTS idx_we_student
-  ON internship.workplace_experiences (student_user_id);
-CREATE INDEX IF NOT EXISTS idx_we_pending
-  ON internship.workplace_experiences (status, updated_at DESC)
-  WHERE status = 'pending_review';
-CREATE UNIQUE INDEX IF NOT EXISTS uq_we_student_workplace_active
-  ON internship.workplace_experiences (student_user_id, workplace_id)
-  WHERE status IN ('draft', 'pending_review', 'approved');
-CREATE INDEX IF NOT EXISTS idx_we_student_workplace_status
-  ON internship.workplace_experiences (student_user_id, workplace_id, status);
-CREATE INDEX IF NOT EXISTS idx_we_workplace_approved
-  ON internship.workplace_experiences (workplace_id, reviewed_at DESC NULLS LAST, created_at DESC)
-  WHERE status = 'approved';
-CREATE INDEX IF NOT EXISTS idx_we_pending_queue
-  ON internship.workplace_experiences (updated_at ASC NULLS LAST, created_at ASC)
-  WHERE status = 'pending_review';
-CREATE INDEX IF NOT EXISTS idx_we_location_registration
-  ON internship.workplace_experiences (location_registration_id)
-  WHERE location_registration_id IS NOT NULL;
-CREATE INDEX IF NOT EXISTS idx_we_review_recent
-  ON internship.workplace_experiences (school_org_path, updated_at DESC)
-  WHERE status IN ('pending_review', 'submitted', 'approved', 'rejected');
-CREATE UNIQUE INDEX IF NOT EXISTS uq_we_student_course_location_active
-  ON internship.workplace_experiences (student_user_id, location_registration_id)
-  WHERE rating_subject = 'course'
-    AND status IN ('draft', 'submitted')
-    AND location_registration_id IS NOT NULL;
-
 CREATE TABLE IF NOT EXISTS internship.operational_classes (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   school_org_path TEXT NOT NULL DEFAULT '',
@@ -267,6 +202,73 @@ CREATE INDEX IF NOT EXISTS idx_ocs_student ON internship.operational_class_stude
 CREATE UNIQUE INDEX IF NOT EXISTS uq_ocs_student_active
   ON internship.operational_class_students (student_user_id)
   WHERE status = 'active';
+
+-- تجربیات هنرجو روی بانک مراکز (با تأیید مدیر)
+-- rating_subject: 'workplace' = نظر روی مرکز، 'course' = نظر روی دوره
+CREATE TABLE IF NOT EXISTS internship.workplace_experiences (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  workplace_id UUID REFERENCES internship.internship_workplaces(id) ON DELETE CASCADE,
+  student_user_id TEXT NOT NULL,
+  student_name TEXT NOT NULL DEFAULT '',
+  school_org_path TEXT NOT NULL DEFAULT '',
+  body TEXT NOT NULL DEFAULT '',
+  rating INT,
+  rating_subject TEXT NOT NULL DEFAULT 'workplace',
+  status TEXT NOT NULL DEFAULT 'draft',
+  reviewer_user_id TEXT NOT NULL DEFAULT '',
+  reviewed_at TIMESTAMPTZ,
+  withdrawn_at TIMESTAMPTZ,
+  manager_seen_at TIMESTAMPTZ,
+  location_scope TEXT,
+  location_registration_id UUID REFERENCES internship.location_registrations(id) ON DELETE SET NULL,
+  operational_class_id UUID REFERENCES internship.operational_classes(id) ON DELETE SET NULL,
+  course_permission_id TEXT NOT NULL DEFAULT '',
+  context_snapshot JSONB,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  CONSTRAINT workplace_experiences_status_chk
+    CHECK (status IN ('draft', 'pending_review', 'submitted', 'approved', 'rejected', 'withdrawn', 'cancelled')),
+  CONSTRAINT workplace_experiences_rating_chk
+    CHECK (rating IS NULL OR (rating >= 1 AND rating <= 5)),
+  CONSTRAINT workplace_experiences_rating_subject_chk
+    CHECK (rating_subject IN ('workplace', 'course')),
+  CONSTRAINT workplace_experiences_location_scope_chk
+    CHECK (location_scope IS NULL OR location_scope IN ('inside_school', 'outside_school')),
+  CONSTRAINT workplace_experiences_subject_target_chk
+    CHECK (rating_subject = 'workplace' OR workplace_id IS NULL)
+);
+
+CREATE INDEX IF NOT EXISTS idx_we_workplace_status
+  ON internship.workplace_experiences (workplace_id, status);
+CREATE INDEX IF NOT EXISTS idx_we_school_status
+  ON internship.workplace_experiences (school_org_path, status);
+CREATE INDEX IF NOT EXISTS idx_we_student
+  ON internship.workplace_experiences (student_user_id);
+CREATE INDEX IF NOT EXISTS idx_we_pending
+  ON internship.workplace_experiences (status, updated_at DESC)
+  WHERE status = 'pending_review';
+CREATE UNIQUE INDEX IF NOT EXISTS uq_we_student_workplace_active
+  ON internship.workplace_experiences (student_user_id, workplace_id)
+  WHERE status IN ('draft', 'pending_review', 'approved');
+CREATE INDEX IF NOT EXISTS idx_we_student_workplace_status
+  ON internship.workplace_experiences (student_user_id, workplace_id, status);
+CREATE INDEX IF NOT EXISTS idx_we_workplace_approved
+  ON internship.workplace_experiences (workplace_id, reviewed_at DESC NULLS LAST, created_at DESC)
+  WHERE status = 'approved';
+CREATE INDEX IF NOT EXISTS idx_we_pending_queue
+  ON internship.workplace_experiences (updated_at ASC NULLS LAST, created_at ASC)
+  WHERE status = 'pending_review';
+CREATE INDEX IF NOT EXISTS idx_we_location_registration
+  ON internship.workplace_experiences (location_registration_id)
+  WHERE location_registration_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_we_review_recent
+  ON internship.workplace_experiences (school_org_path, updated_at DESC)
+  WHERE status IN ('pending_review', 'submitted', 'approved', 'rejected');
+CREATE UNIQUE INDEX IF NOT EXISTS uq_we_student_course_location_active
+  ON internship.workplace_experiences (student_user_id, location_registration_id)
+  WHERE rating_subject = 'course'
+    AND status IN ('draft', 'submitted')
+    AND location_registration_id IS NOT NULL;
 
 CREATE TABLE IF NOT EXISTS internship.course_staff_assignment_profiles (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -683,9 +685,6 @@ CREATE INDEX IF NOT EXISTS idx_gsm_student_year
   ON internship.guest_student_memberships (student_user_id, academic_year);
 CREATE INDEX IF NOT EXISTS idx_gsm_national_year
   ON internship.guest_student_memberships (national_id, academic_year);
-
-ALTER TABLE internship.guest_student_memberships
-  ADD COLUMN IF NOT EXISTS end_reason TEXT;
 
 CREATE TABLE IF NOT EXISTS internship.guest_student_membership_events (
   id BIGSERIAL PRIMARY KEY,

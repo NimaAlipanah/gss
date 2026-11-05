@@ -13,8 +13,6 @@ const FLOW_FILES = [
   `${I}/flow-data/seed-workflow-internship-classification.sql`,
   `${I}/flow-data/seed-workflow-internship-staff-assignment.sql`,
   `${I}/flow-data/seed-workflow-internship-grade-submission.sql`,
-  `${I}/flow-data/patches/internship.flow.spec-catalog-meta.20260611142522.sql`,
-  `${I}/flow-data/patches/internship.flow.request-approval-direct-issue-meta.20260921105024.sql`,
 ];
 
 const SSO_PARTS = [
@@ -37,7 +35,6 @@ const SSO_PARTS = [
 const INTERNSHIP_SEEDS = [
   `${I}/seed/internship-seed-major-internship-catalog-data.sql`,
   `${I}/seed/internship-seed-internship-course-catalog-data.sql`,
-  `${I}/seed/internship-seed-app-config-hq-runtime.sql`,
   'databases/campaign/seed/internship-app-config.sql',
 ];
 

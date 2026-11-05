@@ -286,7 +286,12 @@ WHERE fs.key = 'internship.location.registration.v1'
   AND fs.workspace_id = ${WS};
 `;
 
-const out = path.join(ROOT, 'databases/assessment/03-internship/flow-data/patches/internship.flow.location-registration-v6-update.20260723120510.sql');
+// نصب تازه: seed-workflow-internship-location-registration.sql
+// این خروجی فقط برای ارتقای DB زنده‌ای است که قبلاً نسخهٔ قدیمی‌تر دارد.
+const out = path.join(
+  ROOT,
+  'databases/assessment/03-internship/flow-data/seed-workflow-internship-location-registration.update.sql',
+);
 fs.mkdirSync(path.dirname(out), { recursive: true });
 fs.writeFileSync(out, sql, 'utf8');
 console.log('Wrote', out, `(${sql.length} chars)`);

@@ -156,15 +156,12 @@ COMMIT;
 `;
 
 const FLOW_DIR = path.join(ROOT, 'databases/assessment/03-internship/flow-data');
-const outPrimary = path.join(FLOW_DIR, `internship-seed-grade-submission-flow-v${FLOW_VERSION}.sql`);
-const outAlias = path.join(FLOW_DIR, 'seed-workflow-internship-grade-submission.sql');
+const outCanonical = path.join(FLOW_DIR, 'seed-workflow-internship-grade-submission.sql');
 
 fs.mkdirSync(FLOW_DIR, { recursive: true });
-fs.writeFileSync(outPrimary, sql, 'utf8');
-fs.writeFileSync(outAlias, sql, 'utf8');
+fs.writeFileSync(outCanonical, sql, 'utf8');
 
-console.log(`wrote ${path.relative(ROOT, outPrimary)}`);
-console.log(`wrote ${path.relative(ROOT, outAlias)}`);
+console.log(`wrote ${path.relative(ROOT, outCanonical)}`);
 console.log(
   `flow ${FLOW_KEY} v${FLOW_VERSION}, forms ${entryForm.key} v${entryForm.version}, ${managerForm.key} v${managerForm.version}`,
 );
