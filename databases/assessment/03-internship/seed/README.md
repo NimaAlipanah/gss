@@ -1,23 +1,22 @@
-# seed — دادهٔ نمونهٔ پایلوت / توسعه کارورزی
+# seed — داده اولیه کارورزی
 
-## هدف
+## لازم برای راه‌اندازی
 
-دادهٔ **غیرکاتالوگ** برای تست و پایلوت: دانش‌آموز نمونه، مدیر، مجوز، کلاس عملیاتی، cleanup/reset.
+این دو فایل را برای راه‌اندازی اجرا کن — بدون اینها سامانه رشته‌ها و دوره‌ها را نمی‌شناسد:
 
-این پوشه جایگزین `migration/` یا `sso-parts/` نیست.
+```bash
+psql -d internship -f databases/assessment/03-internship/seed/internship-seed-major-internship-catalog-data.sql
+psql -d internship -f databases/assessment/03-internship/seed/internship-seed-internship-course-catalog-data.sql
+```
 
-## قوانین
+## اختیاری — تنظیمات فاز لانچ
 
-1. فقط محیط‌های non-prod / پایلوت مگر صریحاً خلافش گفته شود.
-2. تا حد ممکن idempotent.
-3. Secret واقعی commit نکنید.
-4. نقش‌ها و sectionهای عمومی محصول در `../sso-parts` تعریف می‌شوند؛ اینجا فقط **تخصیص به کاربر نمونه**.
+این فایل‌ها رفتار UI را کنترل می‌کنند (کدام بخش‌ها فعال باشند).
+اگر اجرا نکنی، سرویس مقادیر پیش‌فرض خودش را استفاده می‌کند.
 
-## تاریخچه
-
-| تاریخ | تغییر |
-|-------|--------|
-| 2026-08-31 | mock کامل تخصیص عوامل اداری — کلاس+سقف+پروفایل پیش‌نویس (`internship-seed-bahonar-admin-staff-assignment-mock.sql`) |
-| 2026-08-06 | mock عوامل آموزشی + UPRO اداری شهیدباهنر۱ (`internship-seed-bahonar-mock-educational-staff.sql`) |
-| 2026-07-29 | seed ابلاغ HRM عوامل اداری شهیدباهنر۱ (`internship-seed-hrm-eblagh-bahonar-admin-staff*.sql`) |
-| 2026-07-29 | انتقال seed/dev/reset از ریشهٔ `databases/` به اینجا |
+| فایل | توضیح |
+|------|-------|
+| `internship-seed-launch-phase-location-registration.sql` | فعال‌سازی فاز ثبت محل |
+| `internship-seed-restrict-access-timing-location-only.sql` | محدود کردن دسترسی به مجوز + ثبت محل |
+| `internship-seed-launch-centers-for-experts.sql` | فعال‌سازی بانک مراکز برای کارشناسان |
+| `internship-seed-workplace-experiences-expert-review.sql` | فعال‌سازی بررسی تجربیات توسط کارشناس |

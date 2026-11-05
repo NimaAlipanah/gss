@@ -1,8 +1,15 @@
 -- internship DB schema baseline (canonical)
 -- اجرا: psql -h localhost -U postgres -d internship -f databases/assessment/03-internship/internship.schema.sql
 --
--- مایگریشن‌های بعدی: databases/assessment/03-internship/migration/
---   نام‌گذاری: internship.<desc>.<YYYYMMDDHHmmss>.sql
+-- مایگریشن‌هایی که باید بعد از این اجرا بشن (روی DB زنده):
+--   migration/internship.guest-student-membership-events.20260929.sql   ← backfill عضویت مهمان
+--   migration/internship.course-staff-approved-snapshots.20260921234600.sql ← backfill اسنپ‌شات
+--   migration/internship.mgcm-unique-per-host-school.20260930130000.sql ← تغییر index یکتایی
+--   migration/internship.roster-removal-void.20261006120000.sql         ← index void/cancel
+--   migration/internship.workplace-experiences-location-anchor.20260930120000.sql ← تغییر constraint
+--   migration/internship.backfill-grade-score-quarter.20260924123000.sql ← backfill نمرات
+--
+CREATE SCHEMA IF NOT EXISTS internship;
 
 CREATE TABLE IF NOT EXISTS internship.location_registrations (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -37,6 +44,10 @@ CREATE INDEX IF NOT EXISTS idx_lr_flow_instance ON internship.location_registrat
 CREATE UNIQUE INDEX IF NOT EXISTS idx_lr_flow_instance_unique
   ON internship.location_registrations (flow_instance_id)
   WHERE flow_instance_id IS NOT NULL AND flow_instance_id <> '';
+-- یک ثبت جاری برای هر هنرجو؛ ردیف‌های cancelled برای سابقه می‌مانند
+CREATE UNIQUE INDEX IF NOT EXISTS uq_lr_student_current
+  ON internship.location_registrations (student_user_id)
+  WHERE LOWER(BTRIM(COALESCE(status, ''))) <> 'cancelled';
 
 CREATE TABLE IF NOT EXISTS internship.location_registration_events (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -53,6 +64,16 @@ CREATE TABLE IF NOT EXISTS internship.location_registration_events (
 
 CREATE INDEX IF NOT EXISTS idx_lre_registration
   ON internship.location_registration_events (registration_id, created_at);
+
+-- ایندکس‌های گزارش تحلیلی ثبت محل
+CREATE INDEX IF NOT EXISTS idx_lr_analytics_cohort_updated
+  ON internship.location_registrations (updated_at DESC, created_at DESC)
+  WHERE LOWER(BTRIM(status)) <> 'draft'
+    AND BTRIM(COALESCE(school_org_path, '')) <> ''
+    AND BTRIM(COALESCE(school_org_path, '')) <> 'نامشخص';
+
+CREATE INDEX IF NOT EXISTS idx_lr_status_updated_at
+  ON internship.location_registrations (status, updated_at DESC);
 
 CREATE TABLE IF NOT EXISTS internship.finalized_internship_locations (
   registration_id UUID PRIMARY KEY REFERENCES internship.location_registrations(id) ON DELETE CASCADE,
@@ -111,23 +132,39 @@ CREATE UNIQUE INDEX IF NOT EXISTS idx_iw_source_registration
   ON internship.internship_workplaces (source_registration_id)
   WHERE source_registration_id IS NOT NULL;
 
+-- تجربیات هنرجو روی بانک مراکز (با تأیید مدیر)
+-- rating_subject: 'workplace' = نظر روی مرکز، 'course' = نظر روی دوره
 CREATE TABLE IF NOT EXISTS internship.workplace_experiences (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  workplace_id UUID NOT NULL REFERENCES internship.internship_workplaces(id) ON DELETE CASCADE,
+  workplace_id UUID REFERENCES internship.internship_workplaces(id) ON DELETE CASCADE,
   student_user_id TEXT NOT NULL,
   student_name TEXT NOT NULL DEFAULT '',
   school_org_path TEXT NOT NULL DEFAULT '',
   body TEXT NOT NULL DEFAULT '',
   rating INT,
+  rating_subject TEXT NOT NULL DEFAULT 'workplace',
   status TEXT NOT NULL DEFAULT 'draft',
   reviewer_user_id TEXT NOT NULL DEFAULT '',
   reviewed_at TIMESTAMPTZ,
+  withdrawn_at TIMESTAMPTZ,
+  manager_seen_at TIMESTAMPTZ,
+  location_scope TEXT,
+  location_registration_id UUID REFERENCES internship.location_registrations(id) ON DELETE SET NULL,
+  operational_class_id UUID,
+  course_permission_id TEXT NOT NULL DEFAULT '',
+  context_snapshot JSONB,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   CONSTRAINT workplace_experiences_status_chk
-    CHECK (status IN ('draft', 'pending_review', 'approved', 'rejected')),
+    CHECK (status IN ('draft', 'pending_review', 'submitted', 'approved', 'rejected', 'withdrawn', 'cancelled')),
   CONSTRAINT workplace_experiences_rating_chk
-    CHECK (rating IS NULL OR (rating >= 1 AND rating <= 5))
+    CHECK (rating IS NULL OR (rating >= 1 AND rating <= 5)),
+  CONSTRAINT workplace_experiences_rating_subject_chk
+    CHECK (rating_subject IN ('workplace', 'course')),
+  CONSTRAINT workplace_experiences_location_scope_chk
+    CHECK (location_scope IS NULL OR location_scope IN ('inside_school', 'outside_school')),
+  CONSTRAINT workplace_experiences_subject_target_chk
+    CHECK (rating_subject = 'workplace' OR workplace_id IS NULL)
 );
 
 CREATE INDEX IF NOT EXISTS idx_we_workplace_status
@@ -150,6 +187,17 @@ CREATE INDEX IF NOT EXISTS idx_we_workplace_approved
 CREATE INDEX IF NOT EXISTS idx_we_pending_queue
   ON internship.workplace_experiences (updated_at ASC NULLS LAST, created_at ASC)
   WHERE status = 'pending_review';
+CREATE INDEX IF NOT EXISTS idx_we_location_registration
+  ON internship.workplace_experiences (location_registration_id)
+  WHERE location_registration_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_we_review_recent
+  ON internship.workplace_experiences (school_org_path, updated_at DESC)
+  WHERE status IN ('pending_review', 'submitted', 'approved', 'rejected');
+CREATE UNIQUE INDEX IF NOT EXISTS uq_we_student_course_location_active
+  ON internship.workplace_experiences (student_user_id, location_registration_id)
+  WHERE rating_subject = 'course'
+    AND status IN ('draft', 'submitted')
+    AND location_registration_id IS NOT NULL;
 
 CREATE TABLE IF NOT EXISTS internship.operational_classes (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -580,11 +628,16 @@ CREATE TABLE IF NOT EXISTS internship.course_surveys (
   permission_item_id TEXT NOT NULL DEFAULT '',
   location_registration_id UUID NOT NULL,
   responses JSONB NOT NULL DEFAULT '[]'::jsonb,
-  submitted_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+  submitted_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  voided_at TIMESTAMPTZ,
+  voided_by_user_id TEXT NOT NULL DEFAULT '',
+  void_reason TEXT NOT NULL DEFAULT ''
 );
 
-CREATE UNIQUE INDEX IF NOT EXISTS idx_course_surveys_student_permission
-  ON internship.course_surveys (student_user_id, course_permission_id);
+-- یکتایی فقط روی نظرسنجی معتبر (ردیف voided مانع ثبت مجدد نمی‌شود)
+CREATE UNIQUE INDEX IF NOT EXISTS uq_course_surveys_student_permission_live
+  ON internship.course_surveys (student_user_id, course_permission_id)
+  WHERE voided_at IS NULL;
 CREATE INDEX IF NOT EXISTS idx_course_surveys_permission
   ON internship.course_surveys (course_permission_id);
 CREATE INDEX IF NOT EXISTS idx_course_surveys_location
@@ -674,3 +727,234 @@ CREATE INDEX IF NOT EXISTS idx_gsme_actor_time
 DROP TABLE IF EXISTS internship.course_staff_hrm_submissions;
 
 DROP TABLE IF EXISTS internship.sida_majors;
+
+-- ─── هنرآموز/استادکار مهمان (هنرستان مبدأ ≠ هنرستان میزبان) ─────────────
+CREATE TABLE IF NOT EXISTS internship.guest_teacher_memberships (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  personnel_user_id TEXT NOT NULL,
+  national_id TEXT NOT NULL DEFAULT '',
+  academic_year TEXT NOT NULL,
+  educational_role TEXT NOT NULL,
+  origin_school_org_path TEXT NOT NULL,
+  origin_school_name TEXT NOT NULL DEFAULT '',
+  origin_school_local_id TEXT NOT NULL DEFAULT '',
+  origin_province_name TEXT NOT NULL DEFAULT '',
+  origin_region_name TEXT NOT NULL DEFAULT '',
+  host_school_org_path TEXT NOT NULL,
+  host_school_name TEXT NOT NULL DEFAULT '',
+  host_school_local_id TEXT NOT NULL DEFAULT '',
+  host_province_name TEXT NOT NULL DEFAULT '',
+  host_region_name TEXT NOT NULL DEFAULT '',
+  status TEXT NOT NULL DEFAULT 'active',
+  assigned_by_user_id TEXT NOT NULL DEFAULT '',
+  assigned_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  ended_at TIMESTAMPTZ,
+  ended_by_user_id TEXT,
+  meta JSONB NOT NULL DEFAULT '{}'::jsonb,
+  history JSONB NOT NULL DEFAULT '[]'::jsonb,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  CONSTRAINT chk_gtm_status CHECK (status IN ('active', 'ended')),
+  CONSTRAINT chk_gtm_role CHECK (educational_role IN ('supervisor', 'workshop_expert')),
+  CONSTRAINT chk_gtm_paths_differ CHECK (origin_school_org_path <> host_school_org_path)
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS uq_gtm_personnel_year_active
+  ON internship.guest_teacher_memberships (personnel_user_id, academic_year)
+  WHERE status = 'active';
+CREATE INDEX IF NOT EXISTS idx_gtm_host_year_status
+  ON internship.guest_teacher_memberships (host_school_org_path, academic_year, status);
+CREATE INDEX IF NOT EXISTS idx_gtm_personnel_year
+  ON internship.guest_teacher_memberships (personnel_user_id, academic_year);
+CREATE INDEX IF NOT EXISTS idx_gtm_national_year
+  ON internship.guest_teacher_memberships (national_id, academic_year);
+
+COMMENT ON COLUMN internship.guest_teacher_memberships.origin_school_local_id IS
+  'کد مدرسه مبدأ هنرآموز مهمان در لحظه ثبت';
+COMMENT ON COLUMN internship.guest_teacher_memberships.host_school_local_id IS
+  'کد مدرسه میزبان هنرآموز مهمان در لحظه ثبت';
+COMMENT ON COLUMN internship.guest_teacher_memberships.history IS
+  'سوابق همین ردیف هنرآموز مهمان: کی، کجا، چه کسی، چه اقدامی.';
+
+-- ─── افزودن دستی نیروی انسانی توسط مدیر ─────────────────────────────────
+-- شخص باید در پایگاه اشخاص باشد، ولی به‌خاطر داده ناقص در فهرست این هنرستان دیده نمی‌شود.
+CREATE TABLE IF NOT EXISTS internship.manager_granted_cadre_memberships (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  personnel_user_id TEXT NOT NULL,
+  national_id TEXT NOT NULL DEFAULT '',
+  display_name TEXT NOT NULL DEFAULT '',
+  academic_year TEXT NOT NULL,
+  cadre_kind TEXT NOT NULL,
+  educational_role TEXT,
+  position_code TEXT NOT NULL DEFAULT '',
+  position_label TEXT NOT NULL DEFAULT '',
+  host_school_org_path TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'active',
+  assigned_by_user_id TEXT NOT NULL DEFAULT '',
+  assigned_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  acknowledged_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  ended_at TIMESTAMPTZ,
+  ended_by_user_id TEXT,
+  meta JSONB NOT NULL DEFAULT '{}'::jsonb,
+  history JSONB NOT NULL DEFAULT '[]'::jsonb,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  CONSTRAINT chk_mgcm_status CHECK (status IN ('active', 'ended')),
+  CONSTRAINT chk_mgcm_kind CHECK (cadre_kind IN ('educational', 'administrative')),
+  CONSTRAINT chk_mgcm_kind_role CHECK (
+    (cadre_kind = 'educational' AND educational_role IN ('supervisor', 'workshop_expert'))
+    OR (cadre_kind = 'administrative' AND educational_role IS NULL)
+  )
+);
+
+-- یکتایی به تفکیک هنرستان — یک نفر در سال می‌تواند در چند هنرستان دستی اضافه شود
+CREATE UNIQUE INDEX IF NOT EXISTS uq_mgcm_personnel_year_host_active
+  ON internship.manager_granted_cadre_memberships (personnel_user_id, academic_year, host_school_org_path)
+  WHERE status = 'active';
+CREATE INDEX IF NOT EXISTS idx_mgcm_host_year_status
+  ON internship.manager_granted_cadre_memberships (host_school_org_path, academic_year, status);
+CREATE INDEX IF NOT EXISTS idx_mgcm_national_year
+  ON internship.manager_granted_cadre_memberships (national_id, academic_year);
+
+COMMENT ON TABLE internship.manager_granted_cadre_memberships IS
+  'افزودن دستی نیروی انسانی هنرستان. شخص باید در پایگاه اشخاص باشد ولی در فهرست این هنرستان دیده نمی‌شود. این ردیف ابلاغ، نقش ورود و دستمزد جدید نمی‌سازد.';
+COMMENT ON COLUMN internship.manager_granted_cadre_memberships.position_code IS
+  'پستی که مدیر برای نمایش در فهرست همین هنرستان انتخاب کرده است.';
+COMMENT ON COLUMN internship.manager_granted_cadre_memberships.history IS
+  'سوابق همین ردیف: کی، کجا، چه کسی، چه اقدامی.';
+
+-- ─── سوابق نیروی انسانی (append-only) ────────────────────────────────────
+CREATE TABLE IF NOT EXISTS internship.hr_roster_events (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  occurred_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  domain TEXT NOT NULL,
+  event_type TEXT NOT NULL,
+  outcome TEXT NOT NULL,
+  reason_code TEXT NOT NULL DEFAULT '',
+  message_fa TEXT NOT NULL DEFAULT '',
+  subject_personnel_id TEXT NOT NULL DEFAULT '',
+  subject_national_id TEXT NOT NULL DEFAULT '',
+  subject_display_name TEXT NOT NULL DEFAULT '',
+  cadre_kind TEXT NOT NULL DEFAULT '',
+  position_code TEXT NOT NULL DEFAULT '',
+  position_label TEXT NOT NULL DEFAULT '',
+  school_org_path TEXT NOT NULL DEFAULT '',
+  school_name TEXT NOT NULL DEFAULT '',
+  region_path TEXT NOT NULL DEFAULT '',
+  region_name TEXT NOT NULL DEFAULT '',
+  province_path TEXT NOT NULL DEFAULT '',
+  province_name TEXT NOT NULL DEFAULT '',
+  academic_year TEXT NOT NULL DEFAULT '',
+  membership_id UUID,
+  actor_user_id TEXT NOT NULL DEFAULT '',
+  actor_active_role TEXT NOT NULL DEFAULT '',
+  actor_branch TEXT NOT NULL DEFAULT '',
+  actor_org_path TEXT NOT NULL DEFAULT '',
+  client_ip TEXT NOT NULL DEFAULT '',
+  forwarded_for TEXT NOT NULL DEFAULT '',
+  user_agent TEXT NOT NULL DEFAULT '',
+  request_id TEXT NOT NULL DEFAULT '',
+  http_method TEXT NOT NULL DEFAULT '',
+  http_path TEXT NOT NULL DEFAULT '',
+  payload JSONB NOT NULL DEFAULT '{}'::jsonb,
+  CONSTRAINT chk_hre_outcome CHECK (outcome IN ('success', 'rejected', 'info'))
+);
+
+CREATE INDEX IF NOT EXISTS idx_hre_school_time
+  ON internship.hr_roster_events (school_org_path, occurred_at DESC);
+CREATE INDEX IF NOT EXISTS idx_hre_subject_time
+  ON internship.hr_roster_events (subject_personnel_id, occurred_at DESC);
+CREATE INDEX IF NOT EXISTS idx_hre_national
+  ON internship.hr_roster_events (subject_national_id);
+CREATE INDEX IF NOT EXISTS idx_hre_type_time
+  ON internship.hr_roster_events (event_type, occurred_at DESC);
+CREATE INDEX IF NOT EXISTS idx_hre_actor_time
+  ON internship.hr_roster_events (actor_user_id, occurred_at DESC);
+CREATE INDEX IF NOT EXISTS idx_hre_membership
+  ON internship.hr_roster_events (membership_id) WHERE membership_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_hre_domain_time
+  ON internship.hr_roster_events (domain, occurred_at DESC);
+
+CREATE OR REPLACE FUNCTION internship.hr_roster_events_block_mutation()
+  RETURNS trigger LANGUAGE plpgsql AS $fn$
+BEGIN
+  RAISE EXCEPTION 'internship.hr_roster_events is append-only';
+END;
+$fn$;
+
+DO $do$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_trigger
+    WHERE tgname = 'trg_hre_block_update_delete'
+      AND tgrelid = 'internship.hr_roster_events'::regclass
+  ) THEN
+    CREATE TRIGGER trg_hre_block_update_delete
+      BEFORE UPDATE OR DELETE ON internship.hr_roster_events
+      FOR EACH ROW EXECUTE FUNCTION internship.hr_roster_events_block_mutation();
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_trigger
+    WHERE tgname = 'trg_hre_block_truncate'
+      AND tgrelid = 'internship.hr_roster_events'::regclass
+  ) THEN
+    CREATE TRIGGER trg_hre_block_truncate
+      BEFORE TRUNCATE ON internship.hr_roster_events
+      FOR EACH STATEMENT EXECUTE FUNCTION internship.hr_roster_events_block_mutation();
+  END IF;
+END
+$do$;
+
+COMMENT ON TABLE internship.hr_roster_events IS
+  'سوابق نیروی انسانی هنرستان (افزودن دستی و هنرآموز مهمان): چه کسی، کجا، چه زمانی، چه اقدامی. فقط افزودنی است؛ ویرایش و حذف مسدود است.';
+
+-- ─── گواهینامه پایان دوره ─────────────────────────────────────────────────
+-- audit صدور در class_grade_events (action = certificate_issued)
+CREATE TABLE IF NOT EXISTS internship.student_internship_certificates (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  student_user_id TEXT NOT NULL,
+  operational_class_id UUID NOT NULL
+    REFERENCES internship.operational_classes(id) ON DELETE CASCADE,
+  profile_id UUID NOT NULL
+    REFERENCES internship.class_grade_profiles(id) ON DELETE CASCADE,
+  snapshot_version INT NOT NULL DEFAULT 1,
+  certificate_number TEXT NOT NULL,
+  issued_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  issued_by_user_id TEXT NOT NULL DEFAULT '',
+  school_org_path TEXT NOT NULL DEFAULT '',
+  status TEXT NOT NULL DEFAULT 'issued',
+  meta JSONB NOT NULL DEFAULT '{}'::jsonb,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  UNIQUE (profile_id, student_user_id),
+  UNIQUE (certificate_number)
+);
+
+CREATE INDEX IF NOT EXISTS idx_sic_student
+  ON internship.student_internship_certificates (student_user_id);
+CREATE INDEX IF NOT EXISTS idx_sic_class
+  ON internship.student_internship_certificates (operational_class_id);
+CREATE INDEX IF NOT EXISTS idx_sic_school
+  ON internship.student_internship_certificates (school_org_path, issued_at DESC);
+CREATE INDEX IF NOT EXISTS idx_sic_number
+  ON internship.student_internship_certificates (certificate_number);
+
+CREATE TABLE IF NOT EXISTS internship.certificate_verification_logs (
+  id BIGSERIAL PRIMARY KEY,
+  verifier_user_id TEXT NOT NULL,
+  verifier_role_scope TEXT NOT NULL DEFAULT '',
+  query_type TEXT NOT NULL DEFAULT 'manual',
+  certificate_number TEXT,
+  qr_payload TEXT,
+  result_status TEXT NOT NULL,
+  resolved_certificate_id UUID,
+  resolved_student_user_id TEXT,
+  resolved_operational_class_id UUID,
+  meta JSONB NOT NULL DEFAULT '{}'::jsonb,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_cvl_verifier
+  ON internship.certificate_verification_logs (verifier_user_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_cvl_number
+  ON internship.certificate_verification_logs (certificate_number);

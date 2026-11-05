@@ -216,3 +216,35 @@ COMMIT;
 
 -- SELECT key, version, status FROM form_specs WHERE key LIKE 'internship.location.%' ORDER BY key;
 
+
+-- ── alias: flow-monitor form alias ─────────────────────────────────────────
+-- flow-monitor سرویس spec فرم را با flow_key می‌خواند (نه form key).
+-- بدون این alias، مانیتور پیام «مشخصات فرم در دسترس نیست» نشان می‌دهد.
+BEGIN;
+
+DELETE FROM form_specs
+WHERE key = 'internship.location.registration.v1'
+  AND workspace_id = (SELECT id FROM workspaces WHERE key = 'ministry-of-education' LIMIT 1);
+
+INSERT INTO form_specs (id, key, version, status, name, description, domain, spec, created_by, created_at, updated_at, workspace_id)
+SELECT
+  gen_random_uuid(),
+  'internship.location.registration.v1',
+  1,
+  'PUBLISHED',
+  fs.name,
+  COALESCE(fs.description, '') || ' (alias: flow-monitor reads form by flow_key)',
+  fs.domain,
+  fs.spec,
+  'seed:internship-location-flow-monitor-alias',
+  NOW(),
+  NOW(),
+  fs.workspace_id
+FROM form_specs fs
+WHERE fs.key = 'internship.location.registration.form.v1'
+  AND fs.status = 'PUBLISHED'
+  AND fs.workspace_id = (SELECT id FROM workspaces WHERE key = 'ministry-of-education' LIMIT 1)
+ORDER BY fs.version DESC
+LIMIT 1;
+
+COMMIT;
