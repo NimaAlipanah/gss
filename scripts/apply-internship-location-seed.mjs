@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
- * Apply internship location registration UPDATE patch to flow_orchestrator.
- * Does not print secrets. Uses UPDATE-only SQL (no DELETE/INSERT).
+ * Apply consolidated internship location-registration flow seed to flow_orchestrator.
+ * Does not print secrets.
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -43,12 +43,13 @@ function runPsql(args) {
   if (r.status !== 0) process.exit(r.status || 1);
 }
 
-const patch = path.join(root, 'databases/assessment/03-internship/flow-data/patches/internship.flow.location-registration-v6-update.20260723120510.sql');
-const repair = path.join(root, 'databases/assessment/03-internship/flow-data/patches/internship.flow.repair-location-instance-version-v5.20260701092704.sql');
+const seed = path.join(
+  root,
+  'databases/assessment/03-internship/flow-data/seed-workflow-internship-location-registration.sql',
+);
 
-console.log(`Applying UPDATE patch to ${host}:${port}/${db} as ${user}`);
-runPsql(['-v', 'ON_ERROR_STOP=1', '-f', patch]);
-runPsql(['-v', 'ON_ERROR_STOP=1', '-f', repair]);
+console.log(`Applying location registration seed to ${host}:${port}/${db} as ${user}`);
+runPsql(['-v', 'ON_ERROR_STOP=1', '-f', seed]);
 runPsql([
   '-c',
   `SELECT id, key, version, status FROM flow_specs WHERE key = 'internship.location.registration.v1';`,

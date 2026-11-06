@@ -39,7 +39,7 @@ psql -d sso -f databases/sso-internship-dynamic-iam-deploy.sql
 
 ## چه چیزی اینجا نگذارید
 
-- DDL جداول محصول → `../migration/` یا `../internship.schema.sql`
+- DDL جداول محصول → `../internship.schema.sql`
 - فلو/فرم → `../flow-data/`
 - کاربر پایلوت → `../seed/`
 

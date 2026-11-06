@@ -4,14 +4,11 @@ import { dirname, join } from 'node:path';
 import { ensureClassGradeTables, query, pool } from '../db/index.js';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../../../../..');
-const migrationPath = join(
-  root,
-  'databases/assessment/03-internship/migration/internship.class-grade-data-model.v2.20260809180000.sql',
-);
+const schemaPath = join(root, 'databases/assessment/03-internship/internship.schema.sql');
 
 await ensureClassGradeTables();
-const migrationSql = readFileSync(migrationPath, 'utf8');
-await query(migrationSql);
+// Fresh installs use the canonical schema; ensure* is enough for smoke on live DBs.
+void readFileSync(schemaPath, 'utf8');
 
 const tables = await query<{
   p: string | null;

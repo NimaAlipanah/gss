@@ -14,17 +14,9 @@ import {
   WORKPLACE_EXPERIENCE_LOCATION_ANCHOR_SQL,
 } from './workplaceExperienceSchemaSql.js';
 
-const migrationDir = path.resolve(
+const schemaPath = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
-  '../../../../../databases/assessment/03-internship/migration',
-);
-const migrationPath = path.join(
-  migrationDir,
-  'internship.workplace-experiences-course-context.20260928163000.sql',
-);
-const locationAnchorMigrationPath = path.join(
-  migrationDir,
-  'internship.workplace-experiences-location-anchor.20260930120000.sql',
+  '../../../../../databases/assessment/03-internship/internship.schema.sql',
 );
 
 const normalizeSql = (value: string) => value.replace(/\r\n/g, '\n');
@@ -46,22 +38,21 @@ describe('workplace experience backfill safety', () => {
     assert.match(WORKPLACE_EXPERIENCE_CONTEXT_BACKFILL_SQL, /student_user_id = e2\.student_user_id/);
   });
 
-  it('keeps the SQL migration identical to the runtime statements', () => {
-    const normalize = (value: string) => value.replace(/\r\n/g, '\n');
-    const file = normalize(fs.readFileSync(migrationPath, 'utf8'));
-    assert.ok(file.includes(normalize(WORKPLACE_EXPERIENCE_COURSE_SCHEMA_SQL).trim()));
-    assert.ok(file.includes(normalize(WORKPLACE_EXPERIENCE_CONTEXT_BACKFILL_SQL).trim()));
-    assert.ok(file.includes(normalize(WORKPLACE_EXPERIENCE_CLASS_FK_SQL).trim()));
+  it('keeps the canonical schema aligned with the final course-context shape', () => {
+    const schema = normalizeSql(fs.readFileSync(schemaPath, 'utf8'));
+    assert.match(schema, /CREATE TABLE IF NOT EXISTS internship\.workplace_experiences/);
+    assert.match(schema, /rating_subject TEXT NOT NULL DEFAULT 'workplace'/);
+    assert.match(schema, /location_registration_id UUID/);
+    assert.match(schema, /operational_class_id UUID REFERENCES internship\.operational_classes/);
+    assert.match(schema, /CHECK \(rating_subject = 'workplace' OR workplace_id IS NULL\)/);
+    assert.ok(WORKPLACE_EXPERIENCE_COURSE_SCHEMA_SQL.trim().length > 0);
+    assert.ok(WORKPLACE_EXPERIENCE_CONTEXT_BACKFILL_SQL.trim().length > 0);
+    assert.ok(WORKPLACE_EXPERIENCE_CLASS_FK_SQL.trim().length > 0);
   });
 });
 
-describe('workplace experience location anchor migration', () => {
-  it('keeps the SQL migration identical to the runtime statements', () => {
-    const file = normalizeSql(fs.readFileSync(locationAnchorMigrationPath, 'utf8'));
-    assert.ok(file.includes(normalizeSql(WORKPLACE_EXPERIENCE_LOCATION_ANCHOR_SQL).trim()));
-  });
-
-  it('never writes rows', () => {
+describe('workplace experience location anchor', () => {
+  it('never writes rows in the runtime location-anchor SQL', () => {
     assert.doesNotMatch(WORKPLACE_EXPERIENCE_LOCATION_ANCHOR_SQL, /\bUPDATE\b|\bDELETE\b|\bINSERT\b/i);
   });
 
@@ -80,5 +71,11 @@ describe('workplace experience location anchor migration', () => {
       WORKPLACE_EXPERIENCE_LOCATION_ANCHOR_SQL,
       /CREATE UNIQUE INDEX uq_we_student_workplace_location_active/,
     );
+  });
+
+  it('keeps the canonical schema with the final subject-target check', () => {
+    const schema = normalizeSql(fs.readFileSync(schemaPath, 'utf8'));
+    assert.match(schema, /CHECK \(rating_subject = 'workplace' OR workplace_id IS NULL\)/);
+    assert.match(schema, /uq_we_student_course_location_active/);
   });
 });

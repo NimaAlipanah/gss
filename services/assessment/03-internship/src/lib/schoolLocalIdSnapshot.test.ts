@@ -91,21 +91,14 @@ test('pickStudentNationalId — شناسه یکتای اتباع ۸ تا ۱۲ ر
   assert.equal(pickStudentNationalId('12345678'), '12345678');
 });
 
-test('مایگریشن و اسکیما — ستون‌های local id سه فرایند، بدون DROP', () => {
+test('اسکیما و bootstrap — ستون‌های local id سه فرایند، بدون DROP', () => {
   const dir = dirname(fileURLToPath(import.meta.url));
-  const migration = readFileSync(
-    join(
-      dir,
-      '../../../../../databases/assessment/03-internship/migration/internship.school-local-ids-three-processes.20261005010900.sql',
-    ),
-    'utf8',
-  );
   const schema = readFileSync(
     join(dir, '../../../../../databases/assessment/03-internship/internship.schema.sql'),
     'utf8',
   );
   const bootstrap = readFileSync(join(dir, '../db/index.ts'), 'utf8');
-  for (const src of [migration, bootstrap]) {
+  for (const src of [schema, bootstrap]) {
     assert.match(src, /operational_classes[\s\S]*school_local_id/);
     assert.match(src, /guest_teacher_memberships[\s\S]*origin_school_local_id/);
     assert.match(src, /guest_teacher_memberships[\s\S]*host_school_local_id/);
@@ -114,9 +107,7 @@ test('مایگریشن و اسکیما — ستون‌های local id سه فر�
     assert.match(src, /class_student_grades[\s\S]*sida_school_local_id/);
     assert.match(src, /class_grade_finalized_snapshots[\s\S]*school_local_id/);
   }
-  assert.doesNotMatch(migration, /DROP COLUMN/);
-  assert.match(schema, /operational_classes[\s\S]*school_local_id/);
   assert.match(schema, /sida_school_local_id/);
   assert.match(schema, /student_national_id/);
-  assert.doesNotMatch(migration, /DROP TABLE/);
+  assert.doesNotMatch(schema, /DROP COLUMN/);
 });

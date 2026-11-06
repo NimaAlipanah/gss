@@ -127,43 +127,10 @@ COMMIT;
 `;
 
 const FLOW_DIR = path.join(ROOT, 'databases/assessment/03-internship/flow-data');
-const outPrimary = path.join(FLOW_DIR, 'internship-seed-classification-flow-v6.sql');
-const outAlias = path.join(FLOW_DIR, 'seed-workflow-internship-classification.sql');
-const outPointer = path.join(
-  FLOW_DIR,
-  'patches',
-  'internship.flow.classification-v1-pointer.20260728083528.sql',
-);
+const outCanonical = path.join(FLOW_DIR, 'seed-workflow-internship-classification.sql');
 
-fs.mkdirSync(path.join(FLOW_DIR, 'patches'), { recursive: true });
-fs.writeFileSync(outPrimary, sql, 'utf8');
-fs.writeFileSync(outAlias, sql, 'utf8');
-fs.writeFileSync(
-  outPointer,
-  `-- Seed pointer — internship classification
---
--- منبع حقیقت:
---   specs/medu-apps/education/internship/runtime/flow-specs/internship.classification.v1.json
---   specs/medu-apps/education/internship/runtime/form-specs/internship.classification.form.v1.json
---
--- سید SQL کامل (تولید از اسپک):
---   databases/assessment/03-internship/flow-data/internship-seed-classification-flow-v6.sql
---   databases/assessment/03-internship/flow-data/seed-workflow-internship-classification.sql
---
--- تولید / اعمال:
---   node scripts/generate-internship-classification-seed.mjs
---   node databases/assessment/03-internship/scripts/_seed-internship-classification-workflow-from-specs.mjs
---   psql -d flow_orchestrator -f databases/assessment/03-internship/flow-data/internship-seed-classification-flow-v6.sql
---
--- نتیجه فعلی:
---   flow: ${FLOW_KEY} v${FLOW_VERSION} (PUBLISHED)
---   form: ${FORM_KEY} v${FORM_VERSION} (PUBLISHED)
---   بدون handoff عوامل اداری — side_effect_finalize_class
-`,
-  'utf8',
-);
+fs.mkdirSync(FLOW_DIR, { recursive: true });
+fs.writeFileSync(outCanonical, sql, 'utf8');
 
-console.log(`wrote ${path.relative(ROOT, outPrimary)}`);
-console.log(`wrote ${path.relative(ROOT, outAlias)}`);
-console.log(`updated ${path.relative(ROOT, outPointer)}`);
+console.log(`wrote ${path.relative(ROOT, outCanonical)}`);
 console.log(`flow ${FLOW_KEY} v${FLOW_VERSION}, form ${FORM_KEY} v${FORM_VERSION}`);

@@ -667,14 +667,7 @@ test('چرخه کامل حالت‌ها: پیش‌نویس → تأیید v1 →
   assert.equal(canManagerEditStaffAssignmentProfile({ workflow_status: 'region_approved' }), false);
 });
 
-test('مایگریشن و اسکیما — جدول نسخه‌دار، بدون DELETE/UPDATE روی اسنپ‌شات', () => {
-  const migration = readFileSync(
-    join(
-      dir,
-      '../../../../../databases/assessment/03-internship/migration/internship.course-staff-approved-snapshots.20260921234600.sql',
-    ),
-    'utf8',
-  );
+test('اسکیما — جدول نسخه‌دار اسنپ‌شات، بدون DELETE/UPDATE روی اسنپ‌شات', () => {
   const schema = readFileSync(
     join(dir, '../../../../../databases/assessment/03-internship/internship.schema.sql'),
     'utf8',
@@ -685,15 +678,14 @@ test('مایگریشن و اسکیما — جدول نسخه‌دار، بدون
   const revisionSrc = readFileSync(join(dir, 'staffAssignmentPostCompletionService.ts'), 'utf8');
   const routesSrc = readFileSync(join(dir, '../routes/courseStaffProfiles.ts'), 'utf8');
 
-  for (const fileSrc of [migration, schema, bootstrap]) {
+  for (const fileSrc of [schema, bootstrap]) {
     assert.match(fileSrc, /CREATE TABLE IF NOT EXISTS internship\.course_staff_approved_snapshots/);
     assert.match(fileSrc, /UNIQUE \(profile_id, version\)/);
   }
   assert.match(bootstrap, /ensureCourseStaffApprovedSnapshotsTable/);
-  assert.doesNotMatch(migration, /DELETE FROM internship\.course_staff_approved_snapshots/i);
-  assert.doesNotMatch(migration, /UPDATE internship\.course_staff_approved_snapshots/i);
-  assert.match(migration, /NOT EXISTS/);
-  assert.match(migration, /officialSnapshotVersion/);
+  assert.match(finalizeSrc, /officialSnapshotVersion/);
+  assert.doesNotMatch(schema, /DELETE FROM internship\.course_staff_approved_snapshots/i);
+  assert.doesNotMatch(schema, /UPDATE internship\.course_staff_approved_snapshots/i);
 
   assert.doesNotMatch(resetSrc, /DELETE FROM internship\.course_staff_approved_snapshots/);
   assert.match(resetSrc, /form_data = '\{\}'::jsonb/);

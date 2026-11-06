@@ -127,43 +127,10 @@ COMMIT;
 `;
 
 const FLOW_DIR = path.join(ROOT, 'databases/assessment/03-internship/flow-data');
-const outPrimary = path.join(FLOW_DIR, `internship-seed-staff-assignment-flow-v${FLOW_VERSION}.sql`);
-const outAlias = path.join(FLOW_DIR, 'seed-workflow-internship-staff-assignment.sql');
-const outPointer = path.join(
-  FLOW_DIR,
-  'patches',
-  'internship.flow.staff-assignment-v1-pointer.20260729012904.sql',
-);
+const outCanonical = path.join(FLOW_DIR, 'seed-workflow-internship-staff-assignment.sql');
 
-fs.mkdirSync(path.join(FLOW_DIR, 'patches'), { recursive: true });
-fs.writeFileSync(outPrimary, sql, 'utf8');
-fs.writeFileSync(outAlias, sql, 'utf8');
-fs.writeFileSync(
-  outPointer,
-  `-- Seed pointer — internship staff assignment
---
--- منبع حقیقت:
---   specs/medu-apps/education/internship/runtime/flow-specs/internship.staff.assignment.v1.json
---   specs/medu-apps/education/internship/runtime/form-specs/internship.staff.assignment.form.v1.json
---
--- سید SQL کامل (تولید از اسپک):
---   databases/assessment/03-internship/flow-data/internship-seed-staff-assignment-flow-v${FLOW_VERSION}.sql
---   databases/assessment/03-internship/flow-data/seed-workflow-internship-staff-assignment.sql
---
--- تولید / اعمال:
---   node scripts/generate-internship-staff-assignment-seed.mjs
---   node databases/assessment/03-internship/scripts/_seed-internship-staff-assignment-workflow-from-specs.mjs
---   psql -d flow_orchestrator -f databases/assessment/03-internship/flow-data/internship-seed-staff-assignment-flow-v${FLOW_VERSION}.sql
---
--- نتیجه فعلی:
---   flow: ${FLOW_KEY} v${FLOW_VERSION} (PUBLISHED)
---   form: ${FORM_KEY} v${FORM_VERSION} (PUBLISHED)
---   تأیید منطقه → ثبت نهایی در DB (finalize_assignment → end_region_approved)
-`,
-  'utf8',
-);
+fs.mkdirSync(FLOW_DIR, { recursive: true });
+fs.writeFileSync(outCanonical, sql, 'utf8');
 
-console.log(`wrote ${path.relative(ROOT, outPrimary)}`);
-console.log(`wrote ${path.relative(ROOT, outAlias)}`);
-console.log(`updated ${path.relative(ROOT, outPointer)}`);
+console.log(`wrote ${path.relative(ROOT, outCanonical)}`);
 console.log(`flow ${FLOW_KEY} v${FLOW_VERSION}, form ${FORM_KEY} v${FORM_VERSION}`);
