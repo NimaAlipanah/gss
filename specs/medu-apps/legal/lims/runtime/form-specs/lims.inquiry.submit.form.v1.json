@@ -1,0 +1,22 @@
+{
+  "key": "lims.inquiry.submit.form.v1",
+  "name": "فرم ثبت استعلام حقوقی",
+  "domain": "lims",
+  "version": 1,
+  "spec": {
+    "relatedWorkflowKey": "lims.inquiry.lifecycle.v1",
+    "sections": [
+      {
+        "id": "main",
+        "title": "متن استعلام",
+        "fields": [
+          { "id": "title", "type": "text", "label": "عنوان", "required": true },
+          { "id": "question_text", "type": "textarea", "label": "شرح سوال", "required": true },
+          { "id": "category_id", "type": "select", "label": "دسته‌بندی", "required": true },
+          { "id": "applicant_type", "type": "select", "label": "نوع متقاضی", "required": true }
+        ]
+      }
+    ],
+    "decisions": ["SUBMIT", "SAVE_DRAFT", "CANCEL"]
+  }
+}

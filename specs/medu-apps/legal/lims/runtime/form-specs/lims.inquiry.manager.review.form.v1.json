@@ -1,0 +1,21 @@
+{
+  "key": "lims.inquiry.manager.review.form.v1",
+  "name": "فرم تأیید مدیرکل حقوقی",
+  "domain": "lims",
+  "version": 1,
+  "spec": {
+    "relatedWorkflowKey": "lims.inquiry.lifecycle.v1",
+    "sections": [
+      {
+        "id": "review",
+        "title": "تصمیم مدیرکل",
+        "fields": [
+          { "id": "decision_note", "type": "textarea", "label": "یادداشت تصمیم", "required": false },
+          { "id": "rejection_category", "type": "select", "label": "دسته علت رد", "required": false },
+          { "id": "digital_sign_confirm", "type": "checkbox", "label": "تأیید امضای دیجیتال", "required": false }
+        ]
+      }
+    ],
+    "decisions": ["APPROVE", "RETURN", "REJECT"]
+  }
+}

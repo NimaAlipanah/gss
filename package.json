@@ -24,6 +24,7 @@
     "dev:mf-workflow-studio": "npm run dev -w mf-workflow-studio",
     "dev:mf-flow-monitor": "npm run dev -w mf-flow-monitor",
     "dev:mf-internship": "npm run dev -w mf-internship",
+    "dev:mf-lims": "npm run dev -w mf-lims",
     "dev:services:internship": "concurrently -c auto \"npm run dev:gateway\" \"npm run dev:sso\" \"npm run dev:iam\" \"npm run dev:base-entity\" \"npm run dev:flow-runtime\" \"npm run dev:flow-admin\" \"npm run dev:flow-monitor\" \"npm run dev:internship-service\"",
     "dev:frontends:internship": "concurrently -c auto \"npm run dev:shell\" \"npm run dev:mf-iam\" \"npm run dev:mf-sso\" \"npm run dev:mf-base-entity\" \"npm run dev:mf-workflow-studio\" \"npm run dev:mf-flow-monitor\" \"npm run dev:mf-internship\"",
     "dev:frontends:internship:after-gateway": "wait-on -t 120000 http-get://127.0.0.1:4000/health && npm run dev:frontends:internship",
@@ -56,7 +57,8 @@
     "frontends/general/02-mf-base-entity",
     "frontends/general/03-mf-workflow-studio",
     "frontends/general/04-mf-flow-monitor",
-    "frontends/assessment/03-mf-internship"
+    "frontends/assessment/03-mf-internship",
+    "frontends/assessment/04-mf-lims"
   ],
   "engines": {
     "node": ">=18"

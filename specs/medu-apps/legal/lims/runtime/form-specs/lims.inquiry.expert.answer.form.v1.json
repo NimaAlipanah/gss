@@ -1,0 +1,21 @@
+{
+  "key": "lims.inquiry.expert.answer.form.v1",
+  "name": "فرم پاسخ کارشناس حقوقی (F01)",
+  "domain": "lims",
+  "version": 1,
+  "spec": {
+    "relatedWorkflowKey": "lims.inquiry.lifecycle.v1",
+    "sections": [
+      {
+        "id": "answer",
+        "title": "پاسخ کارشناسی",
+        "fields": [
+          { "id": "response_text", "type": "textarea", "label": "متن پاسخ", "required": true },
+          { "id": "legal_references", "type": "textarea", "label": "مستندات قانونی", "required": true },
+          { "id": "category_id", "type": "select", "label": "دسته‌بندی نهایی", "required": true }
+        ]
+      }
+    ],
+    "decisions": ["SAVE_DRAFT", "SUBMIT_TO_MANAGER", "REJECT"]
+  }
+}

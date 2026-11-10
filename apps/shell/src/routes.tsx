@@ -16,6 +16,7 @@ export const shellRoutes: ShellRoute[] = [
   { path: '/md-viewer', label: 'نمایشگر Markdown', icon: 'description' },
   { href: '/base-entity', label: 'موجودیت پایه', icon: 'category' },
   { href: '/internship', label: 'کارورزی و کارآموزی', icon: 'engineering' },
+  { href: '/lims', label: 'استعلامات حقوقی', icon: 'gavel' },
   { href: '/workflow', label: 'گردش‌کار', icon: 'account_tree' },
   { href: '/flow-monitor', label: 'پایش فلوها', icon: 'monitoring' },
 ];

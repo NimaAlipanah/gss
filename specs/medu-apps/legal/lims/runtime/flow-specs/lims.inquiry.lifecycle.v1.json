@@ -1,0 +1,97 @@
+{
+  "key": "lims.inquiry.lifecycle.v1",
+  "name": "چرخه عمر استعلام حقوقی",
+  "description": "ثبت → کارشناس → گیت مدیرکل → انتشار / رد / انقضا",
+  "domain": "lims",
+  "version": 1,
+  "initialNode": "start",
+  "terminalNodes": ["end_published", "end_rejected", "end_expired", "end_cancelled"],
+  "meta": {
+    "flowCode": "LIMS_INQUIRY_LIFECYCLE",
+    "roles": {
+      "APPLICANT": "متقاضی",
+      "EXPERT": "کارشناس حقوقی",
+      "MANAGER": "مدیرکل حقوقی"
+    },
+    "iamRoleBindings": {
+      "apps.lims.roles.user": "APPLICANT",
+      "apps.lims.roles.expert": "EXPERT",
+      "apps.lims.roles.manager": "MANAGER"
+    },
+    "sla": { "expertHours": 72, "managerHours": 48, "totalCycleDays": 30 }
+  },
+  "nodes": {
+    "start": { "id": "start", "type": "task.start", "name": "شروع", "next": "user_submit" },
+    "user_submit": {
+      "id": "user_submit",
+      "type": "task.form",
+      "name": "ثبت استعلام",
+      "config": {
+        "formKey": "lims.inquiry.submit.form.v1",
+        "assignedRole": "APPLICANT",
+        "decisions": ["SUBMIT", "SAVE_DRAFT", "CANCEL"]
+      },
+      "branches": [
+        { "decision": "SUBMIT", "target": "expert_work" },
+        { "decision": "SAVE_DRAFT", "target": "user_submit" },
+        { "decision": "CANCEL", "target": "end_cancelled" }
+      ]
+    },
+    "expert_work": {
+      "id": "expert_work",
+      "type": "task.form",
+      "name": "بررسی کارشناس حقوقی",
+      "config": {
+        "formKey": "lims.inquiry.expert.answer.form.v1",
+        "assignedRole": "EXPERT",
+        "decisions": ["SAVE_DRAFT", "SUBMIT_TO_MANAGER", "REJECT"]
+      },
+      "branches": [
+        { "decision": "SAVE_DRAFT", "target": "expert_work" },
+        { "decision": "SUBMIT_TO_MANAGER", "target": "manager_gate" },
+        { "decision": "REJECT", "target": "end_rejected" }
+      ]
+    },
+    "manager_gate": {
+      "id": "manager_gate",
+      "type": "task.form",
+      "name": "تأیید مدیرکل حقوقی",
+      "config": {
+        "formKey": "lims.inquiry.manager.review.form.v1",
+        "assignedRole": "MANAGER",
+        "decisions": ["APPROVE", "RETURN", "REJECT"]
+      },
+      "branches": [
+        { "decision": "APPROVE", "target": "publish" },
+        { "decision": "RETURN", "target": "expert_work" },
+        { "decision": "REJECT", "target": "end_rejected" }
+      ]
+    },
+    "publish": {
+      "id": "publish",
+      "type": "task.send",
+      "name": "انتشار پاسخ",
+      "config": {
+        "method": "POST",
+        "endpoint": "/api/v1/lims/inquiries/:id/publish",
+        "continueOnError": false
+      },
+      "next": "end_published"
+    },
+    "expire": {
+      "id": "expire",
+      "type": "task.send",
+      "name": "انقضای مهلت ۳۰ روزه",
+      "config": {
+        "method": "POST",
+        "endpoint": "/api/v1/lims/inquiries/:id/expire",
+        "continueOnError": false
+      },
+      "next": "end_expired"
+    },
+    "end_published": { "id": "end_published", "type": "task.end", "name": "پایان — منتشرشده" },
+    "end_rejected": { "id": "end_rejected", "type": "task.end", "name": "پایان — رد شده" },
+    "end_expired": { "id": "end_expired", "type": "task.end", "name": "پایان — منقضی" },
+    "end_cancelled": { "id": "end_cancelled", "type": "task.end", "name": "پایان — انصراف" }
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "specFolder": "lims",
+  "runtimeRoot": "runtime",
+  "documentationRoot": "documentation",
+  "flowVersions": { "lims.inquiry.lifecycle.v1": 1 },
+  "formVersions": {
+    "lims.inquiry.submit.form.v1": 1,
+    "lims.inquiry.expert.answer.form.v1": 1,
+    "lims.inquiry.manager.review.form.v1": 1
+  },
+  "flows": [
+    { "key": "lims.inquiry.lifecycle.v1", "path": "runtime/flow-specs/lims.inquiry.lifecycle.v1.json" }
+  ],
+  "forms": [
+    { "key": "lims.inquiry.submit.form.v1", "path": "runtime/form-specs/lims.inquiry.submit.form.v1.json" },
+    { "key": "lims.inquiry.expert.answer.form.v1", "path": "runtime/form-specs/lims.inquiry.expert.answer.form.v1.json" },
+    { "key": "lims.inquiry.manager.review.form.v1", "path": "runtime/form-specs/lims.inquiry.manager.review.form.v1.json" }
+  ]
+}
