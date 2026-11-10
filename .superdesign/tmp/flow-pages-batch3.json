@@ -1,0 +1,26 @@
+[
+  {
+    "title": "18 Portal Knowledge",
+    "prompt": "Persian RTL portal پایگاه دانش و قوانین. Portal top nav (not heavy staff sidebar) with ACTIVE دانش, datetime+theme toggle no photo, grain bg. Hero search+suggestions, category pills, rich result cards for PUBLISHED FAQs, view switcher, pagination. Beautiful citizen UX, innovative search affordances. Design system fidelity Brand B."
+  },
+  {
+    "title": "19 Portal Advanced Search",
+    "prompt": "Persian RTL جستجوی پیشرفته. Portal nav active جستجو. FAQ accordion + category pills + mini Shamsi calendar side. Segmented FAQ/results. Design system fidelity."
+  },
+  {
+    "title": "20 Portal New Inquiry",
+    "prompt": "Persian RTL ثبت استعلام جدید. Portal nav active ثبت. SSO read-only card, multi-step stepper, HEIR fields affordance, upload, similarity intercept modal visual. Design system fidelity."
+  },
+  {
+    "title": "21 Portal My Inquiries",
+    "prompt": "Persian RTL استعلام‌های من. Status chips, selectable list, workflow stepper, metadata. CTA new inquiry. Portal nav active. Design system fidelity."
+  },
+  {
+    "title": "22 Portal Inquiry Detail",
+    "prompt": "Persian RTL جزئیات پاسخ منتشرشده. Full Q&A, legal refs, useful votes, comments. Portal chrome. Design system fidelity."
+  },
+  {
+    "title": "23 Expert Desk Dark Mode",
+    "prompt": "Same Expert Desk layout as source draft but NIGHT/DARK mode: dark surfaces #0F172A/#1E293B, lively sidebar, theme toggle on moon, grain on dark, same widgets. Design system dark tokens. Beautiful not harsh pure black."
+  }
+]

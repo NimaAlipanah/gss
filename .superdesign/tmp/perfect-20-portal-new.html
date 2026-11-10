@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <title>LIMS | ثبت استعلام</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://code.iconify.design/iconify-icon/1.0.7/iconify-icon.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;700;900&display=swap');
+    body{font-family:'Vazirmatn',sans-serif;background:#F3F6FB;margin:0;color:#17212F}
+    .noise-bg{background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");opacity:.025}
+    .frosted{background:rgba(255,255,255,.82);backdrop-filter:blur(14px);border-bottom:1px solid #E6ECF5}
+    .nav-active{background:#2F6FED;color:#fff;box-shadow:0 4px 12px rgba(47,111,237,.3)}
+    .card{background:#fff;border:1px solid #E6ECF5;border-radius:24px;box-shadow:0 8px 30px rgba(29,79,145,.06)}
+  </style>
+</head>
+<body class="min-h-screen relative">
+  <div class="noise-bg fixed inset-0 pointer-events-none z-0"></div>
+  <header class="frosted sticky top-0 z-40"><div class="max-w-7xl mx-auto px-6 py-3.5 flex items-center justify-between gap-4">
+    <div class="flex items-center gap-3"><div class="w-10 h-10 rounded-xl bg-gradient-to-br from-[#1E3A5F] to-[#2F6FED] text-white flex items-center justify-center"><iconify-icon icon="lucide:scale" class="text-xl"></iconify-icon></div><div><p class="text-sm font-black text-[#1D4F91]">سامانه استعلامات حقوقی</p><p class="text-[10px] text-slate-400">درگاه متقاضی</p></div></div>
+    <nav class="hidden lg:flex items-center gap-1.5 bg-white/70 border border-slate-200 rounded-2xl p-1.5">
+      <a href="./perfect-18-portal-knowledge.html" class="px-4 py-2 rounded-xl text-xs font-bold text-slate-500">پایگاه دانش</a>
+      <a href="./perfect-19-portal-search.html" class="px-4 py-2 rounded-xl text-xs font-bold text-slate-500">جستجوی پیشرفته</a>
+      <a href="#" class="nav-active px-4 py-2 rounded-xl text-xs font-bold">ثبت استعلام جدید</a>
+      <a href="./perfect-21-portal-my.html" class="px-4 py-2 rounded-xl text-xs font-bold text-slate-500">استعلام‌های من</a>
+    </nav>
+    <div class="flex items-center gap-3 text-xs text-slate-500"><span class="px-3 py-2 rounded-xl border border-slate-200 bg-white">سه‌شنبه ۱۹ آبان ۱۴۰۵ | ۱۷:۰۲</span><button class="w-10 h-10 rounded-xl border bg-white"><iconify-icon icon="lucide:sun"></iconify-icon></button><div class="w-8 h-8 rounded-lg bg-[#EAF1FB] text-[#1D4F91] font-black text-[10px] flex items-center justify-center">ع م</div></div>
+  </div></header>
+  <main class="relative z-10 max-w-3xl mx-auto px-6 py-8 space-y-5">
+    <div>
+      <nav class="flex items-center gap-2 text-xs text-slate-400 mb-2"><span>درگاه متقاضی</span><iconify-icon icon="lucide:chevron-left" class="text-[10px]"></iconify-icon><span class="text-[#2F6FED] font-bold">ثبت استعلام جدید</span></nav>
+      <h1 class="text-2xl font-black">ثبت استعلام حقوقی جدید</h1>
+      <p class="text-sm text-slate-500 mt-1">اطلاعات هویتی از SSO خوانده می‌شود؛ فقط فیلدهای استعلام را تکمیل کنید.</p>
+    </div>
+    <section class="card p-5 bg-gradient-to-b from-white to-[#F8FBFF]">
+      <div class="flex items-center gap-2 mb-4 text-sm font-black"><iconify-icon icon="lucide:shield-check" class="text-[#2F6FED]"></iconify-icon> اطلاعات کاربر (SSO / فقط خواندنی)</div>
+      <div class="grid sm:grid-cols-3 gap-3">
+        <div class="rounded-2xl border border-slate-200 bg-slate-50/80 p-3"><p class="text-[10px] text-slate-400 font-bold mb-1">نام و نام خانوادگی</p><p class="font-black text-sm">علی محمدی</p></div>
+        <div class="rounded-2xl border border-slate-200 bg-slate-50/80 p-3"><p class="text-[10px] text-slate-400 font-bold mb-1">کد ملی</p><p class="font-black text-sm tabular-nums">۰۰۱۲۳۴۵۶۷۸</p></div>
+        <div class="rounded-2xl border border-slate-200 bg-slate-50/80 p-3"><p class="text-[10px] text-slate-400 font-bold mb-1">استان</p><p class="font-black text-sm">تهران</p></div>
+      </div>
+    </section>
+    <section class="card p-6 space-y-5">
+      <div class="flex items-center gap-6">
+        <div class="flex items-center gap-2 text-[#2F6FED] font-bold text-sm"><span class="w-8 h-8 rounded-full bg-[#2F6FED] text-white flex items-center justify-center text-xs shadow-lg shadow-blue-500/30">۱</span> نوع و دسته</div>
+        <div class="h-px flex-1 bg-slate-200"></div>
+        <div class="flex items-center gap-2 text-slate-400 font-bold text-sm"><span class="w-8 h-8 rounded-full bg-slate-200 text-slate-500 flex items-center justify-center text-xs">۲</span> متن و پیوست</div>
+      </div>
+      <p class="text-xs text-slate-500">نوع متقاضی و دسته‌بندی حقوقی را مشخص کنید.</p>
+      <div>
+        <label class="block text-xs font-bold text-slate-500 mb-2">نوع متقاضی</label>
+        <select class="w-full h-12 rounded-2xl border border-slate-200 bg-slate-50/50 px-4 text-sm font-bold"><option>فرهنگی</option><option>دانش‌آموز</option><option>وارث فرهنگی</option><option>عموم</option></select>
+      </div>
+      <div>
+        <label class="block text-xs font-bold text-slate-500 mb-2">دسته‌بندی موضوعی</label>
+        <select class="w-full h-12 rounded-2xl border border-slate-200 bg-slate-50/50 px-4 text-sm font-bold"><option>استخدامی</option><option>اداری</option><option>انضباطی</option><option>املاک</option></select>
+      </div>
+      <div class="flex items-center justify-between pt-2">
+        <div class="flex gap-2">
+          <button class="h-11 px-4 rounded-xl border border-slate-200 text-sm font-bold text-slate-300" disabled>مرحله قبل</button>
+          <button class="h-11 px-4 rounded-xl border border-slate-200 text-sm font-bold text-slate-500 bg-white">انصراف</button>
+        </div>
+        <button class="h-11 px-6 rounded-xl bg-[#2F6FED] text-white text-sm font-bold shadow-lg shadow-blue-500/25 flex items-center gap-2">مرحله بعد <iconify-icon icon="lucide:arrow-left"></iconify-icon></button>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

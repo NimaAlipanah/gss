@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <title>LIMS | جستجوی پیشرفته</title>
+  <link rel="stylesheet" href="./portal-shared.css" />
+  <style>
+    .seg { display: inline-flex; background: #fff; border: 1px solid var(--color-border); border-radius: 14px; padding: 4px; gap: 4px; margin-bottom: 16px; }
+    .seg button { border: 0; background: transparent; padding: 8px 14px; border-radius: 10px; font-weight: 700; font-size: 12px; cursor: pointer; color: var(--color-muted); }
+    .seg button.on { background: var(--color-action); color: #fff; }
+    .acc { padding: 0; overflow: hidden; margin-bottom: 10px; }
+    .acc-h { padding: 16px 18px; display: flex; justify-content: space-between; align-items: center; cursor: pointer; }
+    .acc-h strong { font-size: 14px; }
+    .acc-h span { font-size: 11px; color: var(--color-muted); }
+    .side { padding: 16px; }
+    .cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; font-size: 11px; text-align: center; }
+    .cal b { width: 28px; height: 28px; margin: auto; display: grid; place-items: center; border-radius: 999px; }
+    .cal b.on { background: var(--color-action); color: #fff; }
+  </style>
+</head>
+<body>
+  <div class="noise"></div>
+  <header class="topbar"><div class="topbar-inner">
+    <div class="brand"><span class="brand-mark">⚖️</span> سامانه استعلامات حقوقی</div>
+    <nav class="nav">
+      <a href="./18-portal-knowledge.html">پایگاه دانش و قوانین</a>
+      <a class="active" href="#">جستجوی پیشرفته</a>
+      <a href="./20-portal-new.html">ثبت استعلام جدید</a>
+      <a href="./21-portal-my.html">استعلام‌های من</a>
+    </nav>
+    <div class="meta"><span>سه‌شنبه ۱۹ آبان ۱۴۰۵ · ۱۶:۵۰</span><button class="theme-btn" type="button">☀ / ☾</button><span class="chip">متقاضی</span></div>
+  </div></header>
+  <main class="main">
+    <p class="sub" style="margin-bottom:8px;font-weight:700;color:var(--color-action)">درگاه متقاضی › جستجوی پیشرفته</p>
+    <h1 class="h1">جستجوی پایگاه دانش حقوقی</h1>
+    <p class="sub">مرور FAQ یا نتایج جستجو با فیلتر دسته و تقویم شمسی</p>
+    <div class="grid-2">
+      <div>
+        <div class="seg"><button class="on" type="button">مرور FAQ</button><button type="button">نتایج جستجو</button></div>
+        <div class="pills" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px">
+          <button class="pill on" type="button">همه</button>
+          <button class="pill" type="button">استخدامی</button>
+          <button class="pill" type="button">اداری</button>
+          <button class="pill" type="button">املاک</button>
+          <button class="pill" type="button">مدارس غیردولتی</button>
+        </div>
+        <div class="card acc"><div class="acc-h"><div><strong>مجوز اجاره فضای مازاد مدارس</strong><br /><span>املاک · ۱۴۰۲/۰۵/۰۱</span></div><span>▾</span></div></div>
+        <div class="card acc"><div class="acc-h"><div><strong>شرایط بازنشستگی پیش از موعد</strong><br /><span>استخدامی · ۱۴۰۳/۰۱/۲۰</span></div><span>▾</span></div></div>
+        <div class="card acc"><div class="acc-h"><div><strong>ضوابط شهریه مدارس غیردولتی</strong><br /><span>مدارس غیردولتی · ۱۴۰۲/۰۴/۲۵</span></div><span>▾</span></div></div>
+        <div class="card acc"><div class="acc-h"><div><strong>نحوه رسیدگی به تخلفات اداری</strong><br /><span>انضباطی · ۱۴۰۳/۰۳/۰۸</span></div><span>▾</span></div></div>
+      </div>
+      <aside>
+        <div class="card side" style="margin-bottom:12px">
+          <strong style="display:block;margin-bottom:10px">آبان ۱۴۰۵</strong>
+          <div class="cal">
+            <span>ش</span><span>ی</span><span>د</span><span>س</span><span>چ</span><span>پ</span><span>ج</span>
+            <span></span><span></span><span>۱</span><span>۲</span><span>۳</span><span>۴</span><span>۵</span>
+            <span>۶</span><span>۷</span><span>۸</span><span>۹</span><span>۱۰</span><span>۱۱</span><span>۱۲</span>
+            <span>۱۳</span><span>۱۴</span><span>۱۵</span><span>۱۶</span><span>۱۷</span><span>۱۸</span><b class="on">۱۹</b>
+          </div>
+        </div>
+        <div class="card side" style="font-size:12px;color:var(--color-muted);line-height:1.7">تقویم شمسی برای مرجع زمانی سریع در جستجو و پیگیری پرونده‌ها.</div>
+      </aside>
+    </div>
+  </main>
+</body>
+</html>

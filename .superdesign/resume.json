@@ -1,0 +1,34 @@
+{
+  "version": 1,
+  "projectId": "4eaecce5-3a8f-48c7-ab3b-876b5b1dfd48",
+  "canvas": "https://superdesign.dev/teams/337f5a18-7e36-41ef-890e-542c664182ee/projects/4eaecce5-3a8f-48c7-ab3b-876b5b1dfd48",
+  "creditsBlockedAt": null,
+  "localCompletions": {
+    "18-portal-knowledge": "assets/lims-ui-18-portal-knowledge.jpg + .superdesign/tmp/18-portal-knowledge.html",
+    "19-portal-search": "assets/lims-ui-19-portal-search.jpg + .superdesign/tmp/19-portal-search.html",
+    "20-portal-new": "assets/lims-ui-20-portal-new.jpg + .superdesign/tmp/20-portal-new.html",
+    "21-portal-my": "assets/lims-ui-21-portal-my.jpg + .superdesign/tmp/21-portal-my.html",
+    "22-portal-detail": "assets/lims-ui-22-portal-detail.jpg",
+    "23-dark-desk": "assets/lims-ui-23-dark-desk.jpg"
+  },
+  "targets": {
+    "01-expert-desk": { "draftId": "4e8207f5-ebe9-4730-a70e-ab9b362e6634", "preview": "https://p.superdesign.dev/draft/4e8207f5-ebe9-4730-a70e-ab9b362e6634" },
+    "02-expert-inbox": { "draftId": "a9af1a1a-99fa-4ac2-b5b7-0cba01472947", "preview": "https://p.superdesign.dev/draft/a9af1a1a-99fa-4ac2-b5b7-0cba01472947" },
+    "03-expert-f01": { "draftId": "b42b031b-40eb-49eb-8f27-6605793d997d", "preview": "https://p.superdesign.dev/draft/b42b031b-40eb-49eb-8f27-6605793d997d" },
+    "04-manager-dashboard": { "draftId": "bdbde09c-6d14-48f9-aa9a-b83f6dbe9bd3", "preview": "https://p.superdesign.dev/draft/bdbde09c-6d14-48f9-aa9a-b83f6dbe9bd3" },
+    "05-manager-inbox": { "draftId": "151bf402-b0b8-4d03-aee8-6601c92811d9", "preview": "https://p.superdesign.dev/draft/151bf402-b0b8-4d03-aee8-6601c92811d9" },
+    "06-manager-decision": { "draftId": "96d22ace-225f-4034-9c85-83753dcbe547", "preview": "https://p.superdesign.dev/draft/96d22ace-225f-4034-9c85-83753dcbe547" },
+    "07-unassigned": { "draftId": "a7e782a2-1044-4fd2-b8b5-d0aea6662b73", "preview": "https://p.superdesign.dev/draft/a7e782a2-1044-4fd2-b8b5-d0aea6662b73" },
+    "08-comments": { "draftId": "d9d2a527-8a90-49ec-a985-513da45152ea", "preview": "https://p.superdesign.dev/draft/d9d2a527-8a90-49ec-a985-513da45152ea" },
+    "09-reports": { "draftId": "9197f3b9-6c83-4ede-a2d6-da594c1fa566", "preview": "https://p.superdesign.dev/draft/9197f3b9-6c83-4ede-a2d6-da594c1fa566" },
+    "10-system-dashboard": { "draftId": "60198f7d-5fc2-499d-a6e5-3609d23db0a3", "preview": "https://p.superdesign.dev/draft/60198f7d-5fc2-499d-a6e5-3609d23db0a3" },
+    "11-sla": { "draftId": "c2971bcb-288b-45ae-8194-348f52c3bbda", "preview": "https://p.superdesign.dev/draft/c2971bcb-288b-45ae-8194-348f52c3bbda" },
+    "12-messengers": { "draftId": "9ce9d672-a995-4c70-b1b8-ccfd63d29f1b", "preview": "https://p.superdesign.dev/draft/9ce9d672-a995-4c70-b1b8-ccfd63d29f1b" },
+    "13-audit": { "draftId": "00c60fe6-773e-4ee4-8983-3c1ce37e537d", "preview": "https://p.superdesign.dev/draft/00c60fe6-773e-4ee4-8983-3c1ce37e537d" },
+    "14-roles": { "draftId": "dbc30b96-2073-4e78-b166-131f2de6800e", "preview": "https://p.superdesign.dev/draft/dbc30b96-2073-4e78-b166-131f2de6800e" },
+    "15-transfer": { "draftId": "598cb70a-dd1b-4ac4-bdd3-7530b3dc0b18", "preview": "https://p.superdesign.dev/draft/598cb70a-dd1b-4ac4-bdd3-7530b3dc0b18" },
+    "16-peykar": { "draftId": "9ca8506a-b1c3-4bf2-bf8b-444855262bf1", "preview": "https://p.superdesign.dev/draft/9ca8506a-b1c3-4bf2-bf8b-444855262bf1" },
+    "17-categories": { "draftId": "65f120d8-457f-4dee-bb67-40962b94922c", "preview": "https://p.superdesign.dev/draft/65f120d8-457f-4dee-bb67-40962b94922c" }
+  },
+  "pending": []
+}

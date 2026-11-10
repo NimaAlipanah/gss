@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <title>LIMS | ثبت استعلام</title>
+  <link rel="stylesheet" href="./portal-shared.css" />
+  <style>
+    .sso { padding: 16px 18px; margin-bottom: 16px; background: linear-gradient(180deg,#fff,#F8FBFF); }
+    .sso-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 12px; }
+    .field { background: #F8FAFC; border: 1px solid var(--color-border); border-radius: 12px; padding: 10px 12px; }
+    .field small { display:block; color:var(--color-muted); font-size:11px; margin-bottom:4px; }
+    .field b { font-size:14px; }
+    .stepper { display:flex; gap:24px; margin-bottom:20px; align-items:center; }
+    .step { display:flex; align-items:center; gap:8px; color:var(--color-muted); font-weight:700; font-size:13px; }
+    .step.on { color: var(--color-action); }
+    .num { width:28px;height:28px;border-radius:999px;display:grid;place-items:center;background:#E6ECF5;font-size:12px; }
+    .step.on .num { background: var(--color-action); color:#fff; }
+    .form { padding: 22px; }
+    .actions { display:flex; justify-content:space-between; margin-top:20px; gap:10px; }
+  </style>
+</head>
+<body>
+  <div class="noise"></div>
+  <header class="topbar"><div class="topbar-inner">
+    <div class="brand"><span class="brand-mark">⚖️</span> سامانه استعلامات حقوقی</div>
+    <nav class="nav">
+      <a href="./18-portal-knowledge.html">پایگاه دانش و قوانین</a>
+      <a href="./19-portal-search.html">جستجوی پیشرفته</a>
+      <a class="active" href="#">ثبت استعلام جدید</a>
+      <a href="./21-portal-my.html">استعلام‌های من</a>
+    </nav>
+    <div class="meta"><span>سه‌شنبه ۱۹ آبان ۱۴۰۵ · ۱۷:۰۲</span><button class="theme-btn" type="button">☀ / ☾</button><span class="chip">متقاضی</span></div>
+  </div></header>
+  <main class="main" style="max-width:860px">
+    <p class="sub" style="margin-bottom:8px;font-weight:700;color:var(--color-action)">درگاه متقاضی › ثبت استعلام</p>
+    <h1 class="h1">ثبت استعلام حقوقی جدید</h1>
+    <p class="sub">اطلاعات هویتی از SSO خوانده می‌شود؛ فقط فیلدهای استعلام را تکمیل کنید.</p>
+    <section class="card sso">
+      <div style="font-weight:800;margin-bottom:12px;font-size:13px">اطلاعات کاربر (SSO / فقط خواندنی)</div>
+      <div class="sso-grid">
+        <div class="field"><small>نام و نام خانوادگی</small><b>علی محمدی</b></div>
+        <div class="field"><small>کد ملی</small><b>۰۰۱۲۳۴۵۶۷۸</b></div>
+        <div class="field"><small>استان</small><b>تهران</b></div>
+      </div>
+    </section>
+    <section class="card form">
+      <div class="stepper">
+        <div class="step on"><span class="num">۱</span> نوع و دسته</div>
+        <div class="step"><span class="num">۲</span> متن و پیوست</div>
+      </div>
+      <p style="font-size:13px;color:var(--color-muted);margin:0 0 16px">نوع متقاضی و دسته‌بندی حقوقی را مشخص کنید.</p>
+      <label class="label">نوع متقاضی</label>
+      <select class="select" style="margin-bottom:14px"><option>فرهنگی</option><option>دانش‌آموز</option><option>وارث فرهنگی</option><option>عموم</option></select>
+      <label class="label">دسته‌بندی موضوعی</label>
+      <select class="select"><option>استخدامی</option><option>اداری</option><option>انضباطی</option><option>املاک</option></select>
+      <div class="actions">
+        <div style="display:flex;gap:8px">
+          <button class="btn-ghost" type="button" disabled>مرحله قبل</button>
+          <button class="btn-ghost" type="button">انصراف</button>
+        </div>
+        <button class="btn-primary" type="button">مرحله بعد</button>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

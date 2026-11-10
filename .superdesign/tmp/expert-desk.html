@@ -1,0 +1,608 @@
+<!DOCTYPE html><html lang="fa" dir="rtl"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LIMS | میز کار کارشناس</title>
+  <meta name="view-transition" content="same-origin">
+  <!-- Prefetch flow pages for instant navigation -->
+  <link rel="prefetch" href="https://p.superdesign.dev/draft/a9af1a1a-99fa-4ac2-b5b7-0cba01472947" as="document">
+  <link rel="prefetch" href="https://p.superdesign.dev/draft/b42b031b-40eb-49eb-8f27-6605793d997d" as="document">
+  <link rel="prefetch" href="https://p.superdesign.dev/draft/bdbde09c-6d14-48f9-aa9a-b83f6dbe9bd3" as="document">
+  <link rel="prefetch" href="https://p.superdesign.dev/draft/151bf402-b0b8-4d03-aee8-6601c92811d9" as="document">
+  <link rel="prefetch" href="https://p.superdesign.dev/draft/96d22ace-225f-4034-9c85-83753dcbe547" as="document">
+  <link rel="prefetch" href="https://p.superdesign.dev/draft/a7e782a2-1044-4fd2-b8b5-d0aea6662b73" as="document">
+  <link rel="prefetch" href="https://p.superdesign.dev/draft/d9d2a527-8a90-49ec-a985-513da45152ea" as="document">
+  <link rel="prefetch" href="https://p.superdesign.dev/draft/9197f3b9-6c83-4ede-a2d6-da594c1fa566" as="document">
+  <link rel="prefetch" href="https://p.superdesign.dev/draft/60198f7d-5fc2-499d-a6e5-3609d23db0a3" as="document">
+  <link rel="prefetch" href="https://p.superdesign.dev/draft/c2971bcb-288b-45ae-8194-348f52c3bbda" as="document">
+  <link rel="prefetch" href="https://p.superdesign.dev/draft/9ce9d672-a995-4c70-b1b8-ccfd63d29f1b" as="document">
+  <link rel="prefetch" href="https://p.superdesign.dev/draft/00c60fe6-773e-4ee4-8983-3c1ce37e537d" as="document">
+  <link rel="prefetch" href="https://p.superdesign.dev/draft/dbc30b96-2073-4e78-b166-131f2de6800e" as="document">
+  <link rel="prefetch" href="https://p.superdesign.dev/draft/598cb70a-dd1b-4ac4-bdd3-7530b3dc0b18" as="document">
+  <link rel="prefetch" href="https://p.superdesign.dev/draft/9ca8506a-b1c3-4bf2-bf8b-444855262bf1" as="document">
+  <link rel="prefetch" href="https://p.superdesign.dev/draft/65f120d8-457f-4dee-bb67-40962b94922c" as="document">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://code.iconify.design/iconify-icon/1.0.7/iconify-icon.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Vazirmatn:wght@100;300;400;500;700;900&display=swap');
+
+    :root {
+      --color-primary: #1D4F91;
+      --color-action: #2F6FED;
+      --color-soft: #EAF1FB;
+      --color-bg: #F3F6FB;
+      --color-surface: #FFFFFF;
+      --color-border: #E6ECF5;
+      --color-fg: #17212F;
+      --color-muted: #66758A;
+      --sidebar-start: #1E3A5F;
+      --sidebar-end: #254A73;
+      --card-shadow: 0 8px 30px rgba(29,79,145,0.06);
+      --font-main: 'Vazirmatn', sans-serif;
+    }
+
+    body {
+      font-family: var(--font-main);
+      background-color: var(--color-bg);
+      color: var(--color-fg);
+      margin: 0;
+    }
+
+    .noise-bg {
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+      opacity: 0.02;
+    }
+
+    .sidebar-gradient {
+      background: linear-gradient(180deg, var(--sidebar-start) 0%, var(--sidebar-end) 100%);
+    }
+
+    .active-nav-pill {
+      background: var(--color-action);
+      box-shadow: 0 4px 12px rgba(47, 111, 237, 0.3);
+    }
+
+    .frosted-topbar {
+      background: rgba(255, 255, 255, 0.8);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--color-border);
+    }
+
+    .custom-scrollbar::-webkit-scrollbar {
+      width: 4px;
+    }
+
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 10px;
+    }
+
+    .pulse-urgent {
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+      0% { box-shadow: 0 0 0 0 rgba(180, 58, 58, 0.4); }
+      70% { box-shadow: 0 0 0 10px rgba(180, 58, 58, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(180, 58, 58, 0); }
+    }
+
+    .metric-sparkline {
+      mask-image: linear-gradient(to top, transparent, black);
+    }
+
+    @view-transition { navigation: auto; }
+    ::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+    
+    /* Persistent Elements */
+    .sidebar-gradient { view-transition-name: main-sidebar; }
+    .frosted-topbar { view-transition-name: top-header; }
+    
+    /* Dynamic Content */
+    .page-content { view-transition-name: main-content; }
+    ::view-transition-old(main-content) { animation: 0.25s ease-out both fade-out; }
+    ::view-transition-new(main-content) { animation: 0.25s ease-in 0.1s both fade-in; }
+    @keyframes fade-out { from { opacity: 1; } to { opacity: 0; } }
+    @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+  </style>
+</head>
+<body>
+  <div class="flex min-h-screen relative overflow-hidden" data-sd-id="1">
+    <!-- Texture Layer -->
+    <div class="noise-bg fixed inset-0 pointer-events-none z-0" data-sd-id="2"></div>
+
+    <!-- RIGHT SIDEBAR -->
+    <aside class="sidebar-gradient w-[264px] h-screen fixed right-0 top-0 z-50 text-white flex flex-col shadow-2xl transition-all" data-sd-id="3">
+      <div class="p-6 flex items-center gap-3 border-b border-white/10" data-sd-id="4">
+        <div class="w-10 h-10 bg-white/10 rounded-xl flex items-center justify-center" data-sd-id="5">
+          <iconify-icon icon="lucide:scale" class="text-2xl"></iconify-icon>
+        </div>
+        <div data-sd-id="6">
+          <h1 class="font-bold text-lg leading-tight" data-sd-id="7">درگاه سها</h1>
+          <p class="text-xs text-white/60" data-sd-id="8">سامانه استعلامات حقوقی</p>
+        </div>
+      </div>
+
+      <nav class="flex-1 py-6 px-3 space-y-2 overflow-y-auto custom-scrollbar" data-sd-id="9">
+        <a href="#" id="nav-desk" href="#" class="active-nav-pill flex items-center justify-between px-4 py-3.5 rounded-2xl transition-all group" data-sd-id="10">
+          <div class="flex items-center gap-3" data-sd-id="11">
+            <iconify-icon icon="lucide:layout-dashboard" class="text-xl"></iconify-icon>
+            <span class="font-medium" data-sd-id="12">میز کار من</span>
+          </div>
+          <span class="bg-white/20 text-[10px] px-2 py-0.5 rounded-full" data-sd-id="13">۴</span>
+        </a>
+
+        <a href="#" id="nav-inbox" href="https://p.superdesign.dev/draft/a9af1a1a-99fa-4ac2-b5b7-0cba01472947" class="flex items-center justify-between px-4 py-3.5 rounded-2xl hover:bg-white/5 transition-all text-white/80" data-sd-id="14">
+          <div class="flex items-center gap-3" data-sd-id="15">
+            <iconify-icon icon="lucide:inbox" class="text-xl"></iconify-icon>
+            <span data-sd-id="16">کارتابل وارده</span>
+          </div>
+          <span class="bg-white/10 text-[10px] px-2 py-0.5 rounded-full" data-sd-id="17">۱۲</span>
+        </a>
+
+        <a href="#" id="nav-feedback" href="https://p.superdesign.dev/draft/d9d2a527-8a90-49ec-a985-513da45152ea" class="flex items-center justify-between px-4 py-3.5 rounded-2xl hover:bg-white/5 transition-all text-white/80" data-sd-id="18">
+          <div class="flex items-center gap-3" data-sd-id="19">
+            <iconify-icon icon="lucide:message-square" class="text-xl"></iconify-icon>
+            <span data-sd-id="20">نظرات حساس</span>
+          </div>
+          <span class="bg-red-500/80 text-[10px] px-2 py-0.5 rounded-full" data-sd-id="21">۱</span>
+        </a>
+
+        <a href="https://p.superdesign.dev/draft/9ca8506a-b1c3-4bf2-bf8b-444855262bf1" id="nav-peykar" class="flex items-center justify-between px-4 py-3.5 rounded-2xl hover:bg-white/5 transition-all text-white/80">
+          <div class="flex items-center gap-3">
+            <iconify-icon icon="lucide:alert-triangle" class="text-xl"></iconify-icon>
+            <span>خطاهای پیکر</span>
+          </div>
+          <span class="bg-orange-500/80 text-[10px] px-2 py-0.5 rounded-full">۲</span>
+        </a>
+
+        <a href="https://p.superdesign.dev/draft/65f120d8-457f-4dee-bb67-40962b94922c" id="nav-categories" class="flex items-center gap-3 px-4 py-3.5 rounded-2xl hover:bg-white/5 transition-all text-white/80">
+          <iconify-icon icon="lucide:folder-tree" class="text-xl"></iconify-icon>
+          <span>درخت دسته‌بندی</span>
+        </a>
+
+        <a href="#" id="nav-kb" class="flex items-center gap-3 px-4 py-3.5 rounded-2xl hover:bg-white/5 transition-all text-white/80" data-sd-id="22">
+          <iconify-icon icon="lucide:book-open" class="text-xl"></iconify-icon>
+          <span data-sd-id="23">پایگاه دانش</span>
+        </a>
+
+        <a href="#" id="nav-reports" href="https://p.superdesign.dev/draft/9197f3b9-6c83-4ede-a2d6-da594c1fa566" class="flex items-center gap-3 px-4 py-3.5 rounded-2xl hover:bg-white/5 transition-all text-white/80" data-sd-id="24">
+          <iconify-icon icon="lucide:bar-chart-3" class="text-xl"></iconify-icon>
+          <span data-sd-id="25">گزارشات ۱۲گانه</span>
+        </a>
+
+        <div class="pt-4 border-t border-white/5 mt-4" data-sd-id="26">
+          <p class="px-4 text-[10px] uppercase tracking-widest text-white/40 mb-2" data-sd-id="27">مدیریت سیستم</p>
+          <a href="https://p.superdesign.dev/draft/60198f7d-5fc2-499d-a6e5-3609d23db0a3" id="nav-sys-dash" class="flex items-center gap-3 px-4 py-3.5 rounded-2xl hover:bg-white/5 transition-all text-white/80">
+            <iconify-icon icon="lucide:monitor" class="text-xl"></iconify-icon>
+            <span>داشبورد سیستم</span>
+          </a>
+          <a href="https://p.superdesign.dev/draft/c2971bcb-288b-45ae-8194-348f52c3bbda" id="nav-sla" class="flex items-center gap-3 px-4 py-3.5 rounded-2xl hover:bg-white/5 transition-all text-white/80">
+            <iconify-icon icon="lucide:timer" class="text-xl"></iconify-icon>
+            <span>تنظیمات SLA</span>
+          </a>
+          <a href="https://p.superdesign.dev/draft/9ce9d672-a995-4c70-b1b8-ccfd63d29f1b" id="nav-messengers" class="flex items-center gap-3 px-4 py-3.5 rounded-2xl hover:bg-white/5 transition-all text-white/80">
+            <iconify-icon icon="lucide:send" class="text-xl"></iconify-icon>
+            <span>پیام‌رسان‌ها</span>
+          </a>
+          <a href="https://p.superdesign.dev/draft/00c60fe6-773e-4ee4-8983-3c1ce37e537d" id="nav-audit" class="flex items-center gap-3 px-4 py-3.5 rounded-2xl hover:bg-white/5 transition-all text-white/80">
+            <iconify-icon icon="lucide:fingerprint" class="text-xl"></iconify-icon>
+            <span>ردپای سیستم</span>
+          </a>
+          <a href="https://p.superdesign.dev/draft/dbc30b96-2073-4e78-b166-131f2de6800e" id="nav-roles" class="flex items-center gap-3 px-4 py-3.5 rounded-2xl hover:bg-white/5 transition-all text-white/80">
+            <iconify-icon icon="lucide:users-2" class="text-xl"></iconify-icon>
+            <span>نقش‌ها و دسترسی</span>
+          </a>
+          <a href="https://p.superdesign.dev/draft/598cb70a-dd1b-4ac4-bdd3-7530b3dc0b18" id="nav-transfer" class="flex items-center gap-3 px-4 py-3.5 rounded-2xl hover:bg-white/5 transition-all text-white/80">
+            <iconify-icon icon="lucide:move-right" class="text-xl"></iconify-icon>
+            <span>انتقال کارتابل</span>
+          </a>
+        </div>
+      </nav>
+
+      <div class="p-4" data-sd-id="30">
+        <a href="#" id="nav-logout" class="flex items-center gap-3 px-4 py-3.5 rounded-2xl bg-white/5 hover:bg-red-500/20 text-white/80 hover:text-red-300 transition-all border border-white/10" data-sd-id="31">
+          <iconify-icon icon="lucide:log-out" class="text-xl"></iconify-icon>
+          <span data-sd-id="32">خروج از حساب</span>
+        </a>
+      </div>
+    </aside>
+
+    <!-- MAIN CONTENT -->
+    <main class="flex-1 pr-[264px] z-10 relative page-content" data-sd-id="33">
+      <!-- TOPBAR -->
+      <header class="frosted-topbar sticky top-0 z-40 px-8 py-3.5 flex items-center justify-between" data-sd-id="34">
+        <div class="flex items-center gap-8" data-sd-id="35">
+          <div class="flex items-center gap-2 text-[#17212F]" data-sd-id="36">
+            <span class="text-sm font-medium" data-sd-id="37">سه‌شنبه، ۱۹ آبان ۱۴۰۵</span>
+            <span class="text-xs text-slate-400" data-sd-id="38">|</span>
+            <span class="text-sm" data-sd-id="39">۱۶:۴۵</span>
+          </div>
+          <div class="relative group" data-sd-id="40">
+            <div class="absolute inset-y-0 right-3 flex items-center pointer-events-none" data-sd-id="41">
+              <iconify-icon icon="lucide:search" class="text-slate-400"></iconify-icon>
+            </div>
+            <input type="text" placeholder="جستجوی پرونده یا کد پیگیری..." class="bg-slate-100/50 border border-slate-200 rounded-xl pr-10 pl-16 py-2 text-sm w-80 focus:ring-2 focus:ring-[#2F6FED]/20 focus:outline-none transition-all" data-sd-id="42">
+            <div class="absolute inset-y-0 left-3 flex items-center" data-sd-id="43">
+              <span class="text-[10px] bg-slate-200 text-slate-500 px-1.5 py-0.5 rounded border border-slate-300" data-sd-id="44">Ctrl+K</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-4" data-sd-id="45">
+          <button class="w-10 h-10 rounded-xl border border-slate-200 flex items-center justify-center hover:bg-white transition-all text-slate-500" data-sd-id="46">
+            <iconify-icon icon="lucide:sun" class="text-lg"></iconify-icon>
+          </button>
+          
+          <div class="h-10 px-4 rounded-xl border border-slate-200 bg-white flex items-center gap-3" data-sd-id="47">
+             <div class="text-left rtl:text-right" data-sd-id="48">
+               <p class="text-xs font-bold text-slate-800" data-sd-id="49">ک. کارشناس حقوقی</p>
+               <p class="text-[10px] text-slate-400" data-sd-id="50">کارشناس ارشد ستاد</p>
+             </div>
+             <div class="w-8 h-8 rounded-lg bg-[#EAF1FB] flex items-center justify-center text-[#1D4F91] font-bold text-xs" data-sd-id="51">
+               ک ح
+             </div>
+          </div>
+        </div>
+      </header>
+
+      <div class="p-8 max-w-7xl mx-auto space-y-8" data-sd-id="52">
+        <!-- HEADER -->
+        <div class="flex items-end justify-between" data-sd-id="53">
+          <div data-sd-id="54">
+            <nav class="flex items-center gap-2 text-xs text-slate-400 mb-2" data-sd-id="55">
+              <span data-sd-id="56">کارتابل</span>
+              <iconify-icon icon="lucide:chevron-left" class="text-[10px]"></iconify-icon>
+              <span class="text-[#2F6FED]" data-sd-id="57">میز کار من</span>
+            </nav>
+            <h2 class="text-2xl font-black text-[#17212F]" data-sd-id="58">خلاصه وضعیت و موارد نظیر اقدام</h2>
+          </div>
+          <a id="cta-main-inbox" href="https://p.superdesign.dev/draft/a9af1a1a-99fa-4ac2-b5b7-0cba01472947" class="bg-[#2F6FED] text-white px-6 py-2.5 rounded-xl text-sm font-bold flex items-center gap-2 hover:shadow-lg hover:shadow-blue-500/20 transition-all" data-sd-id="59">
+            <span data-sd-id="60">رفتن به کارتابل اصلی</span>
+            <iconify-icon icon="lucide:arrow-left" class="text-lg"></iconify-icon>
+          </a>
+        </div>
+
+        <!-- KPI CARDS -->
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4" data-sd-id="61">
+          <!-- Card 1 -->
+          <div class="bg-white rounded-[24px] p-6 shadow-[0_8px_30px_rgba(29,79,145,0.06)] border border-[#E6ECF5] group hover:-translate-y-1 transition-all" data-sd-id="62">
+            <div class="flex items-center justify-between mb-4" data-sd-id="63">
+              <div class="w-12 h-12 bg-blue-50 rounded-2xl flex items-center justify-center text-[#2F6FED]" data-sd-id="64">
+                <iconify-icon icon="lucide:alert-circle" class="text-2xl"></iconify-icon>
+              </div>
+              <span class="text-3xl font-black text-[#17212F]" data-sd-id="65">۵</span>
+            </div>
+            <p class="text-sm font-bold text-slate-600 mb-2" data-sd-id="66">نیازمند اقدام فوری</p>
+            <div class="h-8 w-full relative overflow-hidden" data-sd-id="67">
+               <svg viewBox="0 0 100 20" class="w-full h-full text-blue-400" data-sd-id="68">
+                 <path d="M0 15 Q 10 5, 20 12 T 40 8 T 60 15 T 80 5 T 100 12" fill="none" stroke="currentColor" stroke-width="1.5"></path>
+               </svg>
+            </div>
+          </div>
+          <!-- Card 2 -->
+          <div class="bg-white rounded-[24px] p-6 shadow-[0_8px_30px_rgba(29,79,145,0.06)] border border-[#E6ECF5] group hover:-translate-y-1 transition-all" data-sd-id="69">
+            <div class="flex items-center justify-between mb-4" data-sd-id="70">
+              <div class="w-12 h-12 bg-orange-50 rounded-2xl flex items-center justify-center text-orange-600" data-sd-id="71">
+                <iconify-icon icon="lucide:user-minus" class="text-2xl"></iconify-icon>
+              </div>
+              <span class="text-3xl font-black text-[#17212F]" data-sd-id="72">۲</span>
+            </div>
+            <p class="text-sm font-bold text-slate-600 mb-2" data-sd-id="73">پرونده بدون مسئول</p>
+            <div class="h-8 w-full relative overflow-hidden" data-sd-id="74">
+               <svg viewBox="0 0 100 20" class="w-full h-full text-orange-400" data-sd-id="75">
+                 <path d="M0 10 Q 15 15, 30 8 T 60 12 T 90 5" fill="none" stroke="currentColor" stroke-width="1.5"></path>
+               </svg>
+            </div>
+          </div>
+          <!-- Card 3 -->
+          <div class="bg-white rounded-[24px] p-6 shadow-[0_8px_30px_rgba(29,79,145,0.06)] border border-[#E6ECF5] group hover:-translate-y-1 transition-all" data-sd-id="76">
+            <div class="flex items-center justify-between mb-4" data-sd-id="77">
+              <div class="w-12 h-12 bg-purple-50 rounded-2xl flex items-center justify-center text-purple-600" data-sd-id="78">
+                <iconify-icon icon="lucide:user-check" class="text-2xl"></iconify-icon>
+              </div>
+              <span class="text-3xl font-black text-[#17212F]" data-sd-id="79">۳</span>
+            </div>
+            <p class="text-sm font-bold text-slate-600 mb-2" data-sd-id="80">در انتظار تایید مدیر</p>
+            <div class="h-8 w-full relative overflow-hidden" data-sd-id="81">
+               <svg viewBox="0 0 100 20" class="w-full h-full text-purple-400" data-sd-id="82">
+                 <path d="M0 18 Q 20 5, 40 15 T 70 8 T 100 12" fill="none" stroke="currentColor" stroke-width="1.5"></path>
+               </svg>
+            </div>
+          </div>
+          <!-- Card 4 -->
+          <div class="bg-white rounded-[24px] p-6 shadow-[0_8px_30px_rgba(29,79,145,0.06)] border border-[#E6ECF5] group hover:-translate-y-1 transition-all" data-sd-id="83">
+            <div class="flex items-center justify-between mb-4" data-sd-id="84">
+              <div class="w-12 h-12 bg-rose-50 rounded-2xl flex items-center justify-center text-rose-600" data-sd-id="85">
+                <iconify-icon icon="lucide:message-circle" class="text-2xl"></iconify-icon>
+              </div>
+              <div class="flex flex-col items-end" data-sd-id="86">
+                <span class="text-3xl font-black text-[#17212F]" data-sd-id="87">۱</span>
+                <span class="text-[10px] text-rose-500 font-bold bg-rose-50 px-1 rounded" data-sd-id="88">۱۰٪ رشد</span>
+              </div>
+            </div>
+            <p class="text-sm font-bold text-slate-600 mb-2" data-sd-id="89">نظرات جدید</p>
+            <div class="h-8 w-full relative overflow-hidden" data-sd-id="90">
+               <svg viewBox="0 0 100 20" class="w-full h-full text-rose-400" data-sd-id="91">
+                 <path d="M0 15 Q 10 18, 20 12 T 40 15 T 60 5 T 80 12 T 100 15" fill="none" stroke="currentColor" stroke-width="1.5"></path>
+               </svg>
+            </div>
+          </div>
+        </div>
+
+        <!-- MAIN CONTENT GRID -->
+        <div class="grid grid-cols-12 gap-6" data-sd-id="92">
+          <!-- TABLE SECTION -->
+          <div class="col-span-12 lg:col-span-8" data-sd-id="93">
+            <div class="bg-white rounded-[24px] border border-[#E6ECF5] shadow-[0_8px_30px_rgba(29,79,145,0.06)] overflow-hidden" data-sd-id="94">
+              <div class="px-6 py-5 border-b border-slate-100 flex items-center justify-between" data-sd-id="95">
+                <h3 class="font-bold text-[#17212F] flex items-center gap-2" data-sd-id="96">
+                  <span class="w-2 h-2 rounded-full bg-[#2F6FED]" data-sd-id="97"></span>
+                  نیازمند اقدام الآن
+                </h3>
+                <button class="text-xs text-[#2F6FED] font-bold hover:underline" data-sd-id="98">مشاهده همه پرونده‌ها</button>
+              </div>
+              <div class="overflow-x-auto" data-sd-id="99">
+                <table class="w-full text-right" data-sd-id="100">
+                  <thead class="bg-slate-50/50 text-slate-500 text-xs font-bold" data-sd-id="101">
+                    <tr data-sd-id="102">
+                      <th class="px-6 py-4" data-sd-id="103">کد پیگیری</th>
+                      <th class="px-6 py-4" data-sd-id="104">عنوان استعلام</th>
+                      <th class="px-6 py-4" data-sd-id="105">مهلت اقدام</th>
+                      <th class="px-6 py-4 text-center" data-sd-id="106">وضعیت</th>
+                      <th class="px-6 py-4 text-center" data-sd-id="107">عملیات</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-100" data-sd-id="108">
+                    <tr class="hover:bg-slate-50 transition-colors group" data-sd-id="109">
+                      <td class="px-6 py-4 font-mono text-xs text-slate-500" data-sd-id="110">۱۴۰۴/۰۰۱۲۳۴</td>
+                      <td class="px-6 py-4" data-sd-id="111">
+                        <p class="text-sm font-medium text-slate-800" data-sd-id="112">استعلام مالکیت زمین مجاور مدرسه</p>
+                        <p class="text-[10px] text-slate-400" data-sd-id="113">منطقه ۱۲ تهران - ابنیه</p>
+                      </td>
+                      <td class="px-6 py-4" data-sd-id="114">
+                        <div class="flex flex-col gap-1" data-sd-id="115">
+                           <span class="text-rose-600 text-[11px] font-bold flex items-center gap-1" data-sd-id="116">
+                             <iconify-icon icon="lucide:clock" class="text-sm"></iconify-icon>
+                             ۳ ساعت باقی‌مانده
+                           </span>
+                           <div class="w-24 h-1 bg-slate-100 rounded-full overflow-hidden" data-sd-id="117">
+                              <div class="w-4/5 h-full bg-rose-500" data-sd-id="118"></div>
+                           </div>
+                        </div>
+                      </td>
+                      <td class="px-6 py-4 text-center" data-sd-id="119">
+                        <span class="bg-green-50 text-green-700 px-3 py-1 rounded-lg text-[10px] font-bold border border-green-100" data-sd-id="120">
+                          تأیید مدارک
+                        </span>
+                      </td>
+                      <td class="px-6 py-4 text-center" data-sd-id="121">
+                        <a id="case-link-1" href="https://p.superdesign.dev/draft/b42b031b-40eb-49eb-8f27-6605793d997d" class="text-[#2F6FED] hover:bg-[#EAF1FB] p-2 rounded-lg transition-all inline-flex items-center justify-center" data-sd-id="122">
+                          <iconify-icon icon="lucide:external-link" class="text-lg"></iconify-icon>
+                        </a>
+                      </td>
+                    </tr>
+                    <tr class="hover:bg-slate-50 transition-colors group" data-sd-id="123">
+                      <td class="px-6 py-4 font-mono text-xs text-slate-500" data-sd-id="124">۱۴۰۴/۰۰۱۲۳۵</td>
+                      <td class="px-6 py-4" data-sd-id="125">
+                        <p class="text-sm font-medium text-slate-800" data-sd-id="126">بررسی شکایت حقوقی پیمانکار تغذیه</p>
+                        <p class="text-[10px] text-slate-400" data-sd-id="127">معاونت پشتیبانی - قراردادها</p>
+                      </td>
+                      <td class="px-6 py-4" data-sd-id="128">
+                        <div class="flex flex-col gap-1" data-sd-id="129">
+                           <span class="text-orange-600 text-[11px] font-bold flex items-center gap-1" data-sd-id="130">
+                             <iconify-icon icon="lucide:calendar" class="text-sm"></iconify-icon>
+                             ۱ روز باقی‌مانده
+                           </span>
+                           <div class="w-24 h-1 bg-slate-100 rounded-full overflow-hidden" data-sd-id="131">
+                              <div class="w-1/2 h-full bg-orange-400" data-sd-id="132"></div>
+                           </div>
+                        </div>
+                      </td>
+                      <td class="px-6 py-4 text-center" data-sd-id="133">
+                        <span class="bg-amber-50 text-amber-700 px-3 py-1 rounded-lg text-[10px] font-bold border border-amber-100" data-sd-id="134">
+                          استعلام ثبتی
+                        </span>
+                      </td>
+                      <td class="px-6 py-4 text-center" data-sd-id="135">
+                        <button class="text-[#2F6FED] hover:bg-[#EAF1FB] p-2 rounded-lg transition-all" data-sd-id="136">
+                          <iconify-icon icon="lucide:external-link" class="text-lg"></iconify-icon>
+                        </button>
+                      </td>
+                    </tr>
+                    <tr class="hover:bg-rose-50 transition-colors group pulse-urgent" data-sd-id="137">
+                      <td class="px-6 py-4 font-mono text-xs text-slate-500" data-sd-id="138">۱۴۰۴/۰۰۱۲۳۶</td>
+                      <td class="px-6 py-4" data-sd-id="139">
+                        <p class="text-sm font-medium text-rose-800" data-sd-id="140">درخواست انتقال سند ملک موقوفه</p>
+                        <p class="text-[10px] text-rose-400" data-sd-id="141">اداره اوقاف - شعبه ۵</p>
+                      </td>
+                      <td class="px-6 py-4" data-sd-id="142">
+                         <span class="text-rose-700 text-[11px] font-black" data-sd-id="143">بحرانی (تاخیر ۵ ساعت)</span>
+                      </td>
+                      <td class="px-6 py-4 text-center" data-sd-id="144">
+                        <span class="bg-rose-100 text-rose-800 px-3 py-1 rounded-lg text-[10px] font-bold border border-rose-200" data-sd-id="145">
+                          ارسال فوری
+                        </span>
+                      </td>
+                      <td class="px-6 py-4 text-center" data-sd-id="146">
+                        <a id="case-link-urgent" href="https://p.superdesign.dev/draft/b42b031b-40eb-49eb-8f27-6605793d997d" class="bg-rose-600 text-white hover:bg-rose-700 px-4 py-1 rounded-lg text-xs font-bold transition-all inline-block" data-sd-id="147">
+                          بررسی آنی
+                        </a>
+                      </td>
+                    </tr>
+                    <tr class="hover:bg-slate-50 transition-colors group" data-sd-id="148">
+                      <td class="px-6 py-4 font-mono text-xs text-slate-500" data-sd-id="149">۱۴۰۴/۰۰۱۲۳۷</td>
+                      <td class="px-6 py-4" data-sd-id="150">
+                        <p class="text-sm font-medium text-slate-800" data-sd-id="151">استعلام حکم کارگزینی عضو هیات</p>
+                        <p class="text-[10px] text-slate-400" data-sd-id="152">اداره منابع انسانی</p>
+                      </td>
+                      <td class="px-6 py-4" data-sd-id="153">
+                        <span class="text-slate-400 text-[11px]" data-sd-id="154">۵ روز باقی‌مانده</span>
+                      </td>
+                      <td class="px-6 py-4 text-center" data-sd-id="155">
+                        <span class="bg-blue-50 text-blue-700 px-3 py-1 rounded-lg text-[10px] font-bold border border-blue-100" data-sd-id="156">
+                          انتظار پاسخ
+                        </span>
+                      </td>
+                      <td class="px-6 py-4 text-center" data-sd-id="157">
+                        <button class="text-[#2F6FED] hover:bg-[#EAF1FB] p-2 rounded-lg transition-all" data-sd-id="158">
+                          <iconify-icon icon="lucide:external-link" class="text-lg"></iconify-icon>
+                        </button>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- SIDE PANEL SECTION -->
+          <div class="col-span-12 lg:col-span-4 space-y-6" data-sd-id="159">
+            <!-- DONUT CHART PANEL -->
+            <div class="bg-white rounded-[24px] border border-[#E6ECF5] shadow-[0_8px_30px_rgba(29,79,145,0.06)] p-6" data-sd-id="160">
+               <h3 class="font-bold text-[#17212F] mb-6" data-sd-id="161">وضعیت کارتابل من</h3>
+               <div class="flex items-center gap-6" data-sd-id="162">
+                  <div class="relative w-32 h-32" data-sd-id="163">
+                    <svg viewBox="0 0 36 36" class="w-full h-full transform -rotate-90" data-sd-id="164">
+                      <path d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" fill="none" stroke="#eee" stroke-width="4"></path>
+                      <path d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" fill="none" stroke="#2F6FED" stroke-width="4" stroke-dasharray="100, 100"></path>
+                    </svg>
+                    <div class="absolute inset-0 flex flex-col items-center justify-center" data-sd-id="165">
+                      <span class="text-2xl font-black text-[#17212F]" data-sd-id="166">۱۰۰٪</span>
+                      <span class="text-[9px] text-slate-400" data-sd-id="167">فعال</span>
+                    </div>
+                  </div>
+                  <div class="flex-1 space-y-3" data-sd-id="168">
+                     <div class="flex items-center justify-between" data-sd-id="169">
+                        <div class="flex items-center gap-2" data-sd-id="170">
+                           <span class="w-2 h-2 rounded-full bg-[#2F6FED]" data-sd-id="171"></span>
+                           <span class="text-xs text-slate-600" data-sd-id="172">وارده</span>
+                        </div>
+                        <span class="text-xs font-bold" data-sd-id="173">۱۲</span>
+                     </div>
+                     <div class="flex items-center justify-between" data-sd-id="174">
+                        <div class="flex items-center gap-2" data-sd-id="175">
+                           <span class="w-2 h-2 rounded-full bg-orange-400" data-sd-id="176"></span>
+                           <span class="text-xs text-slate-600" data-sd-id="177">بدون مسئول</span>
+                        </div>
+                        <span class="text-xs font-bold" data-sd-id="178">۲</span>
+                     </div>
+                     <div class="flex items-center justify-between" data-sd-id="179">
+                        <div class="flex items-center gap-2" data-sd-id="180">
+                           <span class="w-2 h-2 rounded-full bg-purple-400" data-sd-id="181"></span>
+                           <span class="text-xs text-slate-600" data-sd-id="182">پیش‌نویس</span>
+                        </div>
+                        <span class="text-xs font-bold" data-sd-id="183">۳</span>
+                     </div>
+                     <div class="flex items-center justify-between" data-sd-id="184">
+                        <div class="flex items-center gap-2" data-sd-id="185">
+                           <span class="w-2 h-2 rounded-full bg-green-400" data-sd-id="186"></span>
+                           <span class="text-xs text-slate-600" data-sd-id="187">صادره</span>
+                        </div>
+                        <span class="text-xs font-bold" data-sd-id="188">۴۵</span>
+                     </div>
+                  </div>
+               </div>
+            </div>
+
+            <!-- ACTIVITY FEED -->
+            <div class="bg-white rounded-[24px] border border-[#E6ECF5] shadow-[0_8px_30px_rgba(29,79,145,0.06)] overflow-hidden" data-sd-id="189">
+               <div class="px-6 py-5 border-b border-slate-100 flex items-center justify-between bg-slate-50/30" data-sd-id="190">
+                  <h3 class="font-bold text-[#17212F] text-sm" data-sd-id="191">آخرین فعالیت‌ها</h3>
+                  <iconify-icon icon="lucide:history" class="text-slate-400"></iconify-icon>
+               </div>
+               <div class="p-4 space-y-4" data-sd-id="192">
+                  <div class="flex gap-3" data-sd-id="193">
+                     <div class="w-2 h-2 mt-1.5 rounded-full bg-green-500 shrink-0" data-sd-id="194"></div>
+                     <div data-sd-id="195">
+                        <p class="text-xs text-slate-700 font-medium" data-sd-id="196">استعلام جدید ثبت شد</p>
+                        <p class="text-[10px] text-slate-400 mt-0.5" data-sd-id="197">امروز، ۱۰:۳۰ ق.ظ</p>
+                     </div>
+                  </div>
+                  <div class="flex gap-3" data-sd-id="198">
+                     <div class="w-2 h-2 mt-1.5 rounded-full bg-orange-500 shrink-0" data-sd-id="199"></div>
+                     <div data-sd-id="200">
+                        <p class="text-xs text-slate-700 font-medium" data-sd-id="201">پرونده شماره ۱۲۳۴ ارجاع شد</p>
+                        <p class="text-[10px] text-slate-400 mt-0.5" data-sd-id="202">امروز، ۰۹:۱۵ ق.ظ</p>
+                     </div>
+                  </div>
+                  <div class="flex gap-3" data-sd-id="203">
+                     <div class="w-2 h-2 mt-1.5 rounded-full bg-blue-500 shrink-0" data-sd-id="204"></div>
+                     <div data-sd-id="205">
+                        <p class="text-xs text-slate-700 font-medium" data-sd-id="206">نظریه کارشناسی بارگذاری گردید</p>
+                        <p class="text-[10px] text-slate-400 mt-0.5" data-sd-id="207">دیروز، ۱۶:۰۰ ب.ظ</p>
+                     </div>
+                  </div>
+               </div>
+               <a href="#" id="view-all-activity" href="https://p.superdesign.dev/draft/a7e782a2-1044-4fd2-b8b5-d0aea6662b73" class="block text-center py-3 bg-slate-50 text-[10px] font-bold text-slate-500 hover:text-[#2F6FED] transition-all border-t border-slate-100 uppercase tracking-tighter" data-sd-id="208">نمایش تاریخچه کامل</a>
+            </div>
+          </div>
+        </div>
+
+        <!-- CHART SECTION -->
+        <div class="bg-white rounded-[24px] border border-[#E6ECF5] shadow-[0_8px_30px_rgba(29,79,145,0.06)] p-8" data-sd-id="209">
+           <div class="flex items-center justify-between mb-8" data-sd-id="210">
+              <div data-sd-id="211">
+                 <h3 class="font-bold text-[#17212F]" data-sd-id="212">روند پاسخگویی ۳۰ روز اخیر</h3>
+                 <p class="text-xs text-slate-400 mt-1" data-sd-id="213">مقایسه حجم ورودی و خروجی استعلامات</p>
+              </div>
+              <div class="flex items-center gap-6" data-sd-id="214">
+                 <div class="flex items-center gap-2" data-sd-id="215">
+                    <span class="w-3 h-3 rounded-full bg-[#2F6FED]" data-sd-id="216"></span>
+                    <span class="text-xs text-slate-600" data-sd-id="217">استعلامات وارده</span>
+                 </div>
+                 <div class="flex items-center gap-2" data-sd-id="218">
+                    <span class="w-3 h-3 rounded-full bg-green-500" data-sd-id="219"></span>
+                    <span class="text-xs text-slate-600" data-sd-id="220">موارد مختومه</span>
+                 </div>
+                 <div class="flex items-center gap-2" data-sd-id="221">
+                    <span class="w-3 h-3 rounded-full bg-rose-400" data-sd-id="222"></span>
+                    <span class="text-xs text-slate-600" data-sd-id="223">تاخیر در پاسخ</span>
+                 </div>
+              </div>
+           </div>
+           <div class="h-48 w-full flex items-end gap-2" data-sd-id="224">
+              <!-- Placeholder for Chart bars/lines -->
+              <div class="flex-1 h-3/4 bg-slate-50 relative group rounded-t-lg" data-sd-id="225">
+                 <div class="absolute bottom-0 w-full bg-[#2F6FED]/20 h-full rounded-t-lg" data-sd-id="226"></div>
+                 <div class="absolute bottom-0 w-full bg-[#2F6FED]/60 h-2/3 rounded-t-lg" data-sd-id="227"></div>
+              </div>
+              <div class="flex-1 h-full bg-slate-50 relative group rounded-t-lg" data-sd-id="228">
+                 <div class="absolute bottom-0 w-full bg-[#2F6FED]/20 h-4/5 rounded-t-lg" data-sd-id="229"></div>
+                 <div class="absolute bottom-0 w-full bg-[#2F6FED]/60 h-3/5 rounded-t-lg" data-sd-id="230"></div>
+              </div>
+              <div class="flex-1 h-2/3 bg-slate-50 relative group rounded-t-lg" data-sd-id="231">
+                 <div class="absolute bottom-0 w-full bg-[#2F6FED]/20 h-full rounded-t-lg" data-sd-id="232"></div>
+                 <div class="absolute bottom-0 w-full bg-[#2F6FED]/60 h-1/2 rounded-t-lg" data-sd-id="233"></div>
+              </div>
+              <div class="flex-1 h-4/5 bg-slate-50 relative group rounded-t-lg" data-sd-id="234">
+                 <div class="absolute bottom-0 w-full bg-[#2F6FED]/20 h-full rounded-t-lg" data-sd-id="235"></div>
+                 <div class="absolute bottom-0 w-full bg-[#2F6FED]/60 h-4/5 rounded-t-lg" data-sd-id="236"></div>
+              </div>
+              <div class="flex-1 h-3/4 bg-slate-50 relative group rounded-t-lg" data-sd-id="237">
+                 <div class="absolute bottom-0 w-full bg-[#2F6FED]/20 h-full rounded-t-lg" data-sd-id="238"></div>
+                 <div class="absolute bottom-0 w-full bg-[#2F6FED]/60 h-2/3 rounded-t-lg" data-sd-id="239"></div>
+              </div>
+              <div class="flex-1 h-full bg-slate-50 relative group rounded-t-lg" data-sd-id="240">
+                 <div class="absolute bottom-0 w-full bg-[#2F6FED]/20 h-4/5 rounded-t-lg" data-sd-id="241"></div>
+                 <div class="absolute bottom-0 w-full bg-[#2F6FED]/60 h-3/5 rounded-t-lg" data-sd-id="242"></div>
+              </div>
+              <div class="flex-1 h-2/3 bg-slate-50 relative group rounded-t-lg" data-sd-id="243">
+                 <div class="absolute bottom-0 w-full bg-[#2F6FED]/20 h-full rounded-t-lg" data-sd-id="244"></div>
+                 <div class="absolute bottom-0 w-full bg-[#2F6FED]/60 h-1/2 rounded-t-lg" data-sd-id="245"></div>
+              </div>
+              <div class="flex-1 h-4/5 bg-slate-50 relative group rounded-t-lg" data-sd-id="246">
+                 <div class="absolute bottom-0 w-full bg-[#2F6FED]/20 h-full rounded-t-lg" data-sd-id="247"></div>
+                 <div class="absolute bottom-0 w-full bg-[#2F6FED]/60 h-4/5 rounded-t-lg" data-sd-id="248"></div>
+              </div>
+           </div>
+           <div class="flex items-center justify-between mt-4 border-t border-slate-100 pt-4" data-sd-id="249">
+              <span class="text-[10px] text-slate-400" data-sd-id="250">۱ آبان</span>
+              <span class="text-[10px] text-slate-400" data-sd-id="251">۱۵ آبان</span>
+              <span class="text-[10px] text-slate-400" data-sd-id="252">۳۰ آبان</span>
+           </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+</body></html>

@@ -1,0 +1,34 @@
+[
+  {
+    "title": "02 Expert Inbox",
+    "prompt": "Persian RTL Expert Cartable کارتابل کارشناس. Same shell as source draft: lively sidebar with ACTIVE item کارتابل من clearly highlighted, frosted topbar datetime+theme toggle no photo, grain bg. Detailed usable UI: count chips, 5 tabs with badges (وارده/بدون مسئول/پیش‌نویس و بازگشتی/صادره/نظرات), compact filter card, view switcher, rich data table with F01/بررسی and Claim actions, pagination, empty state. Innovative: sticky filter, keyboard focus rings, SLA urgency. Design system fidelity only. No new workflows."
+  },
+  {
+    "title": "03 Expert F01",
+    "prompt": "Persian RTL F01 response form تدوین پاسخ تخصصی. Same shell; sidebar shows context that user came from کارتابل (breadcrumb میزکار›کارتابل›F01). Sticky case summary+SLA, read-only question, answer+legal refs+upload, draft/submit/reject with confirms. High detail, beautiful form spacing, innovation: version history drawer. Design system fidelity."
+  },
+  {
+    "title": "04 Manager Dashboard",
+    "prompt": "Persian RTL Manager executive dashboard داشبورد اجرایی مدیرکل. Sidebar ACTIVE میز کار/داشبورد مدیرکل. 6 KPIs, warning table near 30-day deadline, donut+workload bar, link to reports. Same chrome (datetime, theme, grain). Detailed, actionable, beautiful. Design system fidelity."
+  },
+  {
+    "title": "05 Manager Approval Inbox",
+    "prompt": "Persian RTL Manager approval cartable کارتابل تأیید. Sidebar active کارتابل تأیید. 3 metrics (pending/near SLA/frequent returns), filters, PENDING table with dual SLA + بررسی و تصمیم CTA. High fidelity usable. Design system fidelity."
+  },
+  {
+    "title": "06 Manager Decision",
+    "prompt": "Persian RTL Manager decision page بررسی و تصمیم. Breadcrumb from inbox. Read-only Q&A, attachments, approve/return/reject with required reasons, digital sign affordance visual only. Clear primary actions hierarchy. Design system fidelity."
+  },
+  {
+    "title": "07 Unassigned Queue",
+    "prompt": "Persian RTL صف عمومی بدون مسئول. Sidebar active that queue item. Detailed inquiry table S1 unassigned, SLA chips, مشاهده جزئیات. Balanced density. Design system fidelity."
+  },
+  {
+    "title": "08 Sensitive Comments",
+    "prompt": "Persian RTL نظرات حساس PENDING_MANAGER. Comment cards with code, badge, textarea reject reason ≥10, approve/reject. Beautiful usable cards. Design system fidelity."
+  },
+  {
+    "title": "09 Reports 12-fold",
+    "prompt": "Persian RTL گزارش‌های تحلیلی ۱۲گانه. Compact RPT list with clear active RPT-01, filters, KPI strip, table+donut, export toolbar. Sidebar reports active. Design system fidelity."
+  }
+]

@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LIMS | پایگاه دانش</title>
+  <link rel="stylesheet" href="./portal-shared.css" />
+  <style>
+    .hero { padding: 28px; margin-bottom: 20px; }
+    .search-wrap { position: relative; }
+    .search-wrap input { padding-right: 44px; font-size: 15px; height: 52px; border-radius: 16px; background: #F8FAFC; }
+    .search-ico { position: absolute; right: 16px; top: 50%; transform: translateY(-50%); color: var(--color-action); }
+    .pills { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0 0; }
+    .toolbar { display: flex; justify-content: space-between; align-items: center; margin: 18px 0 12px; gap: 12px; flex-wrap: wrap; }
+    .result { padding: 18px 20px; margin-bottom: 12px; transition: .15s; }
+    .result:hover { transform: translateY(-2px); border-color: #c9d7f0; }
+    .result h3 { margin: 0 0 8px; font-size: 16px; }
+    .result p { margin: 0 0 12px; color: var(--color-muted); font-size: 13px; line-height: 1.7; }
+    .meta-row { display: flex; gap: 14px; font-size: 11px; color: var(--color-muted); font-weight: 600; }
+    .cat { color: var(--color-action); background: var(--color-soft); border: 0; }
+  </style>
+</head>
+<body>
+  <div class="noise"></div>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand"><span class="brand-mark">⚖️</span> سامانه استعلامات حقوقی</div>
+      <nav class="nav">
+        <a class="active" href="#">پایگاه دانش و قوانین</a>
+        <a href="./19-portal-search.html">جستجوی پیشرفته</a>
+        <a href="./20-portal-new.html">ثبت استعلام جدید</a>
+        <a href="./21-portal-my.html">استعلام‌های من</a>
+      </nav>
+      <div class="meta">
+        <span>سه‌شنبه ۱۹ آبان ۱۴۰۵ · ۱۶:۴۵</span>
+        <button class="theme-btn" type="button">☀ / ☾</button>
+        <span class="chip">متقاضی</span>
+      </div>
+    </div>
+  </header>
+  <main class="main">
+    <p class="sub" style="margin-bottom:8px;font-weight:700;color:var(--color-action)">درگاه متقاضی › پایگاه دانش</p>
+    <h1 class="h1">پایگاه دانش و قوانین</h1>
+    <p class="sub">جستجو در پاسخ‌های رسمی منتشرشده اداره کل حقوقی</p>
+    <section class="card hero">
+      <div class="search-wrap">
+        <span class="search-ico">⌕</span>
+        <input class="input" placeholder="جستجو در عنوان، متن سؤال یا پاسخ…" value="ضوابط شهریه" />
+      </div>
+      <div class="pills">
+        <button class="pill" type="button">همه</button>
+        <button class="pill" type="button">استخدامی</button>
+        <button class="pill" type="button">اداری</button>
+        <button class="pill" type="button">انضباطی</button>
+        <button class="pill" type="button">املاک</button>
+        <button class="pill on" type="button">مدارس غیردولتی</button>
+      </div>
+    </section>
+    <div class="toolbar">
+      <span style="font-size:13px;font-weight:700;color:var(--color-muted)">۳ نتیجه در بانک دانش</span>
+      <div style="display:flex;gap:8px">
+        <button class="btn-ghost" type="button">جستجوی پیشرفته</button>
+        <button class="pill on" type="button">شبکه</button>
+        <button class="pill" type="button">فهرست</button>
+      </div>
+    </div>
+    <article class="card result">
+      <span class="pill cat">مدارس غیردولتی</span>
+      <h3>ضوابط تعیین شهریه مدارس غیردولتی</h3>
+      <p>سقف افزایش شهریه سالانه توسط شورای نظارت استان تعیین می‌شود و واحد آموزشی مکلف به اطلاع‌رسانی شفاف به اولیاست…</p>
+      <div class="meta-row"><span>۱۴۰۲/۰۴/۲۵</span><span>۱۸۶ بازدید</span><span>منتشرشده</span></div>
+    </article>
+    <article class="card result">
+      <span class="pill cat">مدارس غیردولتی</span>
+      <h3>مجوز اجاره فضای مازاد مدارس دولتی</h3>
+      <p>اجاره فضای مازاد صرفاً با مجوز کتبی دستگاه و رعایت مقررات مالی ممکن است…</p>
+      <div class="meta-row"><span>۱۴۰۲/۰۵/۰۱</span><span>۹۴ بازدید</span><span>منتشرشده</span></div>
+    </article>
+    <article class="card result">
+      <span class="pill cat">مدارس غیردولتی</span>
+      <h3>شرایط نقل‌وانتقال دانش‌آموز بین مدارس غیردولتی</h3>
+      <p>نقل‌وانتقال میان‌سال منوط به موافقت مبدأ و مقصد و ثبت در سامانه مربوط است…</p>
+      <div class="meta-row"><span>۱۴۰۳/۰۲/۱۲</span><span>۵۱ بازدید</span><span>منتشرشده</span></div>
+    </article>
+  </main>
+</body>
+</html>

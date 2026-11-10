@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <title>LIMS | استعلام‌های من</title>
+  <link rel="stylesheet" href="./portal-shared.css" />
+  <style>
+    .filters { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:16px; }
+    .row { padding:14px 16px; display:flex; justify-content:space-between; gap:12px; align-items:center; margin-bottom:8px; cursor:pointer; }
+    .row.on { border-color: var(--color-action); box-shadow: 0 0 0 3px rgba(47,111,237,.12); }
+    .badge { font-size:11px; font-weight:800; padding:4px 10px; border-radius:999px; background:var(--color-soft); color:var(--color-primary); }
+    .badge.ok { background:#ECFDF3; color:#237A57; }
+    .steps { display:grid; gap:10px; padding:18px; }
+    .step-item { display:flex; gap:12px; align-items:flex-start; }
+    .dot { width:22px;height:22px;border-radius:999px;background:#E6ECF5;display:grid;place-items:center;font-size:11px;flex-shrink:0; }
+    .dot.done { background:#237A57; color:#fff; }
+    .dot.run { background:var(--color-action); color:#fff; }
+  </style>
+</head>
+<body>
+  <div class="noise"></div>
+  <header class="topbar"><div class="topbar-inner">
+    <div class="brand"><span class="brand-mark">⚖️</span> سامانه استعلامات حقوقی</div>
+    <nav class="nav">
+      <a href="./18-portal-knowledge.html">پایگاه دانش و قوانین</a>
+      <a href="./19-portal-search.html">جستجوی پیشرفته</a>
+      <a href="./20-portal-new.html">ثبت استعلام جدید</a>
+      <a class="active" href="#">استعلام‌های من</a>
+    </nav>
+    <div class="meta"><span>سه‌شنبه ۱۹ آبان ۱۴۰۵ · ۱۷:۱۰</span><button class="theme-btn" type="button">☀ / ☾</button><span class="chip">متقاضی</span></div>
+  </div></header>
+  <main class="main">
+    <div style="display:flex;justify-content:space-between;gap:12px;align-items:flex-start;flex-wrap:wrap">
+      <div>
+        <p class="sub" style="margin-bottom:8px;font-weight:700;color:var(--color-action)">درگاه متقاضی › پیگیری</p>
+        <h1 class="h1">استعلام‌های من</h1>
+        <p class="sub">ویرایش/انصراف فقط در وضعیت ثبت‌شده (S1) قبل از بررسی کارشناس</p>
+      </div>
+      <a class="btn-primary" href="./20-portal-new.html" style="text-decoration:none">ثبت استعلام جدید</a>
+    </div>
+    <div class="filters">
+      <button class="pill on" type="button">همه ۲</button>
+      <button class="pill" type="button">در حال بررسی ۱</button>
+      <button class="pill" type="button">پاسخ داده‌شده ۱</button>
+      <button class="pill" type="button">رد شده ۰</button>
+    </div>
+    <div class="card row on">
+      <div><b>۱۴۰۴/۰۰۱۲۳۴</b> · شرایط بازنشستگی پیش از موعد فرهنگیان</div>
+      <span class="badge">ثبت شده</span>
+    </div>
+    <div class="card row">
+      <div><b>۱۴۰۴/۰۰۱۲۴۴</b> · محاسبه عیدی کارکنان رسمی</div>
+      <span class="badge ok">منتشر شده</span>
+    </div>
+    <div class="grid-2" style="margin-top:16px">
+      <section class="card">
+        <div style="padding:14px 18px;border-bottom:1px solid var(--color-border);font-weight:800">جزئیات و گردش‌کار</div>
+        <div class="steps">
+          <div class="step-item"><span class="dot done">✓</span><div><b>ثبت استعلام</b><div style="font-size:11px;color:var(--color-muted)">۱۴۰۴/۰۵/۱۵ ۰۹:۰۰</div></div></div>
+          <div class="step-item"><span class="dot run">۲</span><div><b>بررسی کارشناس حقوقی</b><div style="font-size:11px;color:var(--color-muted)">خانم موسوی · در حال انجام</div></div></div>
+          <div class="step-item"><span class="dot">۳</span><div><b>تأیید مدیرکل حقوقی</b></div></div>
+          <div class="step-item"><span class="dot">۴</span><div><b>انتشار پاسخ</b></div></div>
+        </div>
+      </section>
+      <section class="card" style="padding:18px;font-size:13px;line-height:1.8">
+        <div style="margin-bottom:10px"><b>وضعیت:</b> ثبت شده (S1) · <b>منبع:</b> PORTAL · <b>استان:</b> تهران</div>
+        متن سؤال: شرایط بازنشستگی پیش از موعد برای فرهنگیان با بیش از ۲۵ سال سابقه خدمت چیست و مستندات قانونی مربوط کدام‌اند؟
+      </section>
+    </div>
+  </main>
+</body>
+</html>

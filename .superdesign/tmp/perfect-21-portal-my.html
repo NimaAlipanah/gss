@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <title>LIMS | استعلام‌های من</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://code.iconify.design/iconify-icon/1.0.7/iconify-icon.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;700;900&display=swap');
+    body{font-family:'Vazirmatn',sans-serif;background:#F3F6FB;margin:0;color:#17212F}
+    .noise-bg{background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");opacity:.025}
+    .frosted{background:rgba(255,255,255,.82);backdrop-filter:blur(14px);border-bottom:1px solid #E6ECF5}
+    .nav-active{background:#2F6FED;color:#fff;box-shadow:0 4px 12px rgba(47,111,237,.3)}
+    .card{background:#fff;border:1px solid #E6ECF5;border-radius:24px;box-shadow:0 8px 30px rgba(29,79,145,.06)}
+  </style>
+</head>
+<body class="min-h-screen relative">
+  <div class="noise-bg fixed inset-0 pointer-events-none z-0"></div>
+  <header class="frosted sticky top-0 z-40"><div class="max-w-7xl mx-auto px-6 py-3.5 flex items-center justify-between gap-4">
+    <div class="flex items-center gap-3"><div class="w-10 h-10 rounded-xl bg-gradient-to-br from-[#1E3A5F] to-[#2F6FED] text-white flex items-center justify-center"><iconify-icon icon="lucide:scale" class="text-xl"></iconify-icon></div><div><p class="text-sm font-black text-[#1D4F91]">سامانه استعلامات حقوقی</p><p class="text-[10px] text-slate-400">درگاه متقاضی</p></div></div>
+    <nav class="hidden lg:flex items-center gap-1.5 bg-white/70 border border-slate-200 rounded-2xl p-1.5">
+      <a href="./perfect-18-portal-knowledge.html" class="px-4 py-2 rounded-xl text-xs font-bold text-slate-500">پایگاه دانش</a>
+      <a href="./perfect-19-portal-search.html" class="px-4 py-2 rounded-xl text-xs font-bold text-slate-500">جستجوی پیشرفته</a>
+      <a href="./perfect-20-portal-new.html" class="px-4 py-2 rounded-xl text-xs font-bold text-slate-500">ثبت استعلام</a>
+      <a href="#" class="nav-active px-4 py-2 rounded-xl text-xs font-bold">استعلام‌های من</a>
+    </nav>
+    <div class="flex items-center gap-3 text-xs text-slate-500"><span class="px-3 py-2 rounded-xl border bg-white">سه‌شنبه ۱۹ آبان ۱۴۰۵ | ۱۷:۱۰</span><button class="w-10 h-10 rounded-xl border bg-white"><iconify-icon icon="lucide:sun"></iconify-icon></button><div class="w-8 h-8 rounded-lg bg-[#EAF1FB] text-[#1D4F91] font-black text-[10px] flex items-center justify-center">ع م</div></div>
+  </div></header>
+  <main class="relative z-10 max-w-7xl mx-auto px-6 py-8 space-y-5">
+    <div class="flex items-end justify-between gap-4 flex-wrap">
+      <div>
+        <nav class="flex items-center gap-2 text-xs text-slate-400 mb-2"><span>درگاه متقاضی</span><iconify-icon icon="lucide:chevron-left" class="text-[10px]"></iconify-icon><span class="text-[#2F6FED] font-bold">استعلام‌های من</span></nav>
+        <h1 class="text-2xl font-black">استعلام‌های من</h1>
+        <p class="text-sm text-slate-500 mt-1">ویرایش/انصراف فقط در وضعیت ثبت‌شده (S1)</p>
+      </div>
+      <a href="./perfect-20-portal-new.html" class="bg-[#2F6FED] text-white px-5 py-2.5 rounded-xl text-sm font-bold shadow-lg shadow-blue-500/20">ثبت استعلام جدید</a>
+    </div>
+    <div class="flex flex-wrap gap-2">
+      <button class="px-3 py-1.5 rounded-full text-xs font-bold bg-[#2F6FED] text-white">همه ۲</button>
+      <button class="px-3 py-1.5 rounded-full text-xs font-bold bg-white border border-slate-200 text-slate-500">در حال بررسی ۱</button>
+      <button class="px-3 py-1.5 rounded-full text-xs font-bold bg-white border border-slate-200 text-slate-500">پاسخ‌داده‌شده ۱</button>
+      <button class="px-3 py-1.5 rounded-full text-xs font-bold bg-white border border-slate-200 text-slate-500">رد شده ۰</button>
+    </div>
+    <div class="space-y-3">
+      <div class="card p-4 flex items-center justify-between gap-4 ring-2 ring-[#2F6FED]/25 border-[#2F6FED]/40">
+        <div><p class="font-black text-sm text-[#2F6FED] tabular-nums">۱۴۰۴/۰۰۱۲۳۴</p><p class="font-bold text-sm mt-1">شرایط بازنشستگی پیش از موعد فرهنگیان</p></div>
+        <span class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-[#EAF1FB] text-[#1D4F91]">ثبت شده</span>
+      </div>
+      <div class="card p-4 flex items-center justify-between gap-4 hover:border-slate-300 transition">
+        <div><p class="font-black text-sm text-slate-500 tabular-nums">۱۴۰۴/۰۰۱۲۴۴</p><p class="font-bold text-sm mt-1">محاسبه عیدی کارکنان رسمی</p></div>
+        <span class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700">منتشر شده</span>
+      </div>
+    </div>
+    <div class="grid lg:grid-cols-2 gap-5">
+      <section class="card overflow-hidden">
+        <div class="px-5 py-4 border-b border-slate-100 font-black text-sm flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-[#2F6FED]"></span> جزئیات و گردش‌کار</div>
+        <div class="p-5 space-y-4">
+          <div class="flex gap-3"><div class="w-7 h-7 rounded-full bg-emerald-500 text-white text-xs flex items-center justify-center">✓</div><div><p class="font-bold text-sm">ثبت استعلام</p><p class="text-[11px] text-slate-400">۱۴۰۴/۰۵/۱۵ ۰۹:۰۰</p></div></div>
+          <div class="flex gap-3"><div class="w-7 h-7 rounded-full bg-[#2F6FED] text-white text-xs flex items-center justify-center shadow-md shadow-blue-500/30">۲</div><div><p class="font-bold text-sm">بررسی کارشناس حقوقی</p><p class="text-[11px] text-slate-400">خانم موسوی · در حال انجام</p></div></div>
+          <div class="flex gap-3 opacity-50"><div class="w-7 h-7 rounded-full bg-slate-200 text-slate-500 text-xs flex items-center justify-center">۳</div><div><p class="font-bold text-sm">تأیید مدیرکل حقوقی</p></div></div>
+          <div class="flex gap-3 opacity-40"><div class="w-7 h-7 rounded-full bg-slate-200 text-slate-500 text-xs flex items-center justify-center">۴</div><div><p class="font-bold text-sm">انتشار پاسخ</p></div></div>
+        </div>
+      </section>
+      <section class="card p-5 text-sm leading-7 text-slate-600">
+        <div class="flex flex-wrap gap-2 mb-3 text-[11px] font-bold">
+          <span class="px-2 py-1 rounded-lg bg-slate-100">وضعیت: S1</span>
+          <span class="px-2 py-1 rounded-lg bg-slate-100">منبع: PORTAL</span>
+          <span class="px-2 py-1 rounded-lg bg-slate-100">استان: تهران</span>
+        </div>
+        متن سؤال: شرایط بازنشستگی پیش از موعد برای فرهنگیان با بیش از ۲۵ سال سابقه خدمت چیست و مستندات قانونی مربوط کدام‌اند؟
+        <div class="mt-4 flex gap-2">
+          <button class="h-10 px-4 rounded-xl border border-slate-200 text-xs font-bold text-slate-500">ویرایش (S1)</button>
+          <button class="h-10 px-4 rounded-xl border border-red-100 bg-red-50 text-xs font-bold text-red-600">انصراف از درخواست</button>
+        </div>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

@@ -1,0 +1,34 @@
+[
+  {
+    "title": "10 System Dashboard",
+    "prompt": "Persian RTL System admin dashboard داشبورد سیستم. Sidebar active داشبورد سیستم. KPIs users/errors/SLA, health rails, charts, alerts+events. Wayfinding clear. Same chrome grain theme toggle. Design system fidelity. Innovative but not cluttered."
+  },
+  {
+    "title": "11 SLA Settings",
+    "prompt": "Persian RTL تنظیمات SLA. Sidebar active تنظیمات. 2-col form 72h/48h/30d/session/clock basis/escalation, live summary chips, save. Beautiful settings UX. Design system fidelity."
+  },
+  {
+    "title": "12 Messengers",
+    "prompt": "Persian RTL پیکربندی شاد و بله. Two equal cards, switches, webhook+copy, dirty save bar. Sidebar messengers active. Design system fidelity."
+  },
+  {
+    "title": "13 Audit Trail",
+    "prompt": "Persian RTL لاک ممیزی. Dense searchable table time/actor/role/action/case/details, pagination. Sidebar ممیزی active. Design system fidelity."
+  },
+  {
+    "title": "14 Users Roles",
+    "prompt": "Persian RTL مدیریت کاربران و نقش‌ها. Search, user rows grid, role badges, apply/deactivate, access matrix. Sidebar users active. Design system fidelity."
+  },
+  {
+    "title": "15 Cartable Transfer",
+    "prompt": "Persian RTL موتور انتقال کارتابل. Source/dest experts, scope segmented, required reason, execute, recent logs. Sidebar transfer active. Design system fidelity."
+  },
+  {
+    "title": "16 Peykar Errors",
+    "prompt": "Persian RTL خطاهای پرگار master-detail table+JSON payload panel, Retry/Cancel/Details. Sidebar peykar active with badge. Design system fidelity."
+  },
+  {
+    "title": "17 Categories Tree",
+    "prompt": "Persian RTL درخت دسته‌بندی حقوقی. Create/edit form + tree with badges near titles. Sidebar categories active. Design system fidelity."
+  }
+]
