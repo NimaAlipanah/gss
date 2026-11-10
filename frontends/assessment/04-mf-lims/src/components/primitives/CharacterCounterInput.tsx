@@ -1,0 +1,70 @@
+import * as React from "react";
+
+import { RequiredMark } from "@/components/ui/form-alert";
+import { Input } from "@/components/ui/input";
+import { findUnauthorizedChars, isAllowedPersianAdminText } from "@/lib/input-sanitize";
+import { toPersianDigits } from "@/lib/persian";
+import { cn } from "@/lib/utils";
+
+interface CharacterCounterInputProps extends Omit<React.ComponentProps<"input">, "onChange"> {
+  value: string;
+  onChange: (value: string) => void;
+  maxLength: number;
+  minLength?: number;
+  label?: string;
+  hint?: string;
+  required?: boolean;
+  invalid?: boolean;
+}
+
+export function CharacterCounterInput({
+  value,
+  onChange,
+  maxLength,
+  minLength,
+  label,
+  hint,
+  required,
+  invalid,
+  className,
+  id,
+  ...props
+}: CharacterCounterInputProps) {
+  const count = value.length;
+  const over = count > maxLength;
+  const underMin = typeof minLength === "number" && count > 0 && count < minLength;
+  const charInvalid = value.length > 0 && !isAllowedPersianAdminText(value);
+  const unauthorized = findUnauthorizedChars(value);
+  const inputId = id ?? "char-input";
+  const showInvalid = Boolean(invalid || over || underMin || charInvalid);
+
+  return (
+    <div className="space-y-1.5">
+      {label ? (
+        <label htmlFor={inputId} className="block text-sm font-medium text-foreground">
+          {label}
+          {required ? <RequiredMark /> : null}
+        </label>
+      ) : null}
+      <Input
+        id={inputId}
+        value={value}
+        maxLength={maxLength}
+        onChange={(event) => onChange(event.target.value)}
+        className={cn(showInvalid && "border-red-500 focus-visible:ring-red-200", className)}
+        aria-invalid={showInvalid}
+        {...props}
+      />
+      <div className="flex items-center justify-between gap-2 text-xs">
+        <span className={cn(underMin || charInvalid ? "text-status-danger-fg" : "text-muted")}>
+          {charInvalid
+            ? `نویسه‌های غیرمجاز: ${unauthorized.map((c) => `"${c}"`).join("، ")}`
+            : hint ?? (minLength ? `حداقل ${toPersianDigits(minLength)} کاراکتر` : "")}
+        </span>
+        <span className={cn("tabular-nums", over ? "text-status-danger-fg" : "text-muted")}>
+          {toPersianDigits(count)} / {toPersianDigits(maxLength)}
+        </span>
+      </div>
+    </div>
+  );
+}

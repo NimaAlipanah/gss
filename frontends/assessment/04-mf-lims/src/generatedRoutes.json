@@ -1,0 +1,126 @@
+[
+  {
+    "path": "/admin/categories",
+    "file": "./pages/admin/categories.tsx"
+  },
+  {
+    "path": "/admin/comments",
+    "file": "./pages/admin/comments.tsx"
+  },
+  {
+    "path": "/admin/drafts",
+    "file": "./pages/admin/drafts.tsx"
+  },
+  {
+    "path": "/admin/expert/categories",
+    "file": "./pages/admin/expert/categories.tsx"
+  },
+  {
+    "path": "/admin/expert/inbox",
+    "file": "./pages/admin/expert/inbox.tsx"
+  },
+  {
+    "path": "/admin/expert/inquiry/:id",
+    "file": "./pages/admin/expert/inquiry/$id.tsx"
+  },
+  {
+    "path": "/admin/expert/peykar-errors",
+    "file": "./pages/admin/expert/peykar-errors.tsx"
+  },
+  {
+    "path": "/admin/inbox",
+    "file": "./pages/admin/inbox.tsx"
+  },
+  {
+    "path": "/admin/manager/dashboard",
+    "file": "./pages/admin/manager/dashboard.tsx"
+  },
+  {
+    "path": "/admin/manager/inbox",
+    "file": "./pages/admin/manager/inbox.tsx"
+  },
+  {
+    "path": "/admin/manager/inquiry/:id",
+    "file": "./pages/admin/manager/inquiry/$id.tsx"
+  },
+  {
+    "path": "/admin/manager/reports",
+    "file": "./pages/admin/manager/reports.tsx"
+  },
+  {
+    "path": "/admin/outbound",
+    "file": "./pages/admin/outbound.tsx"
+  },
+  {
+    "path": "/admin",
+    "file": "./pages/admin.tsx"
+  },
+  {
+    "path": "/admin/peykar",
+    "file": "./pages/admin/peykar.tsx"
+  },
+  {
+    "path": "/admin/reports",
+    "file": "./pages/admin/reports.tsx"
+  },
+  {
+    "path": "/admin/settings",
+    "file": "./pages/admin/settings.tsx"
+  },
+  {
+    "path": "/admin/system/audit",
+    "file": "./pages/admin/system/audit.tsx"
+  },
+  {
+    "path": "/admin/system/dashboard",
+    "file": "./pages/admin/system/dashboard.tsx"
+  },
+  {
+    "path": "/admin/system/messengers",
+    "file": "./pages/admin/system/messengers.tsx"
+  },
+  {
+    "path": "/admin/system/roles",
+    "file": "./pages/admin/system/roles.tsx"
+  },
+  {
+    "path": "/admin/system/settings",
+    "file": "./pages/admin/system/settings.tsx"
+  },
+  {
+    "path": "/admin/unassigned",
+    "file": "./pages/admin/unassigned.tsx"
+  },
+  {
+    "path": "/inactive",
+    "file": "./pages/inactive.tsx"
+  },
+  {
+    "path": "/",
+    "file": "./pages/HomePage.tsx"
+  },
+  {
+    "path": "/portal/dashboard",
+    "file": "./pages/portal/dashboard.tsx"
+  },
+  {
+    "path": "/portal/inquiry/:id",
+    "file": "./pages/portal/inquiry/$id.tsx"
+  },
+  {
+    "path": "/portal/my-inquiries",
+    "file": "./pages/portal/my-inquiries.tsx"
+  },
+  {
+    "path": "/portal/new",
+    "file": "./pages/portal/new.tsx"
+  },
+  {
+    "path": "/portal/new-inquiry",
+    "file": "./pages/portal/new-inquiry.tsx"
+  },
+  {
+    "path": "/portal",
+    "file": "./pages/portal.tsx"
+  }
+]
