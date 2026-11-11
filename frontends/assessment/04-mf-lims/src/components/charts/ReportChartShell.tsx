@@ -22,7 +22,7 @@ export function ReportChartShell({
   return (
     <div
       className={cn(
-        "overflow-hidden rounded-2xl border border-border/80 bg-gradient-to-b from-white to-slate-50/80 shadow-[0_1px_2px_rgba(15,23,42,0.04)]",
+        "overflow-hidden rounded-2xl border border-border/80 bg-gradient-to-b from-surface to-surface-2/80 shadow-card",
         className,
       )}
     >
@@ -35,7 +35,7 @@ export function ReportChartShell({
       <div className="p-3 sm:p-4" style={{ height }}>
         {children}
       </div>
-      {footer ? <div className="border-t border-border/70 bg-white/60 px-4 py-2.5">{footer}</div> : null}
+      {footer ? <div className="border-t border-border/70 bg-surface-2/60 px-4 py-2.5">{footer}</div> : null}
     </div>
   );
 }

@@ -56,16 +56,16 @@ export function RoleSwitcher() {
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        className="inline-flex h-10 max-w-[11rem] items-center gap-2 rounded-[var(--radius-control)] bg-white/10 px-2.5 text-white transition-colors duration-[var(--motion-hover)] hover:bg-[rgba(255,255,255,0.06)] sm:max-w-[14rem]"
+        className="inline-flex h-9 max-w-[11rem] items-center gap-2 rounded-[var(--radius-control)] border border-[color:var(--color-border)] bg-[color:var(--color-surface)] px-2.5 text-[color:var(--color-foreground)] shadow-sm transition-colors duration-[var(--motion-hover)] hover:border-[color:var(--color-brand)]/30 sm:max-w-[14rem]"
         aria-expanded={open}
         aria-haspopup="listbox"
         title="سوییچر نقش دمو"
       >
-        <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-[var(--radius-control)] bg-[color:var(--color-brand)]">
+        <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-[var(--radius-control)] bg-[color:var(--color-brand)] text-white">
           <Sparkles className="h-3.5 w-3.5" />
         </span>
         <span className="min-w-0 text-right">
-          <span className="block truncate text-[10px] leading-3 text-slate-300">نقش دمو</span>
+          <span className="block truncate text-[10px] leading-3 text-[color:var(--color-muted)]">نقش دمو</span>
           <span className="block truncate text-xs font-semibold leading-4">{activePersona.label}</span>
         </span>
         <ChevronDown className={cn("h-3.5 w-3.5 shrink-0 transition", open && "rotate-180")} />
@@ -99,7 +99,7 @@ export function RoleSwitcher() {
                     <span
                       className={cn(
                         "block text-[11px]",
-                        active ? "text-white/80" : "text-muted",
+                        active ? "text-white/80" : "text-[color:var(--color-muted)]",
                       )}
                     >
                       {persona.description}

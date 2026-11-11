@@ -92,7 +92,9 @@ export default function SystemAdminDashboardPage() {
   }, [staffDirectory]);
 
   const guestInactive = staffDirectory.filter((s) => s.role === "GUEST_INACTIVE").length;
-  const peykarFailed = peykarLogs.filter((p) => p.status === "FAILED" || p.status === "INCOMPLETE_INPUT").length;
+  const peykarFailed = peykarLogs.filter(
+    (p) => (p.status === "FAILED" || p.status === "INCOMPLETE_INPUT") && !p.manually_handled,
+  ).length;
   const pendingComments = comments.filter(
     (c) => c.status === "PENDING_EXPERT" || c.status === "PENDING_MANAGER",
   ).length;
@@ -308,7 +310,7 @@ export default function SystemAdminDashboardPage() {
                     <Link
                       to={item.href}
                       className={cn(
-                        "group flex items-center gap-3 rounded-[var(--radius-card)] border border-border bg-slate-50/50 px-3 py-2.5",
+                        "group flex items-center gap-3 rounded-[var(--radius-card)] border border-border bg-surface-2/50 px-3 py-2.5",
                         "shadow-[var(--elevation-card-shadow)] transition-[box-shadow,border-color,background-color] duration-[var(--motion-hover)]",
                         "[@media(hover:hover)_and_(pointer:fine)]:hover:border-brand/30 [@media(hover:hover)_and_(pointer:fine)]:hover:bg-surface [@media(hover:hover)_and_(pointer:fine)]:hover:shadow-[var(--elevation-card-shadow-hover)]",
                       )}
@@ -332,7 +334,7 @@ export default function SystemAdminDashboardPage() {
                         </span>
                         <span className="mt-0.5 block text-xs text-muted">{item.detail}</span>
                         <span
-                          className="mt-2 block h-1.5 overflow-hidden rounded-full bg-slate-200/80"
+                          className="mt-2 block h-1.5 overflow-hidden rounded-full bg-surface-2"
                           aria-hidden
                         >
                           <span
@@ -484,7 +486,7 @@ export default function SystemAdminDashboardPage() {
                 innerRadius="58%"
                 outerRadius="82%"
                 paddingAngle={3}
-                stroke="#fff"
+                stroke={CHART.track}
                 strokeWidth={2}
                 isAnimationActive={animateCharts}
                 animationDuration={400}
@@ -528,7 +530,7 @@ export default function SystemAdminDashboardPage() {
                 <motion.div
                   key={log.id}
                   className={cn(
-                    "rounded-[var(--radius-card)] border border-border bg-slate-50/50 px-3 py-2.5",
+                    "rounded-[var(--radius-card)] border border-border bg-surface-2/50 px-3 py-2.5",
                     "shadow-[var(--elevation-card-shadow)] transition-[box-shadow,border-color] duration-[var(--motion-hover)]",
                     "[@media(hover:hover)_and_(pointer:fine)]:hover:border-brand/20 [@media(hover:hover)_and_(pointer:fine)]:hover:bg-surface [@media(hover:hover)_and_(pointer:fine)]:hover:shadow-[var(--elevation-card-shadow-hover)]",
                   )}
@@ -539,7 +541,7 @@ export default function SystemAdminDashboardPage() {
                     <span className="text-[11px] text-muted">{toPersianDigits(log.created_at_jalali)}</span>
                   </div>
                   <p className="mt-1 text-xs leading-5 text-muted">{log.details}</p>
-                  <p className="mt-1 text-[11px] text-slate-500">
+                  <p className="mt-1 text-[11px] text-muted">
                     {log.actor_name} ·{" "}
                     {log.actor_role === "SYSTEM" ? "سیستم" : ROLE_LABELS[log.actor_role]}
                   </p>
@@ -601,7 +603,7 @@ export default function SystemAdminDashboardPage() {
             {critical.length > 0 ? (
               <div className="mt-4 overflow-x-auto rounded-[var(--radius-card)] border border-border">
                 <table className="min-w-full text-sm">
-                  <thead className="bg-slate-50 text-xs text-muted">
+                  <thead className="bg-surface-2 text-xs text-muted">
                     <tr>
                       <th className="px-3 py-2 text-right">کد پیگیری</th>
                       <th className="px-3 py-2 text-right">وضعیت</th>
@@ -707,9 +709,9 @@ function AlertRow({
   reduceMotion: boolean;
 }) {
   const toneClass = {
-    safe: "border-emerald-200 bg-emerald-50/70",
-    warning: "border-amber-200 bg-amber-50/70",
-    danger: "border-red-200 bg-red-50/70",
+    safe: "border-[color:var(--color-ok)]/30 bg-[color:var(--color-ok-bg)]",
+    warning: "border-[color:var(--color-warn)]/30 bg-[color:var(--color-warn-bg)]",
+    danger: "border-[color:var(--color-danger)]/30 bg-[color:var(--color-danger-bg)]",
   }[tone];
 
   return (

@@ -17,7 +17,7 @@ export function FormAlert({
     <div
       role="alert"
       className={cn(
-        "rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-900",
+        "rounded-[var(--radius-control)] border border-[color:var(--color-danger)]/30 bg-[color:var(--color-danger-bg)] px-4 py-3 text-sm text-[color:var(--color-danger-fg)]",
         className,
       )}
     >
@@ -35,5 +35,5 @@ export function FormAlert({
 }
 
 export function RequiredMark() {
-  return <span className="mr-0.5 text-red-500">*</span>;
+  return <span className="mr-0.5 text-[color:var(--color-danger-fg)]">*</span>;
 }

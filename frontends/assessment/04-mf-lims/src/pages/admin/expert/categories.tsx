@@ -19,7 +19,10 @@ import { useLimsStore } from "@/store/lims-store";
 import type { LegalCategory, LegalCategorySlug } from "@/types";
 
 const fieldSelectClass =
-  "h-10 w-full rounded-[var(--radius-control)] border border-[color:var(--color-border)] bg-[color:var(--color-surface)] px-3 text-sm text-[color:var(--color-foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-brand)]/30";
+  "h-10 w-full rounded-[var(--radius-control)] border border-[color:var(--color-border)] bg-[color:var(--color-background)] px-3 text-sm text-[color:var(--color-foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-action)]/30";
+
+const panelHeaderClass =
+  "flex items-center gap-3 border-b border-[color:var(--color-border)] bg-[color:var(--color-brand-soft)]/40 px-4 py-3";
 
 export default function ExpertCategoriesPage() {
   const categories = useLimsStore((s) => s.categories);
@@ -85,7 +88,7 @@ export default function ExpertCategoriesPage() {
         {/* Create / edit panel — 360px */}
         <div className="space-y-4 xl:order-1">
           <SurfaceCard as="section" padded={false}>
-            <header className="flex items-center gap-3 border-b border-[color:var(--color-border)] px-4 py-3">
+            <header className={panelHeaderClass}>
               <span className="inline-flex h-9 w-9 items-center justify-center rounded-[var(--radius-control)] bg-[color:var(--color-brand-soft)] text-[color:var(--color-brand)]">
                 <Plus className="h-4 w-4" strokeWidth={1.75} />
               </span>
@@ -177,7 +180,7 @@ export default function ExpertCategoriesPage() {
           </SurfaceCard>
 
           <SurfaceCard as="section" padded={false}>
-            <header className="flex items-center gap-3 border-b border-[color:var(--color-border)] px-4 py-3">
+            <header className={panelHeaderClass}>
               <span className="inline-flex h-9 w-9 items-center justify-center rounded-[var(--radius-control)] bg-[color:var(--color-brand-soft)] text-[color:var(--color-brand)]">
                 <FolderTree className="h-4 w-4" strokeWidth={1.75} />
               </span>
@@ -192,7 +195,7 @@ export default function ExpertCategoriesPage() {
             </header>
             <div className="p-4">
               {!selected ? (
-                <p className="rounded-[var(--radius-control)] border border-dashed border-[color:var(--color-border)] px-3 py-8 text-center text-sm text-[color:var(--color-muted)]">
+                <p className="rounded-[var(--radius-control)] border border-dashed border-[color:var(--color-border)] bg-[color:var(--color-background)]/50 px-3 py-8 text-center text-sm text-[color:var(--color-muted)]">
                   یک گره از درخت را انتخاب کنید.
                 </p>
               ) : (
@@ -200,7 +203,7 @@ export default function ExpertCategoriesPage() {
                   <PersianTextField label="عنوان" required value={editTitle} onChange={setEditTitle} />
                   <PersianTextField label="توضیح" value={editDescription} onChange={setEditDescription} />
 
-                  <div className="flex items-center justify-between rounded-[var(--radius-control)] border border-[color:var(--color-border)] bg-[color:var(--color-background)] px-3 py-2">
+                  <div className="flex items-center justify-between rounded-[var(--radius-control)] border border-[color:var(--color-border)] bg-[color:var(--color-surface-2)] px-3 py-2">
                     <span className="text-sm">وضعیت نمایش در ثبت جدید</span>
                     <button
                       type="button"
@@ -208,13 +211,13 @@ export default function ExpertCategoriesPage() {
                       aria-checked={selected.is_active}
                       className={cn(
                         "relative h-7 w-12 rounded-full transition-colors duration-[var(--motion-hover)]",
-                        selected.is_active ? "bg-[color:var(--color-ok)]" : "bg-slate-300",
+                        selected.is_active ? "bg-[color:var(--color-ok)]" : "bg-[color:var(--color-border)]",
                       )}
                       onClick={() => setConfirmToggle(true)}
                     >
                       <span
                         className={cn(
-                          "absolute top-0.5 h-6 w-6 rounded-full bg-white shadow transition-[left,right] duration-[var(--motion-hover)]",
+                          "absolute top-0.5 h-6 w-6 rounded-full bg-[color:var(--color-brand-foreground)] shadow transition-[left,right] duration-[var(--motion-hover)]",
                           selected.is_active ? "left-0.5" : "right-0.5",
                         )}
                       />
@@ -258,7 +261,7 @@ export default function ExpertCategoriesPage() {
 
         {/* Tree — 1fr */}
         <SurfaceCard as="section" padded={false} className="xl:order-2">
-          <header className="flex items-center gap-3 border-b border-[color:var(--color-border)] px-4 py-3">
+          <header className={panelHeaderClass}>
             <span className="inline-flex h-9 w-9 items-center justify-center rounded-[var(--radius-control)] bg-[color:var(--color-brand-soft)] text-[color:var(--color-brand)]">
               <FolderTree className="h-4 w-4" strokeWidth={1.75} />
             </span>
@@ -272,73 +275,81 @@ export default function ExpertCategoriesPage() {
             </div>
           </header>
 
-          <ul className="space-y-1 p-3">
-            {roots.map((root) => {
-              const children = childrenOf(root.id);
-              const isOpen = expanded[root.id];
-              return (
-                <li key={root.id}>
-                  <div className="flex items-center gap-1">
-                    <motion.button
-                      type="button"
-                      className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-[var(--radius-control)] text-[color:var(--color-muted)] hover:bg-[color:var(--color-background)]"
-                      onClick={() =>
-                        setExpanded((prev) => ({ ...prev, [root.id]: !prev[root.id] }))
-                      }
-                      whileTap={{ scale: TAP_SCALE }}
-                      transition={tapTransition}
-                      aria-expanded={Boolean(isOpen)}
-                      aria-label={isOpen ? "بستن زیرشاخه‌ها" : "باز کردن زیرشاخه‌ها"}
-                    >
-                      {children.length > 0 ? (
-                        <motion.span
-                          animate={{ rotate: isOpen ? 0 : 90 }}
-                          transition={enterTransition}
-                          className="inline-flex"
+          <div className="bg-[color:var(--color-background)]/35 p-3">
+            {roots.length === 0 ? (
+              <p className="rounded-[var(--radius-control)] border border-dashed border-[color:var(--color-border)] bg-[color:var(--color-surface-2)]/60 px-3 py-10 text-center text-sm text-[color:var(--color-muted)]">
+                هنوز دسته‌بندی‌ای ثبت نشده است.
+              </p>
+            ) : (
+              <ul className="space-y-1">
+                {roots.map((root) => {
+                  const children = childrenOf(root.id);
+                  const isOpen = expanded[root.id];
+                  return (
+                    <li key={root.id}>
+                      <div className="flex items-center gap-1">
+                        <motion.button
+                          type="button"
+                          className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-[var(--radius-control)] text-[color:var(--color-muted)] hover:bg-[color:var(--color-surface-2)]"
+                          onClick={() =>
+                            setExpanded((prev) => ({ ...prev, [root.id]: !prev[root.id] }))
+                          }
+                          whileTap={{ scale: TAP_SCALE }}
+                          transition={tapTransition}
+                          aria-expanded={Boolean(isOpen)}
+                          aria-label={isOpen ? "بستن زیرشاخه‌ها" : "باز کردن زیرشاخه‌ها"}
                         >
-                          <ChevronDown className="h-4 w-4" />
-                        </motion.span>
-                      ) : (
-                        <span className="h-4 w-4" />
-                      )}
-                    </motion.button>
+                          {children.length > 0 ? (
+                            <motion.span
+                              animate={{ rotate: isOpen ? 0 : 90 }}
+                              transition={enterTransition}
+                              className="inline-flex"
+                            >
+                              <ChevronDown className="h-4 w-4" />
+                            </motion.span>
+                          ) : (
+                            <span className="h-4 w-4" />
+                          )}
+                        </motion.button>
 
-                    <CategoryNodeButton
-                      cat={root}
-                      selected={selectedId === root.id}
-                      onSelect={() => selectCategory(root)}
-                    />
-                  </div>
+                        <CategoryNodeButton
+                          cat={root}
+                          selected={selectedId === root.id}
+                          onSelect={() => selectCategory(root)}
+                        />
+                      </div>
 
-                  <AnimatePresence initial={false}>
-                    {isOpen && children.length > 0 ? (
-                      <motion.ul
-                        key={`children-${root.id}`}
-                        initial={{ height: 0, opacity: 0 }}
-                        animate={{ height: "auto", opacity: 1 }}
-                        exit={{ height: 0, opacity: 0 }}
-                        transition={enterTransition}
-                        className="mr-10 overflow-hidden border-r border-[color:var(--color-border)] pr-3"
-                      >
-                        <div className="mt-1 space-y-1 pb-1">
-                          {children.map((child) => (
-                            <li key={child.id}>
-                              <CategoryNodeButton
-                                cat={child}
-                                selected={selectedId === child.id}
-                                onSelect={() => selectCategory(child)}
-                                nested
-                              />
-                            </li>
-                          ))}
-                        </div>
-                      </motion.ul>
-                    ) : null}
-                  </AnimatePresence>
-                </li>
-              );
-            })}
-          </ul>
+                      <AnimatePresence initial={false}>
+                        {isOpen && children.length > 0 ? (
+                          <motion.ul
+                            key={`children-${root.id}`}
+                            initial={{ height: 0, opacity: 0 }}
+                            animate={{ height: "auto", opacity: 1 }}
+                            exit={{ height: 0, opacity: 0 }}
+                            transition={enterTransition}
+                            className="mr-10 overflow-hidden border-r border-[color:var(--color-border)] pr-3"
+                          >
+                            <div className="mt-1 space-y-1 pb-1">
+                              {children.map((child) => (
+                                <li key={child.id}>
+                                  <CategoryNodeButton
+                                    cat={child}
+                                    selected={selectedId === child.id}
+                                    onSelect={() => selectCategory(child)}
+                                    nested
+                                  />
+                                </li>
+                              ))}
+                            </div>
+                          </motion.ul>
+                        ) : null}
+                      </AnimatePresence>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </div>
         </SurfaceCard>
       </div>
 
@@ -466,8 +477,8 @@ function CategoryNodeButton({
       className={cn(
         "flex min-w-0 flex-1 items-center gap-2 rounded-[var(--radius-control)] px-3 py-2 text-sm transition-colors duration-[var(--motion-hover)]",
         selected
-          ? "bg-[color:var(--color-brand)] text-white"
-          : "text-[color:var(--color-foreground)] hover:bg-[color:var(--color-background)]",
+          ? "bg-[color:var(--color-action)] text-white shadow-[0_4px_12px_rgb(59_130_246_/_0.28)]"
+          : "bg-[color:var(--color-surface)] text-[color:var(--color-foreground)] hover:bg-[color:var(--color-surface-2)]",
         nested && "w-full",
       )}
     >

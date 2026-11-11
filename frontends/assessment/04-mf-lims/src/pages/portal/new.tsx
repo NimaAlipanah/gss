@@ -21,6 +21,7 @@ import { MultiStepForm } from "@/components/ui/multi-step-form";
 import { OnboardingDialog } from "@/components/ui/onboarding-dialog";
 import { toast } from "@/components/ui/toast";
 import { toPersianDigits } from "@/lib/persian";
+import { SIMILARITY_HARD_BLOCK_MESSAGE } from "@/lib/similarity";
 import { cn } from "@/lib/utils";
 import { useLimsStore } from "@/store/lims-store";
 import type { ApplicantType, Attachment, HeirRelation, Inquiry } from "@/types";
@@ -28,8 +29,16 @@ import { APPLICANT_TYPE_LABELS, HEIR_RELATION_LABELS } from "@/types";
 
 const APPLICANT_OPTIONS: ApplicantType[] = ["TEACHER", "STUDENT", "HEIR", "PUBLIC"];
 
+const DIFFERENTIATION_PILLS = [
+  "شرایط استخدامی متفاوت (رسمی/پیمانی/قراردادی)",
+  "بازه زمانی و تاریخ وقوع متفاوت",
+  "مرجع قانونی مورد استناد متفاوت",
+  "وضعیت خدمت/استان محل خدمت متفاوت",
+  "مخاطب حکم یا ذی‌نفع متفاوت",
+] as const;
+
 const fieldControl =
-  "h-10 w-full rounded-[var(--radius-control)] border border-border bg-surface px-3 text-sm shadow-[var(--elevation-card-shadow)] transition-[border-color,box-shadow] duration-[var(--motion-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/30";
+  "h-10 w-full rounded-[var(--radius-control)] border border-[color:var(--color-border)] bg-[color:var(--color-background)] px-3 text-sm text-[color:var(--color-foreground)] shadow-[var(--elevation-card-shadow)] transition-[border-color,box-shadow] duration-[var(--motion-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-action)]/30";
 
 export default function PortalNewInquiryPage() {
   const navigate = useNavigate();
@@ -38,6 +47,7 @@ export default function PortalNewInquiryPage() {
   const categories = useLimsStore((s) => s.categories);
   const setApplicantType = useLimsStore((s) => s.setApplicantType);
   const findSimilarityMatch = useLimsStore((s) => s.findSimilarityMatch);
+  const findDuplicateRecentInquiry = useLimsStore((s) => s.findDuplicateRecentInquiry);
   const submitInquiry = useLimsStore((s) => s.submitInquiry);
 
   const [step, setStep] = useState(0);
@@ -64,6 +74,9 @@ export default function PortalNewInquiryPage() {
   const [similarityOpen, setSimilarityOpen] = useState(false);
   const [similarInquiry, setSimilarInquiry] = useState<Inquiry | null>(null);
   const [similarityStep, setSimilarityStep] = useState(0);
+  const [selectedPills, setSelectedPills] = useState<string[]>([]);
+  const [submitUnlockedAfterDiff, setSubmitUnlockedAfterDiff] = useState(false);
+  const [blockReason, setBlockReason] = useState<"similarity" | "duplicate" | null>(null);
   const [successOpen, setSuccessOpen] = useState(false);
   const [createdInquiry, setCreatedInquiry] = useState<Inquiry | null>(null);
 
@@ -139,6 +152,19 @@ export default function PortalNewInquiryPage() {
     toast("استعلام با موفقیت ثبت شد.", { tone: "success" });
   };
 
+  const appendDifferentiation = (pills: string[]) => {
+    if (!pills.length) return body;
+    const block = [
+      "",
+      "— تمایز ساختاری نسبت به پاسخ موجود —",
+      ...pills.map((p) => `• ${p}`),
+    ].join("\n");
+    if (body.includes("— تمایز ساختاری نسبت به پاسخ موجود —")) {
+      return `${body.split("— تمایز ساختاری نسبت به پاسخ موجود —")[0].trim()}\n${block}`;
+    }
+    return `${body.trim()}\n${block}`;
+  };
+
   const handleSubmit = () => {
     setFormError(null);
     if (!canSubmit) {
@@ -146,15 +172,55 @@ export default function PortalNewInquiryPage() {
       return;
     }
 
-    const match = findSimilarityMatch(title, body);
-    if (match) {
-      setSimilarInquiry(match.inquiry);
+    const dup = findDuplicateRecentInquiry(categoryId);
+    if (dup && !submitUnlockedAfterDiff) {
+      setSimilarInquiry(dup);
+      setBlockReason("duplicate");
+      setSelectedPills([]);
+      setSubmitUnlockedAfterDiff(false);
       setSimilarityStep(0);
       setSimilarityOpen(true);
       return;
     }
 
-    persistInquiry(false);
+    const match = findSimilarityMatch(title, body);
+    if (match && !submitUnlockedAfterDiff) {
+      setSimilarInquiry(match.inquiry);
+      setBlockReason("similarity");
+      setSelectedPills([]);
+      setSubmitUnlockedAfterDiff(false);
+      setSimilarityStep(0);
+      setSimilarityOpen(true);
+      return;
+    }
+
+    persistInquiry(Boolean(submitUnlockedAfterDiff && similarInquiry));
+  };
+
+  const togglePill = (pill: string) => {
+    setSelectedPills((prev) =>
+      prev.includes(pill) ? prev.filter((p) => p !== pill) : [...prev, pill],
+    );
+    setSubmitUnlockedAfterDiff(false);
+  };
+
+  const reEvaluateAfterDifferentiation = () => {
+    if (selectedPills.length === 0) {
+      setFormError("حداقل یک تمایز ساختاری را انتخاب کنید.");
+      return;
+    }
+    const nextBody = appendDifferentiation(selectedPills);
+    setBody(nextBody);
+    const match = findSimilarityMatch(title, nextBody);
+    if (match && match.score >= 0.9) {
+      setSimilarInquiry(match.inquiry);
+      setSubmitUnlockedAfterDiff(false);
+      setFormError(SIMILARITY_HARD_BLOCK_MESSAGE);
+      return;
+    }
+    setSubmitUnlockedAfterDiff(true);
+    setFormError(null);
+    setSimilarityStep(1);
   };
 
   const steps = [
@@ -194,7 +260,7 @@ export default function PortalNewInquiryPage() {
             </select>
           </div>
           {isHeir ? (
-            <p className="rounded-[var(--radius-control)] border border-amber-200 bg-amber-50/80 px-3 py-2 text-xs leading-5 text-status-warning-fg">
+            <p className="rounded-[var(--radius-control)] border border-[color:var(--color-warn)]/30 bg-[color:var(--color-warn-bg)] px-3 py-2 text-xs leading-5 text-status-warning-fg">
               با انتخاب «وراث»، مرحله احراز وراثت (متوفی، نسبت و مدارک) فعال می‌شود.
             </p>
           ) : null}
@@ -210,7 +276,7 @@ export default function PortalNewInquiryPage() {
             isValid: step1Valid,
             content: (
               <div className="space-y-4">
-                <div className="rounded-[var(--radius-card)] border border-border bg-slate-50/70 p-3.5">
+                <div className="rounded-[var(--radius-card)] border border-border bg-surface-2/70 p-3.5">
                   <div className="mb-3 flex flex-wrap items-center gap-2">
                     <UserRound className="h-4 w-4 text-brand" />
                     <p className="text-sm font-semibold">مشخصات متوفی</p>
@@ -277,7 +343,7 @@ export default function PortalNewInquiryPage() {
                   </select>
                 </div>
 
-                <div className="space-y-3 rounded-[var(--radius-card)] border border-dashed border-border bg-slate-50/40 p-3.5">
+                <div className="space-y-3 rounded-[var(--radius-card)] border border-dashed border-border bg-surface-2/40 p-3.5">
                   <p className="text-sm font-semibold">مدارک وراثت</p>
                   <FileUploadBox
                     label="گواهی انحصار وراثت / حکم قیمومیت (الزامی)"
@@ -323,7 +389,7 @@ export default function PortalNewInquiryPage() {
             placeholder="جزئیات پرونده را با دقت بنویسید..."
           />
           <FileUploadBox files={attachments} onChange={setAttachments} label="پیوست اختیاری مدارک" />
-          <div className="rounded-[var(--radius-card)] border border-border bg-slate-50 p-3.5">
+          <div className="rounded-[var(--radius-card)] border border-border bg-surface-2 p-3.5">
             <p className="mb-1.5 text-sm font-medium">کپچا</p>
             <p className="mb-2 text-sm text-muted">
               حاصل جمع {toPersianDigits(captchaA)} + {toPersianDigits(captchaB)} را وارد کنید
@@ -354,7 +420,7 @@ export default function PortalNewInquiryPage() {
         <p className="mt-1 text-sm text-muted">
           اطلاعات هویتی از SSO خوانده می‌شود؛ فقط فیلدهای استعلام را تکمیل کنید.
         </p>
-        <div className="mt-3 flex items-start gap-2 rounded-[var(--radius-card)] border border-sky-200 bg-sky-50/80 px-3 py-2.5 text-xs leading-5 text-status-draft-fg">
+        <div className="mt-3 flex items-start gap-2 rounded-[var(--radius-card)] border border-[color:var(--color-info)]/30 bg-[color:var(--color-info-bg)] px-3 py-2.5 text-xs leading-5 text-status-draft-fg">
           <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />
           <p>
             نکته SSO: نام، کد ملی و استان از نشست یکپارچه پر می‌شوند و در این فرم قابل ویرایش نیستند.
@@ -423,19 +489,24 @@ export default function PortalNewInquiryPage() {
       <OnboardingDialog
         open={similarityOpen}
         tone="warning"
-        title="هشدار تشابه هوشمند بیش از ۹۰٪"
-        subtitle="پاسخ مشابه احتمالاً در بانک دانش موجود است — این هشدار نرم است و مسدودسازی قطعی ندارد."
+        title="مسدودسازی ثبت به‌دلیل تشابه / تکرار"
+        subtitle={SIMILARITY_HARD_BLOCK_MESSAGE}
         steps={[
           {
             id: "warn",
-            title: "تشابه محتوایی شناسایی شد",
+            title:
+              blockReason === "duplicate"
+                ? "تکرار کدملی + دسته در ۷ روز اخیر"
+                : "تشابه محتوایی ≥ ۹۰٪ با بانک دانش",
             description: similarInquiry ? (
               <div className="space-y-3">
-                <p className="text-sm leading-7">
-                  استعلام «{similarInquiry.title}» با متن شما شباهت بالایی دارد. پیش از ثبت جدید،
-                  پاسخ موجود را بررسی کنید.
+                <p className="rounded-[var(--radius-control)] border border-[color:var(--color-danger)]/30 bg-[color:var(--color-danger-bg)] px-3 py-2 text-xs leading-6 text-status-danger-fg">
+                  {SIMILARITY_HARD_BLOCK_MESSAGE}
                 </p>
-                <div className="rounded-[var(--radius-card)] border border-amber-200/80 bg-white p-3 text-xs leading-6 shadow-[var(--elevation-card-shadow)]">
+                <p className="text-sm leading-7">
+                  استعلام «{similarInquiry.title}» — مسیر الف: پذیرش پاسخ موجود · مسیر ب: تمایز ساختاری
+                </p>
+                <div className="rounded-[var(--radius-card)] border border-[color:var(--color-warn)]/30 bg-[color:var(--color-background)] p-3 text-xs leading-6 shadow-[var(--elevation-card-shadow)]">
                   <p className="mb-1 text-[11px] font-medium text-muted">خلاصه پاسخ موجود</p>
                   {(similarInquiry.answers.at(-1)?.response_text ?? similarInquiry.question_text).slice(
                     0,
@@ -443,23 +514,69 @@ export default function PortalNewInquiryPage() {
                   )}
                   …
                 </div>
+                <div>
+                  <p className="mb-2 text-xs font-medium text-foreground">مسیر ب — تمایز ساختاری</p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {DIFFERENTIATION_PILLS.map((pill) => {
+                      const on = selectedPills.includes(pill);
+                      return (
+                        <button
+                          key={pill}
+                          type="button"
+                          onClick={() => togglePill(pill)}
+                          className={cn(
+                            "rounded-full border px-2.5 py-1 text-[11px] transition-colors",
+                            on
+                              ? "border-transparent bg-[color:var(--color-action)] text-white"
+                              : "border-border bg-surface-2 text-foreground hover:bg-brand-soft",
+                          )}
+                        >
+                          {pill}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <Button
+                    type="button"
+                    size="sm"
+                    className="mt-3"
+                    variant="secondary"
+                    onClick={reEvaluateAfterDifferentiation}
+                  >
+                    ارزیابی مجدد تشابه پس از تمایز
+                  </Button>
+                  {submitUnlockedAfterDiff ? (
+                    <p className="mt-2 text-xs text-status-safe-fg">
+                      تشابه زیر آستانه · ثبت با metadata تمایز مجاز است.
+                    </p>
+                  ) : null}
+                </div>
               </div>
             ) : (
-              "مورد مشابهی یافت شد."
+              SIMILARITY_HARD_BLOCK_MESSAGE
             ),
           },
           {
             id: "decide",
             title: "تصمیم نهایی",
-            description:
-              "می‌توانید پاسخ موجود را مشاهده کنید یا در صورت متفاوت بودن مسئله، ثبت را ادامه دهید.",
+            description: submitUnlockedAfterDiff
+              ? "تمایز پذیرفته شد. می‌توانید ثبت را با پرچم is_similar_override ادامه دهید یا پاسخ موجود را بپذیرید."
+              : "تا زمان تمایز معتبر، دکمه ثبت نهایی قفل است. مسیر الف: مشاهده/پذیرش پاسخ موجود.",
           },
         ]}
         activeStep={similarityStep}
-        onStepChange={setSimilarityStep}
-        secondaryLabel="ادامه ثبت (مشکلم متفاوت است)"
-        primaryLabel={similarInquiry ? "مشاهده پاسخ موجود" : "بستن"}
-        onSecondary={() => persistInquiry(true)}
+        onStepChange={(next) => {
+          if (next === 1 && !submitUnlockedAfterDiff) return;
+          setSimilarityStep(next);
+        }}
+        secondaryLabel={
+          submitUnlockedAfterDiff ? "ثبت با تمایز (override)" : "ثبت مسدود است"
+        }
+        primaryLabel={similarInquiry ? "پذیرش پاسخ موجود" : "بستن"}
+        onSecondary={() => {
+          if (!submitUnlockedAfterDiff) return;
+          persistInquiry(true);
+        }}
         onPrimary={() => {
           if (similarInquiry) navigate(`/portal/inquiry/${similarInquiry.id}`);
           else setSimilarityOpen(false);
@@ -487,7 +604,7 @@ export default function PortalNewInquiryPage() {
             <ShieldCheck className="h-6 w-6" />
           </span>
           <p className="text-sm text-muted">کد رهگیری</p>
-          <p className="rounded-[var(--radius-card)] bg-slate-950 px-4 py-3 font-mono text-lg font-bold tracking-wide text-white">
+          <p className="rounded-[var(--radius-card)] bg-[color:var(--color-background)] px-4 py-3 font-mono text-lg font-bold tracking-wide text-[color:var(--color-foreground)] ring-1 ring-[color:var(--color-border)]">
             {createdInquiry ? toPersianDigits(createdInquiry.tracking_code) : "—"}
           </p>
           {createdInquiry ? (
@@ -506,7 +623,7 @@ function ReadonlyField({ label, value }: { label: string; value: string }) {
     <motion.div
       variants={enterFadeUpVariants}
       className={cn(
-        "rounded-[var(--radius-card)] border border-dashed border-slate-300/90 bg-slate-100/80 px-3 py-2.5",
+        "rounded-[var(--radius-card)] border border-dashed border-border bg-surface-2/80 px-3 py-2.5",
         "shadow-none",
       )}
       aria-readonly="true"

@@ -85,7 +85,7 @@ export function InteractiveLogsTable<T extends { id: string }>({
         <div className="relative min-w-[14rem] flex-1">
           <Search className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted" />
           <Input
-            className="h-9 pr-8"
+            className="h-9 bg-[color:var(--color-background)] pr-8"
             value={query}
             onChange={(e) => {
               setQuery(e.target.value);
@@ -97,17 +97,17 @@ export function InteractiveLogsTable<T extends { id: string }>({
         {toolbar}
       </div>
 
-      <div className="overflow-hidden rounded-xl border border-border bg-white shadow-sm">
+      <div className="overflow-hidden rounded-xl border border-[color:var(--color-border)] bg-[color:var(--color-surface)] shadow-[var(--elevation-card-shadow)]">
         <div className="max-h-[32rem] overflow-auto scrollbar-thin">
-          <table className="min-w-full text-sm">
-            <thead className="sticky top-0 z-10 bg-slate-50/95 text-xs text-muted backdrop-blur">
+          <table className="min-w-full text-sm text-[color:var(--color-foreground)]">
+            <thead className="sticky top-0 z-10 border-b border-[color:var(--color-border)] bg-[color:var(--color-surface-2)] text-xs text-[color:var(--color-muted)] backdrop-blur-sm">
               <tr>
                 {columns.map((col) => (
                   <th key={col.id} className={cn("px-3 py-3 text-right font-medium", col.className)}>
                     {col.sortable ? (
                       <button
                         type="button"
-                        className="inline-flex items-center gap-1 hover:text-foreground"
+                        className="inline-flex items-center gap-1 hover:text-[color:var(--color-foreground)]"
                         onClick={() => toggleSort(col)}
                       >
                         {col.header}
@@ -133,7 +133,7 @@ export function InteractiveLogsTable<T extends { id: string }>({
                   initial={{ opacity: 0, y: 4 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ delay: Math.min(index * 0.02, 0.2) }}
-                  className="border-t border-border align-top transition hover:bg-slate-50/80"
+                  className="border-t border-[color:var(--color-border)] align-top transition hover:bg-[color:var(--color-surface-2)]/80"
                 >
                   {columns.map((col) => (
                     <td key={col.id} className={cn("px-3 py-3", col.className)}>
@@ -145,7 +145,7 @@ export function InteractiveLogsTable<T extends { id: string }>({
             </tbody>
           </table>
           {pageRows.length === 0 ? (
-            <p className="px-4 py-10 text-center text-sm text-muted">{emptyText}</p>
+            <p className="px-4 py-10 text-center text-sm text-[color:var(--color-muted)]">{emptyText}</p>
           ) : null}
         </div>
       </div>

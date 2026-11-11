@@ -159,7 +159,7 @@ export default function ManagerDashboardPage() {
                   innerRadius="58%"
                   outerRadius="82%"
                   paddingAngle={3}
-                  stroke="#fff"
+                  stroke={CHART.track}
                   strokeWidth={2}
                   isAnimationActive={chartAnimActive}
                   animationDuration={MOTION_MS.chart}
@@ -173,7 +173,12 @@ export default function ManagerDashboardPage() {
                   ))}
                 </Pie>
                 <Tooltip content={<ChartTooltip />} />
-                <Legend wrapperStyle={{ fontSize: 12 }} />
+                <Legend
+                  wrapperStyle={{
+                    fontSize: 12,
+                    color: "var(--color-muted)",
+                  }}
+                />
               </PieChart>
             </ResponsiveContainer>
           </motion.div>
@@ -194,7 +199,10 @@ export default function ManagerDashboardPage() {
                 <CartesianGrid {...chartGridProps} horizontal={false} vertical />
                 <XAxis type="number" tickFormatter={(v) => toPersianDigits(v)} {...chartAxisProps} />
                 <YAxis type="category" dataKey="name" width={108} {...chartAxisProps} />
-                <Tooltip content={<ChartTooltip />} cursor={{ fill: "rgba(30,58,138,0.06)" }} />
+                <Tooltip
+                  content={<ChartTooltip />}
+                  cursor={{ fill: "rgba(59,130,246,0.12)" }}
+                />
                 <Bar
                   dataKey="value"
                   name="پرونده فعال"
@@ -215,11 +223,13 @@ export default function ManagerDashboardPage() {
         span: "full" as const,
         content:
           critical.length === 0 ? (
-            <p className="text-sm text-[color:var(--color-muted)]">مورد بحرانی فعالی وجود ندارد.</p>
+            <p className="rounded-[var(--radius-control)] border border-dashed border-[color:var(--color-border)] bg-[color:var(--color-background)]/50 px-3 py-8 text-center text-sm text-[color:var(--color-muted)]">
+              مورد بحرانی فعالی وجود ندارد.
+            </p>
           ) : (
-            <div className="overflow-x-auto rounded-[var(--radius-control)] border border-[color:var(--color-border)]">
-              <table className="min-w-full text-[13px]">
-                <thead className="bg-[color:var(--color-background)] text-[11px] text-[color:var(--color-muted)]">
+            <div className="overflow-x-auto rounded-[var(--radius-control)] border border-[color:var(--color-border)] bg-[color:var(--color-background)]/40">
+              <table className="min-w-full text-[13px] text-[color:var(--color-foreground)]">
+                <thead className="bg-[color:var(--color-surface-2)] text-[11px] text-[color:var(--color-muted)]">
                   <tr>
                     <th className="px-2.5 py-2 text-right font-medium">کد</th>
                     <th className="px-2.5 py-2 text-right font-medium">عنوان</th>
@@ -233,9 +243,9 @@ export default function ManagerDashboardPage() {
                   {critical.map((row) => (
                     <tr
                       key={row.id}
-                      className="border-t border-[color:var(--color-border)] transition-colors duration-[var(--motion-hover)] hover:bg-[color:var(--color-brand-soft)]/50"
+                      className="border-t border-[color:var(--color-border)] transition-colors duration-[var(--motion-hover)] hover:bg-[color:var(--color-brand-soft)]"
                     >
-                      <td className="px-2.5 py-2 font-medium tabular-nums text-[color:var(--color-brand)]">
+                      <td className="px-2.5 py-2 font-medium tabular-nums text-[color:var(--color-action)]">
                         <Link
                           to={`/admin/manager/inquiry/${row.id}`}
                           className="hover:underline"

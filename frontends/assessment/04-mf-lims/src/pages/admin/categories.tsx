@@ -15,5 +15,9 @@ export default function AdminCategoriesBridgePage() {
     navigate("/admin/expert/categories", { replace: true });
   }, [role, navigate]);
 
-  return <div className="p-6 text-sm text-muted">در حال هدایت به مدیریت دسته‌بندی‌ها...</div>;
+  return (
+    <div className="rounded-[var(--radius-card)] border border-border bg-[color:var(--color-surface)] p-6 text-sm text-muted shadow-[var(--elevation-card-shadow)]">
+      در حال هدایت به مدیریت دسته‌بندی‌ها...
+    </div>
+  );
 }

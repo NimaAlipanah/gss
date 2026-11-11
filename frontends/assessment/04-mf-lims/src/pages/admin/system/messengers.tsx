@@ -156,13 +156,13 @@ function MessengerChannelCard({
         !enabled && "border-dashed",
       )}
     >
-      <header className="flex items-start justify-between gap-3 border-b border-[color:var(--color-border)] px-4 py-3">
+      <header className="flex items-start justify-between gap-3 border-b border-[color:var(--color-border)] bg-[color:var(--color-brand-soft)]/40 px-4 py-3">
         <div className="flex min-w-0 items-start gap-3">
           <span
             className={cn(
               "mt-0.5 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-[var(--radius-control)]",
               enabled
-                ? "bg-[color:var(--color-brand-soft)] text-[color:var(--color-brand)]"
+                ? "bg-[color:var(--color-brand-soft)] text-[color:var(--color-action)]"
                 : "bg-[color:var(--color-background)] text-[color:var(--color-muted)]",
             )}
           >
@@ -184,12 +184,12 @@ function MessengerChannelCard({
           onClick={() => onToggle(!enabled)}
           className={cn(
             "relative h-7 w-12 shrink-0 rounded-full transition-colors duration-[var(--motion-hover)]",
-            enabled ? "bg-[color:var(--color-ok)]" : "bg-slate-300",
+            enabled ? "bg-[color:var(--color-ok)]" : "bg-[color:var(--color-border)]",
           )}
         >
           <span
             className={cn(
-              "absolute top-0.5 h-6 w-6 rounded-full bg-white shadow transition-[inset-inline,left,right] duration-[var(--motion-hover)]",
+              "absolute top-0.5 h-6 w-6 rounded-full bg-[color:var(--color-brand-foreground)] shadow transition-[inset-inline,left,right] duration-[var(--motion-hover)]",
               enabled ? "left-0.5" : "right-0.5",
             )}
           />
@@ -228,8 +228,8 @@ function MessengerChannelCard({
               dir="ltr"
               disabled={!enabled}
               className={cn(
-                "font-mono text-[13px]",
-                !enabled && "bg-[color:var(--color-background)]",
+                "bg-[color:var(--color-background)] font-mono text-[13px]",
+                !enabled && "opacity-80",
               )}
             />
             <Button

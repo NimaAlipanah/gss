@@ -24,7 +24,7 @@ export function FaqTabs({ categories, className, defaultCategoryId }: FaqTabsPro
 
   return (
     <div className={cn("space-y-4", className)}>
-      <div className="flex gap-1 overflow-x-auto rounded-xl border border-border bg-white p-1 scrollbar-thin">
+      <div className="flex gap-1 overflow-x-auto rounded-xl border border-border bg-surface p-1 scrollbar-thin">
         {categories.map((cat) => {
           const selected = cat.id === active?.id;
           return (
@@ -67,7 +67,7 @@ export function FaqTabs({ categories, className, defaultCategoryId }: FaqTabsPro
             return (
               <div
                 key={item.id}
-                className="overflow-hidden rounded-xl border border-border bg-white shadow-sm"
+                className="overflow-hidden rounded-xl border border-border bg-surface shadow-sm"
               >
                 <button
                   type="button"
@@ -82,7 +82,7 @@ export function FaqTabs({ categories, className, defaultCategoryId }: FaqTabsPro
                   </span>
                   <motion.span
                     animate={{ rotate: open ? 180 : 0 }}
-                    className="mt-0.5 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-slate-50"
+                    className="mt-0.5 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-surface-2"
                   >
                     <ChevronDown className="h-4 w-4 text-muted" />
                   </motion.span>

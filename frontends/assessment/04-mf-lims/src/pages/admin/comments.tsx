@@ -53,8 +53,8 @@ export default function AdminCommentsPage() {
 
   if (role === "ROLE_EXPERT") {
     return (
-      <div className="flex flex-col items-center justify-center gap-3 px-6 py-16 text-center">
-        <Loader2 className="h-5 w-5 animate-spin text-brand" />
+      <div className="flex flex-col items-center justify-center gap-3 rounded-[var(--radius-card)] border border-border bg-[color:var(--color-surface)] px-6 py-16 text-center shadow-[var(--elevation-card-shadow)]">
+        <Loader2 className="h-5 w-5 animate-spin text-[color:var(--color-action)]" />
         <p className="text-sm font-medium text-foreground">در حال هدایت به کارتابل کارشناس…</p>
         <p className="text-xs text-muted">مسیر مقصد: /admin/expert/inbox</p>
       </div>
@@ -92,9 +92,9 @@ export default function AdminCommentsPage() {
         className="flex flex-wrap items-end justify-between gap-3"
       >
         <div>
-          <h1 className="text-xl font-bold sm:text-2xl">نظرات کاربران</h1>
+          <h1 className="text-xl font-bold text-foreground sm:text-2xl">نظرات کاربران</h1>
           <p className="mt-1 text-sm text-muted">
-            کارتابل نظرات حساس ارجاعی (`PENDING_MANAGER`) — تأیید یا رد با ثبت دلیل
+            کارتابل نظرات برای تأیید نهایی ارجاعی (`PENDING_MANAGER`) — تأیید یا رد با ثبت دلیل
           </p>
         </div>
         <Badge tone={rows.length > 0 ? "warning" : "safe"} className="px-3 py-1">
@@ -109,7 +109,7 @@ export default function AdminCommentsPage() {
           <motion.div
             key="msg"
             {...(reduceMotion ? {} : toastMotion)}
-            className="rounded-[var(--radius-card)] border border-green-200 bg-green-50 px-3 py-2 text-sm text-status-safe-fg"
+            className="rounded-[var(--radius-card)] border border-[color:var(--color-ok)]/30 bg-[color:var(--color-ok-bg)] px-3 py-2 text-sm text-status-safe-fg"
           >
             {message}
           </motion.div>
@@ -121,7 +121,7 @@ export default function AdminCommentsPage() {
           <motion.div
             key="err"
             {...(reduceMotion ? {} : toastMotion)}
-            className="rounded-[var(--radius-card)] border border-red-200 bg-red-50 px-3 py-2 text-sm text-status-danger-fg"
+            className="rounded-[var(--radius-card)] border border-[color:var(--color-danger)]/30 bg-[color:var(--color-danger-bg)] px-3 py-2 text-sm text-status-danger-fg"
             role="alert"
           >
             {error}
@@ -141,13 +141,13 @@ export default function AdminCommentsPage() {
           description="فقط نظرات PENDING_MANAGER — انتشار استعلام اصلی در این صفحه انجام نمی‌شود"
         >
           {rows.length === 0 ? (
-            <div className="flex flex-col items-center gap-2 px-4 py-12 text-center">
-              <span className="inline-flex h-11 w-11 items-center justify-center rounded-[var(--radius-control)] bg-slate-100 text-muted">
+            <div className="flex flex-col items-center gap-2 rounded-[var(--radius-card)] border border-dashed border-border bg-[color:var(--color-background)]/50 px-4 py-12 text-center">
+              <span className="inline-flex h-11 w-11 items-center justify-center rounded-[var(--radius-control)] bg-surface-2 text-muted">
                 <MessagesSquare className="h-5 w-5" />
               </span>
               <p className="text-sm font-semibold text-foreground">نظر ارجاعی در انتظار رسیدگی نیست.</p>
               <p className="max-w-sm text-xs leading-5 text-muted">
-                پس از ارجاع کارشناس، نظرات حساس اینجا برای تأیید یا رد مدیرکل نمایش داده می‌شوند.
+                پس از ارجاع کارشناس، نظرات برای تأیید نهایی اینجا برای تأیید یا رد مدیرکل نمایش داده می‌شوند.
               </p>
             </div>
           ) : (
@@ -170,13 +170,13 @@ export default function AdminCommentsPage() {
                     whileHover={reduceMotion ? undefined : { y: -1 }}
                     transition={hoverTransition}
                     className={cn(
-                      "rounded-[var(--radius-card)] border border-border bg-surface p-4",
+                      "rounded-[var(--radius-card)] border border-border bg-[color:var(--color-background)]/55 p-4",
                       "shadow-[var(--elevation-card-shadow)] transition-[box-shadow,border-color] duration-[var(--motion-hover)]",
-                      "[@media(hover:hover)_and_(pointer:fine)]:hover:border-brand/25 [@media(hover:hover)_and_(pointer:fine)]:hover:shadow-[var(--elevation-card-shadow-hover)]",
+                      "[@media(hover:hover)_and_(pointer:fine)]:hover:border-[color:var(--color-action)]/30 [@media(hover:hover)_and_(pointer:fine)]:hover:shadow-[var(--elevation-card-shadow-hover)]",
                     )}
                   >
                     <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-                      <p className="text-sm font-semibold text-brand">
+                      <p className="text-sm font-semibold text-[color:var(--color-action)]">
                         {toPersianDigits(inquiry?.tracking_code ?? comment.inquiry_id)}
                       </p>
                       <Badge
@@ -211,8 +211,9 @@ export default function AdminCommentsPage() {
                             }
                             placeholder="در صورت رد، علت را بنویسید (حداقل ۱۰ کاراکتر)"
                             className={cn(
-                              "min-h-20 rounded-[var(--radius-control)]",
-                              reasonShort && "border-red-400 focus-visible:ring-red-200",
+                              "min-h-20 rounded-[var(--radius-control)] bg-[color:var(--color-surface-2)]",
+                              reasonShort &&
+                                "border-[color:var(--color-danger)] focus-visible:ring-[color:var(--color-danger)]/30",
                             )}
                             disabled={busy}
                             aria-invalid={reasonShort}
@@ -253,7 +254,7 @@ export default function AdminCommentsPage() {
                               variant="danger"
                               disabled={busy}
                               onClick={() => act(comment.id, "REJECT")}
-                              className="bg-status-danger-bg/80"
+                              className="bg-[color:var(--color-danger-bg)]"
                             >
                               {busy ? (
                                 <Loader2 className="h-3.5 w-3.5 animate-spin" />

@@ -29,21 +29,27 @@ export function Modal({ open, title, description, onClose, children, footer, cla
         role="dialog"
         aria-modal="true"
         className={cn(
-          "relative z-10 w-full max-w-lg overflow-hidden rounded-2xl border border-border bg-white shadow-2xl",
+          "relative z-10 w-full max-w-lg overflow-hidden rounded-[var(--radius-card)] border border-[color:var(--color-border)] bg-[color:var(--color-surface)] shadow-[var(--elevation-card-shadow-hover)]",
           className,
         )}
       >
-        <header className="flex items-start justify-between gap-3 border-b border-border px-4 py-3">
+        <header className="flex items-start justify-between gap-3 border-b border-[color:var(--color-border)] px-4 py-3">
           <div>
-            <h2 className="text-base font-semibold text-foreground">{title}</h2>
-            {description ? <p className="mt-1 text-xs leading-5 text-muted">{description}</p> : null}
+            <h2 className="text-base font-semibold text-[color:var(--color-foreground)]">{title}</h2>
+            {description ? (
+              <p className="mt-1 text-xs leading-5 text-[color:var(--color-muted)]">{description}</p>
+            ) : null}
           </div>
           <Button type="button" size="icon" variant="ghost" onClick={onClose} aria-label="بستن پنجره">
             <X className="h-4 w-4" />
           </Button>
         </header>
         <div className="max-h-[70vh] overflow-y-auto p-4 scrollbar-thin">{children}</div>
-        {footer ? <footer className="border-t border-border bg-slate-50/80 px-4 py-3">{footer}</footer> : null}
+        {footer ? (
+          <footer className="border-t border-[color:var(--color-border)] bg-[color:var(--color-brand-soft)]/40 px-4 py-3">
+            {footer}
+          </footer>
+        ) : null}
       </div>
     </div>
   );

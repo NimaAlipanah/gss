@@ -37,7 +37,7 @@ export function CategoryPill({ slug, label, active, onClick, className }: Catego
         base,
         "px-3 py-1.5 text-xs",
         active
-          ? "border-[color:var(--color-brand)] bg-[color:var(--color-brand)] text-white shadow-[var(--elevation-card-shadow)]"
+          ? "border-transparent lims-nav-active-pill text-[color:var(--color-brand-foreground)] shadow-[var(--elevation-card-shadow)]"
           : cn(tone, "hover:border-[color:var(--color-brand)]/25 hover:bg-[color:var(--color-brand-soft)]"),
         className,
       )}

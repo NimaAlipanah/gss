@@ -4,31 +4,56 @@ import { AnimatePresence, motion } from "motion/react";
 import {
   Activity,
   AlertTriangle,
-  CheckCircle2,
   Eye,
   Inbox,
+  MessageSquare,
+  Send,
+  Users,
 } from "lucide-react";
 
 import { SLABadge, StatusBadge } from "@/components/primitives";
+import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { MetricCard } from "@/components/ui/metric-card";
 import { enterTransition, MOTION_MS } from "@/components/ui/motion-presets";
 import { PageHeader } from "@/components/ui/page-header";
 import { SurfaceCard } from "@/components/ui/surface-card";
 import { InquiryTable } from "@/components/widgets/InquiryTable";
+import { sortExpertInboxInquiries } from "@/lib/expert-queue";
 import { toPersianDigits } from "@/lib/persian";
 import { cn } from "@/lib/utils";
 import { useLimsStore } from "@/store/lims-store";
 
 const PREVIEW_MS = 200;
 
+const SHORTCUTS = [
+  { label: "وارده", tab: "inbox", key: "assignedInbox" as const, tone: "info" as const },
+  { label: "صف بدون مسئول", tab: "unassigned", key: "unassigned" as const, tone: "warn" as const },
+  { label: "در حال بررسی", tab: "in_review", key: "expertInReview" as const, tone: "default" as const },
+  {
+    label: "بازگشتی · اولویت",
+    tab: "returned",
+    key: "expertReturned" as const,
+    tone: "danger" as const,
+    priority: true,
+  },
+  { label: "صادره", tab: "outbox", key: "outbound" as const, tone: "ok" as const },
+  { label: "نظرات", tab: "comments", key: "comments" as const, tone: "warn" as const },
+];
+
 export default function AdminDashboardPage() {
   const navigate = useNavigate();
   const user = useLimsStore((s) => s.currentUser);
   const inquiries = useLimsStore((s) => s.inquiries);
+  const comments = useLimsStore((s) => s.comments);
+  const peykarLogs = useLimsStore((s) => s.peykarLogs);
   const selectInquiry = useLimsStore((s) => s.selectInquiry);
   const selectedInquiryId = useLimsStore((s) => s.selectedInquiryId);
-  const badges = useLimsStore((s) => s.getBadgeCounters)();
+  const getBadgeCounters = useLimsStore((s) => s.getBadgeCounters);
+  const badges = useMemo(
+    () => getBadgeCounters(),
+    [getBadgeCounters, inquiries, comments, peykarLogs],
+  );
 
   useEffect(() => {
     if (user.role === "ROLE_MANAGER") {
@@ -40,64 +65,128 @@ export default function AdminDashboardPage() {
     }
   }, [user.role, navigate]);
 
-  const scoped = useMemo(() => {
-    if (user.role === "ROLE_ADMIN") return inquiries;
-    return inquiries.filter((i) => !i.assigned_expert_id || i.assigned_expert_id === user.id);
-  }, [inquiries, user]);
+  /** دامنهٔ عملیاتی کارشناس — صف بدون مسئول فقط استان حوزه */
+  const scopedOperational = useMemo(() => {
+    return inquiries.filter((i) => {
+      if (i.is_archived) return false;
+      if (
+        i.assigned_expert_id === user.id &&
+        ["RETURNED", "USER_SUBMITTED", "DRAFT", "PENDING"].includes(i.status)
+      ) {
+        return true;
+      }
+      if (i.status === "USER_SUBMITTED" && !i.assigned_expert_id) {
+        return !user.province || i.province === user.province;
+      }
+      return false;
+    });
+  }, [inquiries, user.id, user.province]);
 
-  const kpis = {
-    newCount: scoped.filter((i) => i.status === "USER_SUBMITTED" && !i.is_archived).length,
-    inProgress: scoped.filter((i) => ["DRAFT", "PENDING", "RETURNED"].includes(i.status)).length,
-    approved: scoped.filter((i) => ["APPROVED", "PUBLISHED"].includes(i.status)).length,
-    returned: scoped.filter((i) => i.status === "RETURNED").length,
-  };
+  /** صف عملیاتی فشرده — همان ترتیب کارتابل: RETURNED → near-breach → جدید */
+  const operationalRows = useMemo(
+    () => sortExpertInboxInquiries(scopedOperational).slice(0, 8),
+    [scopedOperational],
+  );
+
+  const scopedSlaAlarms = useMemo(
+    () =>
+      scopedOperational.filter(
+        (i) => i.sla_elapsed_hours > 40 || i.total_days_elapsed > 25,
+      ).length,
+    [scopedOperational],
+  );
 
   if (user.role === "ROLE_MANAGER" || user.role === "ROLE_ADMIN") {
     return (
-      <div className="p-6 text-sm text-[color:var(--color-muted)]">
+      <div className="rounded-[var(--radius-card)] border border-[color:var(--color-border)] bg-[color:var(--color-surface)] p-6 text-sm text-[color:var(--color-muted)] shadow-[var(--elevation-card-shadow)]">
         در حال هدایت به فضای کاری نقش...
       </div>
     );
   }
 
-  const tableRows = scoped.filter((i) => !i.is_archived).slice(0, 8);
-
   return (
     <div className="space-y-5">
       <PageHeader
         title="داشبورد کارشناس حقوقی"
-        description="نمای کلی کارتابل، SLA و پرونده‌های فعال"
+        description="شورتکات عملیاتی کارتابل — اولویت با پرونده‌های بازگشتی"
       />
 
-      <div className="grid auto-rows-fr gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <MetricCard
-          className="h-full"
-          icon={Inbox}
-          label="پرونده‌های جدید"
-          value={toPersianDigits(kpis.newCount)}
-          tone="info"
-        />
-        <MetricCard
-          className="h-full"
-          icon={Activity}
-          label="در حال رسیدگی"
-          value={toPersianDigits(kpis.inProgress)}
-          tone="warn"
-        />
-        <MetricCard
-          className="h-full"
-          icon={CheckCircle2}
-          label="تأیید / منتشرشده"
-          value={toPersianDigits(kpis.approved)}
-          tone="ok"
-        />
-        <MetricCard
-          className="h-full"
-          icon={AlertTriangle}
-          label="بازگشتی"
-          value={toPersianDigits(kpis.returned)}
-          tone="danger"
-        />
+      {badges.expertReturned > 0 ? (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-control)] border border-[color:var(--color-danger)]/35 bg-[color:var(--color-danger-bg)] px-3 py-2.5 text-sm text-status-danger-fg">
+          <span className="inline-flex items-center gap-2 font-medium">
+            <AlertTriangle className="h-4 w-4" />
+            {toPersianDigits(badges.expertReturned)} پرونده بازگشتی با اولویت بالا در صف شماست
+          </span>
+          <Link
+            to="/admin/expert/inbox?tab=returned"
+            className={cn(buttonVariants({ size: "sm", variant: "outline" }), "border-current")}
+          >
+            رفتن به تب بازگشتی
+          </Link>
+        </div>
+      ) : null}
+
+      <div className="grid auto-rows-fr gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        <Link to="/admin/expert/inbox" className="block h-full">
+          <MetricCard
+            className="h-full transition-shadow duration-[var(--motion-hover)] hover:shadow-[var(--elevation-card-shadow-hover)]"
+            icon={Inbox}
+            label="وارده"
+            value={toPersianDigits(badges.assignedInbox)}
+            tone="info"
+            hint="USER_SUBMITTED تخصیص‌یافته"
+          />
+        </Link>
+        <Link to="/admin/expert/inbox?tab=in_review" className="block h-full">
+          <MetricCard
+            className="h-full transition-shadow duration-[var(--motion-hover)] hover:shadow-[var(--elevation-card-shadow-hover)]"
+            icon={Activity}
+            label="در حال بررسی"
+            value={toPersianDigits(badges.expertInReview)}
+            tone="warn"
+            hint="DRAFT تخصیص‌یافته"
+          />
+        </Link>
+        <Link to="/admin/expert/inbox?tab=returned" className="block h-full">
+          <MetricCard
+            className="h-full ring-1 ring-[color:var(--color-danger)]/30 transition-shadow duration-[var(--motion-hover)] hover:shadow-[var(--elevation-card-shadow-hover)]"
+            icon={AlertTriangle}
+            label="بازگشتی · اولویت"
+            value={toPersianDigits(badges.expertReturned)}
+            tone="danger"
+            hint="RETURNED — اقدام فوری"
+          />
+        </Link>
+        <Link to="/admin/expert/inbox?tab=outbox" className="block h-full">
+          <MetricCard
+            className="h-full transition-shadow duration-[var(--motion-hover)] hover:shadow-[var(--elevation-card-shadow-hover)]"
+            icon={Send}
+            label="صادره / انتظار تأیید"
+            value={toPersianDigits(badges.outbound)}
+            tone="ok"
+            hint="PENDING"
+          />
+        </Link>
+        <Link to="/admin/expert/inbox?tab=comments" className="block h-full">
+          <MetricCard
+            className="h-full transition-shadow duration-[var(--motion-hover)] hover:shadow-[var(--elevation-card-shadow-hover)]"
+            icon={MessageSquare}
+            label="نظرات"
+            value={toPersianDigits(badges.comments)}
+            tone="warn"
+            hint="PENDING_EXPERT"
+          />
+        </Link>
+        <Link to="/admin/expert/inbox?tab=unassigned" className="block h-full">
+          <MetricCard
+            className="h-full transition-shadow duration-[var(--motion-hover)] hover:shadow-[var(--elevation-card-shadow-hover)]"
+            icon={Users}
+            label="صف بدون مسئول"
+            value={toPersianDigits(badges.unassigned)}
+            tone="warn"
+            hint="قابل برداشت · حوزه استان"
+          />
+        </Link>
       </div>
 
       <div className="grid gap-4 xl:grid-cols-3">
@@ -105,38 +194,50 @@ export default function AdminDashboardPage() {
           <header className="flex flex-wrap items-end justify-between gap-2 border-b border-[color:var(--color-border)] px-4 py-3">
             <div>
               <h2 className="text-sm font-semibold text-[color:var(--color-foreground)]">
-                کارتابل فعال
+                صف عملیاتی فشرده
               </h2>
               <p className="text-xs text-[color:var(--color-muted)]">
-                هشدار SLA: {toPersianDigits(badges.slaAlarms)} مورد
+                بازگشتی‌ها اول · سپس وارده/بررسی/صادره · SLA حوزه:{" "}
+                {toPersianDigits(scopedSlaAlarms)}
               </p>
             </div>
+            {badges.expertReturned > 0 ? (
+              <Badge tone="danger">اولویت بازگشتی: {toPersianDigits(badges.expertReturned)}</Badge>
+            ) : null}
           </header>
           <div className="p-3 sm:p-4">
             <InquiryTable
-              rows={tableRows}
+              rows={operationalRows}
               selectedId={selectedInquiryId}
               onSelect={selectInquiry}
-              emptyMessage="پرونده فعالی در کارتابل نیست."
+              emptyMessage="پرونده عملیاتی فعالی نیست."
+              viewerRole={user.role}
+              actionLabel="پیش‌نمایش"
             />
           </div>
         </SurfaceCard>
 
         <SurfaceCard as="section" padded={false}>
           <header className="border-b border-[color:var(--color-border)] px-4 py-3">
-            <h2 className="text-sm font-semibold text-[color:var(--color-foreground)]">خلاصه نقش</h2>
+            <h2 className="text-sm font-semibold text-[color:var(--color-foreground)]">
+              میانبر تب‌های کارتابل
+            </h2>
             <p className="text-xs text-[color:var(--color-muted)]">{user.full_name}</p>
           </header>
           <ul className="divide-y divide-[color:var(--color-border)] p-1">
-            <RoleSummaryRow
-              label="کارتابل وارده"
-              value={badges.assignedInbox}
-              to="/admin/expert/inbox"
-            />
-            <RoleSummaryRow label="صف بدون مسئول" value={badges.unassigned} />
-            <RoleSummaryRow label="پیش‌نویس/بازگشتی" value={badges.draftsReturned} />
-            <RoleSummaryRow label="صادره/در انتظار تأیید" value={badges.outbound} />
-            <RoleSummaryRow label="نظرات کاربران" value={badges.comments} />
+            {SHORTCUTS.map((item) => (
+              <RoleSummaryRow
+                key={item.tab}
+                label={item.label}
+                value={badges[item.key]}
+                to={
+                  item.tab === "inbox"
+                    ? "/admin/expert/inbox"
+                    : `/admin/expert/inbox?tab=${item.tab}`
+                }
+                priority={item.priority}
+              />
+            ))}
             <RoleSummaryRow
               label="خطاهای پرگار"
               value={badges.peykarErrors}
@@ -167,7 +268,7 @@ export default function AdminDashboardPage() {
           >
             <SurfaceCard className="border-dashed py-10 text-center">
               <p className="text-sm text-[color:var(--color-muted)]">
-                برای پیش‌نمایش، یک ردیف از کارتابل فعال را انتخاب کنید.
+                برای پیش‌نمایش، یک ردیف از صف عملیاتی را انتخاب کنید.
               </p>
             </SurfaceCard>
           </motion.div>
@@ -181,15 +282,31 @@ function RoleSummaryRow({
   label,
   value,
   to,
+  priority,
 }: {
   label: string;
   value: number;
   to?: string;
+  priority?: boolean;
 }) {
   const content = (
     <>
-      <span className="text-sm text-[color:var(--color-foreground)]">{label}</span>
-      <span className="tabular-nums text-sm font-semibold text-[color:var(--color-brand)]">
+      <span
+        className={cn(
+          "text-sm",
+          priority
+            ? "font-semibold text-status-danger-fg"
+            : "text-[color:var(--color-foreground)]",
+        )}
+      >
+        {label}
+      </span>
+      <span
+        className={cn(
+          "tabular-nums text-sm font-semibold",
+          priority ? "text-status-danger-fg" : "text-[color:var(--color-brand)]",
+        )}
+      >
         {toPersianDigits(value)}
       </span>
     </>
@@ -200,7 +317,10 @@ function RoleSummaryRow({
       <li>
         <Link
           to={to}
-          className="flex items-center justify-between gap-3 rounded-[var(--radius-control)] px-3 py-2.5 transition-colors duration-[var(--motion-hover)] hover:bg-[color:var(--color-brand-soft)]"
+          className={cn(
+            "flex items-center justify-between gap-3 rounded-[var(--radius-control)] px-3 py-2.5 transition-colors duration-[var(--motion-hover)] hover:bg-[color:var(--color-brand-soft)]",
+            priority && "bg-[color:var(--color-danger-bg)]/40",
+          )}
         >
           {content}
         </Link>
@@ -239,6 +359,7 @@ function SelectedInquiryPreview({ inquiryId }: { inquiryId: string }) {
       <div className="space-y-3 p-4">
         <div className="flex flex-wrap items-center gap-2">
           <StatusBadge status={inquiry.status} isArchived={inquiry.is_archived} />
+          {inquiry.status === "RETURNED" ? <Badge tone="danger">اولویت بالا</Badge> : null}
           <SLABadge
             slaElapsedHours={inquiry.sla_elapsed_hours}
             totalDaysElapsed={inquiry.total_days_elapsed}

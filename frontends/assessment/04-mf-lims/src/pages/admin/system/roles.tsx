@@ -51,8 +51,9 @@ export default function SystemRolesPage() {
     return staffDirectory
       .filter((staff) => staff.id !== currentUser.id)
       .filter((staff) => {
+        // RFP: مدیرکل دامنه ملی — بدون قفل استان؛ فقط کارشناس
         if (isManager) {
-          return staff.role === "ROLE_EXPERT" && staff.province === currentUser.province;
+          return staff.role === "ROLE_EXPERT";
         }
         return true;
       })
@@ -75,7 +76,7 @@ export default function SystemRolesPage() {
         title="مدیریت کاربران و نقش‌های ستادی"
         description={
           isManager
-            ? `محدود به کارشناسان حقوقی استان ${currentUser.province}`
+            ? "نمای ملی کارشناسان حقوقی (بدون قفل استان) — حساب جاری در جدول نیست"
             : "نمای سراسری مدیر سیستم — حساب جاری در جدول نمایش داده نمی‌شود"
         }
       />
@@ -104,7 +105,7 @@ export default function SystemRolesPage() {
             </div>
           </div>
           <Input
-            className="h-9 max-w-md rounded-[var(--radius-control)]"
+            className="h-9 max-w-md rounded-[var(--radius-control)] bg-[color:var(--color-background)]"
             placeholder="جستجو بر اساس نام، استان یا کد پرسنلی"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
@@ -113,7 +114,7 @@ export default function SystemRolesPage() {
 
         <div className={cn("p-3", isManager ? "space-y-1.5" : "space-y-2")}>
           {rows.length === 0 ? (
-            <p className="rounded-[var(--radius-control)] border border-dashed border-[color:var(--color-border)] px-4 py-8 text-center text-sm text-[color:var(--color-muted)]">
+            <p className="rounded-[var(--radius-control)] border border-dashed border-[color:var(--color-border)] bg-[color:var(--color-background)] px-4 py-8 text-center text-sm text-[color:var(--color-muted)]">
               کاربری با شرایط فعلی یافت نشد.
             </p>
           ) : (
@@ -126,9 +127,9 @@ export default function SystemRolesPage() {
                   <div
                     key={staff.id}
                     className={cn(
-                      "grid items-center gap-2 rounded-[var(--radius-control)] border border-[color:var(--color-border)] bg-[color:var(--color-surface)] px-3 py-2.5",
+                      "grid items-center gap-2 rounded-[var(--radius-control)] border border-[color:var(--color-border)] bg-[color:var(--color-background)] px-3 py-2.5",
                       "grid-cols-1 sm:grid-cols-[minmax(0,1fr)_auto]",
-                      !active && "bg-[color:var(--color-background)]",
+                      !active && "opacity-80",
                     )}
                   >
                     <div className="min-w-0">
@@ -179,9 +180,9 @@ export default function SystemRolesPage() {
                 <div
                   key={staff.id}
                   className={cn(
-                    "grid items-center gap-3 rounded-[var(--radius-control)] border border-[color:var(--color-border)] bg-[color:var(--color-surface)] px-3 py-3",
+                    "grid items-center gap-3 rounded-[var(--radius-control)] border border-[color:var(--color-border)] bg-[color:var(--color-background)] px-3 py-3",
                     "grid-cols-1 sm:grid-cols-[1fr_220px_auto]",
-                    !active && "bg-[color:var(--color-background)]",
+                    !active && "opacity-80",
                   )}
                 >
                   <div className="min-w-0">
@@ -209,7 +210,7 @@ export default function SystemRolesPage() {
                           نقش پیشنهادی
                         </span>
                         <select
-                          className="h-10 w-full rounded-[var(--radius-control)] border border-[color:var(--color-border)] bg-[color:var(--color-surface)] px-3 text-sm text-[color:var(--color-foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-brand)]/30"
+                          className="h-10 w-full rounded-[var(--radius-control)] border border-[color:var(--color-border)] bg-[color:var(--color-background)] px-3 text-sm text-[color:var(--color-foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-action)]/30"
                           value={selected}
                           onChange={(e) =>
                             setDraftRoles((prev) => ({
@@ -286,15 +287,15 @@ export default function SystemRolesPage() {
 
           <div className="overflow-x-auto p-3">
             <table className="min-w-full border-separate border-spacing-0 text-sm">
-              <thead>
+              <thead className="sticky top-0 z-10">
                 <tr className="text-xs text-[color:var(--color-muted)]">
-                  <th className="sticky right-0 bg-[color:var(--color-surface)] px-3 py-2.5 text-right font-medium">
+                  <th className="sticky right-0 bg-[color:var(--color-surface-2)] px-3 py-2.5 text-right font-medium">
                     قابلیت
                   </th>
-                  <th className="px-3 py-2.5 text-center font-medium">ادمین</th>
-                  <th className="px-3 py-2.5 text-center font-medium">مدیرکل</th>
-                  <th className="px-3 py-2.5 text-center font-medium">کارشناس</th>
-                  <th className="px-3 py-2.5 text-center font-medium">کاربر</th>
+                  <th className="bg-[color:var(--color-surface-2)] px-3 py-2.5 text-center font-medium">ادمین</th>
+                  <th className="bg-[color:var(--color-surface-2)] px-3 py-2.5 text-center font-medium">مدیرکل</th>
+                  <th className="bg-[color:var(--color-surface-2)] px-3 py-2.5 text-center font-medium">کارشناس</th>
+                  <th className="bg-[color:var(--color-surface-2)] px-3 py-2.5 text-center font-medium">کاربر</th>
                 </tr>
               </thead>
               <tbody>

@@ -78,7 +78,7 @@ export default function PortalInquiryDetailPage() {
         <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
           <Link
             to="/portal"
-            className="inline-flex h-9 items-center gap-1.5 rounded-[var(--radius-control)] bg-brand px-3 text-sm font-medium text-white hover:bg-brand-hover"
+            className="inline-flex h-9 items-center gap-1.5 rounded-[var(--radius-control)] bg-[color:var(--color-action)] px-3 text-sm font-medium text-[color:var(--color-brand-foreground)] hover:bg-[color:var(--color-brand-hover)]"
           >
             بازگشت به پایگاه دانش
           </Link>
@@ -185,11 +185,11 @@ export default function PortalInquiryDetailPage() {
 
         <motion.div variants={enterFadeUpVariants}>
           <SectionCard title="پاسخ تخصصی رسمی" description="تأییدشده توسط اداره کل حقوقی">
-            <div className="rounded-[var(--radius-card)] border border-sky-100 bg-sky-50/80 p-3.5 text-sm leading-7 text-slate-800">
+            <div className="rounded-[var(--radius-card)] border border-[color:var(--color-info)]/30 bg-[color:var(--color-info-bg)] p-3.5 text-sm leading-7 text-[color:var(--color-foreground)]">
               {answer?.response_text ?? "پاسخ رسمی هنوز منتشر نشده است."}
             </div>
             {answer?.legal_references ? (
-              <div className="mt-3 rounded-[var(--radius-card)] border border-border bg-slate-50 p-3.5">
+              <div className="mt-3 rounded-[var(--radius-card)] border border-border bg-surface-2 p-3.5">
                 <p className="mb-1 text-xs font-semibold text-muted">مراجع قانونی</p>
                 <p className="text-sm leading-6 text-foreground">{answer.legal_references}</p>
               </div>
@@ -204,7 +204,7 @@ export default function PortalInquiryDetailPage() {
                 {inquiry.attachments.map((file) => (
                   <div
                     key={file.id}
-                    className="flex items-center justify-between gap-3 rounded-[var(--radius-card)] border border-border bg-slate-50/80 px-3 py-2.5"
+                    className="flex items-center justify-between gap-3 rounded-[var(--radius-card)] border border-border bg-surface-2/80 px-3 py-2.5"
                   >
                     <div className="flex min-w-0 items-center gap-2">
                       <span className="inline-flex h-9 w-9 items-center justify-center rounded-[var(--radius-control)] bg-surface text-brand">
@@ -294,7 +294,7 @@ export default function PortalInquiryDetailPage() {
                     whileHover={reduceMotion ? undefined : { y: -1 }}
                     transition={hoverTransition}
                     className={cn(
-                      "rounded-[var(--radius-card)] border border-border bg-slate-50/70 p-3",
+                      "rounded-[var(--radius-card)] border border-border bg-surface-2/70 p-3",
                       "shadow-[var(--elevation-card-shadow)] transition-[box-shadow] duration-[var(--motion-hover)]",
                       "[@media(hover:hover)_and_(pointer:fine)]:hover:shadow-[var(--elevation-card-shadow-hover)]",
                     )}
@@ -319,7 +319,7 @@ export default function PortalInquiryDetailPage() {
               <div>
                 <label className="mb-1.5 block text-sm font-medium">نوع نظر</label>
                 <select
-                  className="h-10 w-full rounded-[var(--radius-control)] border border-border bg-surface px-3 text-sm"
+                  className="h-10 w-full rounded-[var(--radius-control)] border border-[color:var(--color-border)] bg-[color:var(--color-background)] px-3 text-sm text-[color:var(--color-foreground)]"
                   value={commentType}
                   onChange={(event) => setCommentType(event.target.value as CommentType)}
                 >

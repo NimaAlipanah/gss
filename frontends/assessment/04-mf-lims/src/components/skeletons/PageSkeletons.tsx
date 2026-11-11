@@ -163,14 +163,14 @@ export function InboxSkeleton() {
         ))}
       </div>
       <SkeletonCard padded={false}>
-        <div className="border-b border-white/50 bg-white/30 px-4 py-3">
+        <div className="border-b border-border/60 bg-surface-2/40 px-4 py-3">
           <div className="grid grid-cols-12 gap-3">
             {Array.from({ length: 6 }).map((_, i) => (
               <Skeleton key={i} className="col-span-2 h-3" />
             ))}
           </div>
         </div>
-        <div className="divide-y divide-white/40">
+        <div className="divide-y divide-border/50">
           {Array.from({ length: 7 }).map((_, row) => (
             <div key={row} className="grid grid-cols-12 items-center gap-3 px-4 py-3.5">
               <Skeleton className="col-span-2 h-3.5" />

@@ -51,7 +51,12 @@ export function CharacterCounterTextarea({
         value={value}
         maxLength={maxLength}
         onChange={(event) => onChange(event.target.value)}
-        className={cn(showInvalid && "border-red-500 focus-visible:ring-red-200", className)}
+        className={cn(
+          "bg-[color:var(--color-background)]",
+          showInvalid &&
+            "border-[color:var(--color-danger)] focus-visible:ring-[color:var(--color-danger)]/30",
+          className,
+        )}
         aria-invalid={showInvalid}
         {...props}
       />

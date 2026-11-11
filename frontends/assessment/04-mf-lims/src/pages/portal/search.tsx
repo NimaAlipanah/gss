@@ -15,6 +15,11 @@ import { Pagination, paginate } from "@/components/ui/pagination";
 import { ShamsiMiniCalendar } from "@/components/ui/shamsi-mini-calendar";
 import { SurfaceCard } from "@/components/ui/surface-card";
 import { ViewSwitcher, type ListViewMode } from "@/components/ui/view-switcher";
+import {
+  highlightPersianMatch,
+  searchPersianDocs,
+  type SearchableDoc,
+} from "@/lib/persianSearchEngine";
 import { toPersianDigits } from "@/lib/persian";
 import { cn } from "@/lib/utils";
 import { useLimsStore } from "@/store/lims-store";
@@ -35,7 +40,12 @@ type FaqCategory = {
   items: FaqItem[];
 };
 
-export default function PortalSearchPage() {
+type PortalSearchPageProps = {
+  /** نمای ستادی کارشناس: بدون لینک/CTA پورتال کاربر نهایی */
+  staffMode?: boolean;
+};
+
+export default function PortalSearchPage({ staffMode = false }: PortalSearchPageProps) {
   const inquiries = useLimsStore((s) => s.inquiries);
   const published = useMemo(
     () => inquiries.filter((i) => i.status === "PUBLISHED" && !i.is_archived),
@@ -55,16 +65,38 @@ export default function PortalSearchPage() {
     timeTo: "",
   });
 
+  const searchDocs: SearchableDoc[] = useMemo(
+    () =>
+      published.map((item) => ({
+        id: item.id,
+        title: item.title,
+        tags: item.tags,
+        legalRefs: item.answers.at(-1)?.legal_references,
+        description: item.question_text,
+        response: item.answers.at(-1)?.response_text,
+      })),
+    [published],
+  );
+
+  const autocompleteHits = useMemo(
+    () => (query.trim().length >= 2 ? searchPersianDocs(query, searchDocs, 6) : []),
+    [query, searchDocs],
+  );
+
   const filtered = useMemo(() => {
     const q = query.trim();
-    return published.filter((item) => {
+    const byDate = published.filter((item) => {
       if (range.dateFrom && item.created_at_jalali < range.dateFrom) return false;
       if (range.dateTo && item.created_at_jalali > `${range.dateTo} ۹۹:۹۹`) return false;
-      if (!q) return true;
-      const hay = `${item.title} ${item.question_text} ${item.answers.at(-1)?.response_text ?? ""} ${item.applicant_name} ${item.applicant_hrm.national_id}`;
-      return hay.includes(q);
+      return true;
     });
-  }, [published, query, range]);
+    if (!q) return byDate;
+    const ranked = searchPersianDocs(q, searchDocs, byDate.length || 1);
+    const scoreById = new Map(ranked.map((h) => [h.id, h.score]));
+    return byDate
+      .filter((item) => (scoreById.get(item.id) ?? 0) > 0)
+      .sort((a, b) => (scoreById.get(b.id) ?? 0) - (scoreById.get(a.id) ?? 0));
+  }, [published, query, range, searchDocs]);
 
   const faqCategories: FaqCategory[] = useMemo(() => {
     const bySlug = new Map<string, FaqCategory>();
@@ -80,12 +112,14 @@ export default function PortalSearchPage() {
         answer: (
           <div className="space-y-2">
             <p>{item.answers.at(-1)?.response_text ?? item.question_text}</p>
-            <Link
-              to={`/portal/inquiry/${item.id}`}
-              className="text-xs font-medium text-[color:var(--color-brand)] hover:underline"
-            >
-              مشاهده کامل در پایگاه دانش
-            </Link>
+            {!staffMode ? (
+              <Link
+                to={`/portal/inquiry/${item.id}`}
+                className="text-xs font-medium text-[color:var(--color-brand)] hover:underline"
+              >
+                مشاهده کامل در پایگاه دانش
+              </Link>
+            ) : null}
           </div>
         ),
       });
@@ -101,19 +135,21 @@ export default function PortalSearchPage() {
           answer: (
             <div className="space-y-2">
               <p>{item.answers.at(-1)?.response_text ?? item.question_text}</p>
-              <Link
-                to={`/portal/inquiry/${item.id}`}
-                className="text-xs font-medium text-[color:var(--color-brand)] hover:underline"
-              >
-                مشاهده کامل
-              </Link>
+              {!staffMode ? (
+                <Link
+                  to={`/portal/inquiry/${item.id}`}
+                  className="text-xs font-medium text-[color:var(--color-brand)] hover:underline"
+                >
+                  مشاهده کامل
+                </Link>
+              ) : null}
             </div>
           ),
         })),
       },
       ...bySlug.values(),
     ];
-  }, [published]);
+  }, [published, staffMode]);
 
   const activeFaq = faqCategories.find((c) => c.id === activeCat) ?? faqCategories[0];
   const pageRows = paginate(filtered, page, PAGE_SIZE);
@@ -124,8 +160,12 @@ export default function PortalSearchPage() {
         <div className="space-y-3">
           <PageHeader
             className="mb-0"
-            title="جستجوی پایگاه دانش حقوقی"
-            description="مرور دسته‌ای FAQ یا جستجوی پیشرفته با نمایش جدولی / فهرستی / پنجره‌ای"
+            title={staffMode ? "بانک دانش منتشرشده" : "جستجوی پایگاه دانش حقوقی"}
+            description={
+              staffMode
+                ? "فقط موارد PUBLISHED — بدون ثبت استعلام جدید یا استعلام‌های من"
+                : "مرور دسته‌ای FAQ یا جستجوی پیشرفته با نمایش جدولی / فهرستی / پنجره‌ای"
+            }
           />
 
           {/* Segmented: FAQ | نتایج */}
@@ -145,7 +185,7 @@ export default function PortalSearchPage() {
                   className={cn(
                     "rounded-[calc(var(--radius-control)-2px)] px-3 py-1.5 text-xs font-medium transition-colors",
                     selected
-                      ? "bg-[color:var(--color-brand)] text-white"
+                      ? "lims-nav-active-pill text-[color:var(--color-brand-foreground)]"
                       : "text-[color:var(--color-muted)] hover:text-[color:var(--color-foreground)]",
                   )}
                   style={{ transitionDuration: `${MOTION_MS.hover}ms` }}
@@ -173,8 +213,8 @@ export default function PortalSearchPage() {
                       className={cn(
                         "inline-flex shrink-0 whitespace-nowrap rounded-full border px-3 py-1.5 text-xs font-medium transition-colors",
                         selected
-                          ? "border-[color:var(--color-brand)] bg-[color:var(--color-brand)] text-white"
-                          : "border-[color:var(--color-border)] bg-[color:var(--color-surface)] text-[color:var(--color-foreground)] hover:bg-[color:var(--color-brand-soft)]",
+                          ? "border-transparent lims-nav-active-pill text-[color:var(--color-brand-foreground)]"
+                          : "border-[color:var(--color-border)] bg-[color:var(--color-surface-2)] text-[color:var(--color-foreground)] hover:bg-[color:var(--color-brand-soft)]",
                       )}
                       style={{ transitionDuration: `${MOTION_MS.hover}ms` }}
                     >
@@ -182,7 +222,9 @@ export default function PortalSearchPage() {
                       <span
                         className={cn(
                           "mr-1.5 tabular-nums opacity-80",
-                          selected ? "text-white/80" : "text-[color:var(--color-muted)]",
+                          selected
+                            ? "text-[color:var(--color-brand-foreground)]/80"
+                            : "text-[color:var(--color-muted)]",
                         )}
                       >
                         {toPersianDigits(cat.items.length)}
@@ -202,7 +244,7 @@ export default function PortalSearchPage() {
                   className="space-y-1.5"
                 >
                   {(activeFaq?.items ?? []).length === 0 ? (
-                    <div className="rounded-[var(--radius-control)] border border-dashed border-[color:var(--color-border)] px-4 py-8 text-center text-sm text-[color:var(--color-muted)]">
+                    <div className="rounded-[var(--radius-control)] border border-dashed border-[color:var(--color-border)] bg-[color:var(--color-background)] px-4 py-8 text-center text-sm text-[color:var(--color-muted)]">
                       موردی در این دسته نیست.
                     </div>
                   ) : (
@@ -245,7 +287,7 @@ export default function PortalSearchPage() {
                                 transition={enterTransition}
                                 className="overflow-hidden"
                               >
-                                <div className="border-t border-[color:var(--color-border)] px-3 py-2.5 text-sm leading-7 text-[color:var(--color-muted)]">
+                                <div className="border-t border-[color:var(--color-border)] bg-[color:var(--color-surface-2)] px-3 py-2.5 text-sm leading-7 text-[color:var(--color-muted)]">
                                   {item.answer}
                                 </div>
                               </motion.div>
@@ -263,14 +305,54 @@ export default function PortalSearchPage() {
               <div className="relative">
                 <Search className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[color:var(--color-muted)]" />
                 <Input
-                  className="h-10 rounded-[var(--radius-control)] pr-10"
-                  placeholder="جستجو در عنوان، متن، نام متقاضی یا کد ملی..."
+                  className="h-10 rounded-[var(--radius-control)] bg-[color:var(--color-background)] pr-10"
+                  placeholder="جستجوی فارسی با stemming · عنوان/برچسب/متن..."
                   value={query}
                   onChange={(e) => {
                     setQuery(e.target.value);
                     setPage(1);
                   }}
+                  aria-autocomplete="list"
+                  autoComplete="off"
                 />
+                {autocompleteHits.length > 0 ? (
+                  <ul
+                    role="listbox"
+                    className="absolute z-20 mt-1 max-h-64 w-full overflow-auto rounded-[var(--radius-control)] border border-[color:var(--color-border)] bg-[color:var(--color-surface)] shadow-[var(--elevation-card-shadow-hover)]"
+                  >
+                    {autocompleteHits.map((hit) => (
+                      <li key={hit.id} role="option">
+                        {staffMode ? (
+                          <button
+                            type="button"
+                            className="block w-full px-3 py-2 text-right text-sm hover:bg-[color:var(--color-brand-soft)]"
+                            onClick={() => setQuery(hit.title)}
+                          >
+                            <span className="font-medium text-[color:var(--color-foreground)]">
+                              {highlightPersianMatch(hit.title, query)}
+                            </span>
+                            <span className="mt-0.5 block text-[10px] text-[color:var(--color-muted)]">
+                              امتیاز {toPersianDigits(Math.round(hit.score * 10) / 10)}
+                            </span>
+                          </button>
+                        ) : (
+                          <Link
+                            to={`/portal/inquiry/${hit.id}`}
+                            className="block px-3 py-2 text-sm hover:bg-[color:var(--color-brand-soft)]"
+                            onClick={() => setQuery(hit.title)}
+                          >
+                            <span className="font-medium text-[color:var(--color-foreground)]">
+                              {highlightPersianMatch(hit.title, query)}
+                            </span>
+                            <span className="mt-0.5 block text-[10px] text-[color:var(--color-muted)]">
+                              امتیاز {toPersianDigits(Math.round(hit.score * 10) / 10)}
+                            </span>
+                          </Link>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
               </div>
 
               <AdvancedDateFilter
@@ -289,13 +371,13 @@ export default function PortalSearchPage() {
               </div>
 
               {pageRows.length === 0 ? (
-                <div className="rounded-[var(--radius-control)] border border-dashed border-[color:var(--color-border)] px-4 py-10 text-center text-sm text-[color:var(--color-muted)]">
+                <div className="rounded-[var(--radius-control)] border border-dashed border-[color:var(--color-border)] bg-[color:var(--color-background)] px-4 py-10 text-center text-sm text-[color:var(--color-muted)]">
                   موردی مطابق فیلترها یافت نشد.
                 </div>
               ) : view === "table" ? (
                 <div className="overflow-x-auto rounded-[var(--radius-control)] border border-[color:var(--color-border)] bg-[color:var(--color-surface)]">
-                  <table className="min-w-full text-sm">
-                    <thead className="bg-[color:var(--color-background)] text-xs text-[color:var(--color-muted)]">
+                  <table className="min-w-full text-sm text-[color:var(--color-foreground)]">
+                    <thead className="sticky top-0 z-10 border-b border-[color:var(--color-border)] bg-[color:var(--color-surface-2)] text-xs text-[color:var(--color-muted)]">
                       <tr>
                         <th className="px-3 py-2.5 text-right font-medium">عنوان</th>
                         <th className="px-3 py-2.5 text-right font-medium">متقاضی</th>
@@ -311,12 +393,18 @@ export default function PortalSearchPage() {
                           className="border-t border-[color:var(--color-border)] hover:bg-[color:var(--color-brand-soft)]/40"
                         >
                           <td className="px-3 py-2.5">
-                            <Link
-                              to={`/portal/inquiry/${row.id}`}
-                              className="font-medium text-[color:var(--color-brand)]"
-                            >
-                              {row.title}
-                            </Link>
+                            {staffMode ? (
+                              <span className="font-medium text-[color:var(--color-foreground)]">
+                                {row.title}
+                              </span>
+                            ) : (
+                              <Link
+                                to={`/portal/inquiry/${row.id}`}
+                                className="font-medium text-[color:var(--color-brand)]"
+                              >
+                                {row.title}
+                              </Link>
+                            )}
                           </td>
                           <td className="px-3 py-2.5">{row.applicant_name}</td>
                           <td className="px-3 py-2.5">
@@ -334,7 +422,7 @@ export default function PortalSearchPage() {
               ) : view === "grid" ? (
                 <div className="grid gap-3 sm:grid-cols-2">
                   {pageRows.map((row) => (
-                    <PublishedInquiryCard key={row.id} inquiry={row} />
+                    <PublishedInquiryCard key={row.id} inquiry={row} staffMode={staffMode} />
                   ))}
                 </div>
               ) : (
@@ -344,12 +432,18 @@ export default function PortalSearchPage() {
                       key={row.id}
                       className="rounded-[var(--radius-control)] border border-[color:var(--color-border)] bg-[color:var(--color-surface)] p-3"
                     >
-                      <Link
-                        to={`/portal/inquiry/${row.id}`}
-                        className="text-sm font-semibold text-[color:var(--color-brand)]"
-                      >
-                        {row.title}
-                      </Link>
+                      {staffMode ? (
+                        <p className="text-sm font-semibold text-[color:var(--color-foreground)]">
+                          {row.title}
+                        </p>
+                      ) : (
+                        <Link
+                          to={`/portal/inquiry/${row.id}`}
+                          className="text-sm font-semibold text-[color:var(--color-brand)]"
+                        >
+                          {row.title}
+                        </Link>
+                      )}
                       <p className="mt-1 line-clamp-2 text-sm leading-7 text-[color:var(--color-muted)]">
                         {row.question_text}
                       </p>

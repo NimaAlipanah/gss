@@ -11,8 +11,8 @@ export default function AdminPeykarBridgePage() {
   }, [navigate]);
 
   return (
-    <div className="flex flex-col items-center justify-center gap-3 px-6 py-16 text-center">
-      <span className="inline-flex h-11 w-11 items-center justify-center rounded-[var(--radius-control)] bg-slate-100 text-muted">
+    <div className="flex flex-col items-center justify-center gap-3 rounded-[var(--radius-card)] border border-border bg-[color:var(--color-surface)] px-6 py-16 text-center shadow-[var(--elevation-card-shadow)]">
+      <span className="inline-flex h-11 w-11 items-center justify-center rounded-[var(--radius-control)] bg-surface-2 text-muted">
         <Link2 className="h-5 w-5" />
       </span>
       <p className="text-sm font-medium text-foreground">در حال هدایت به پنل خطاهای پرگار…</p>

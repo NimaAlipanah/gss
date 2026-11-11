@@ -22,11 +22,11 @@ export function DrillTable({
   emptyText?: string;
 }) {
   return (
-    <div className="overflow-hidden rounded-2xl border border-border/80 bg-white shadow-sm">
+    <div className="overflow-hidden rounded-2xl border border-border/80 bg-surface shadow-sm">
       <div className="overflow-x-auto">
         <table className="min-w-full text-sm">
           <thead>
-            <tr className="border-b border-border bg-slate-50/90 text-xs text-muted">
+            <tr className="border-b border-border bg-surface-2/90 text-xs text-muted">
               {headers.map((h) => (
                 <th key={h} className="px-3.5 py-3 text-right font-medium">
                   {h}
@@ -45,7 +45,7 @@ export function DrillTable({
               rows.map((row, idx) => (
                 <tr
                   key={idx}
-                  className="border-t border-border/70 align-top transition hover:bg-slate-50/70"
+                  className="border-t border-border/70 align-top transition hover:bg-surface-2/70"
                 >
                   {row.map((cell, cellIdx) => (
                     <td key={`${idx}-${cellIdx}`} className="px-3.5 py-2.5">

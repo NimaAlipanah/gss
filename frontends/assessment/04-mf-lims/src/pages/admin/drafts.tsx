@@ -11,5 +11,9 @@ export default function AdminDraftsPage() {
     navigate(role === "ROLE_EXPERT" ? "/admin/expert/inbox" : "/admin", { replace: true });
   }, [role, navigate]);
 
-  return <div className="p-6 text-sm text-muted">در حال هدایت...</div>;
+  return (
+    <div className="rounded-[var(--radius-card)] border border-border bg-[color:var(--color-surface)] p-6 text-sm text-muted shadow-[var(--elevation-card-shadow)]">
+      در حال هدایت...
+    </div>
+  );
 }

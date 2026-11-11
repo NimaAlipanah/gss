@@ -36,7 +36,7 @@ export function PageHeader({
             {eyebrow}
           </p>
         ) : null}
-        <h1 className="text-xl font-bold text-[color:var(--color-foreground)] sm:text-2xl">
+        <h1 className="text-xl font-bold tracking-tight text-[color:var(--color-foreground)] sm:text-2xl">
           {title}
         </h1>
         {description ? (

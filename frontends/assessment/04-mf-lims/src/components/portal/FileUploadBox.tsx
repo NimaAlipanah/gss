@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { MOTION_MS, enterTransition, tapTransition } from "@/components/ui/motion-presets";
 import { toPersianDigits } from "@/lib/persian";
 import { cn } from "@/lib/utils";
+import { useLimsStore } from "@/store/lims-store";
 import type { Attachment } from "@/types";
 
 interface FileUploadBoxProps {
@@ -15,6 +16,8 @@ interface FileUploadBoxProps {
   hint?: string;
   multiple?: boolean;
   disabled?: boolean;
+  /** سقف حجم به مگابایت؛ اگر نباشد از systemSettings خوانده می‌شود (۱–۲۰). */
+  maxSizeMB?: number;
 }
 
 const ACCEPT = ".pdf,.jpg,.jpeg,.png,.doc,.docx,.zip";
@@ -34,10 +37,18 @@ export function FileUploadBox({
   files,
   onChange,
   label = "بارگذاری پیوست",
-  hint = "فرمت‌های مجاز: PDF, JPG, PNG, DOC, DOCX, ZIP — حداکثر ۱۰ مگابایت",
+  hint,
   multiple = true,
   disabled = false,
+  maxSizeMB,
 }: FileUploadBoxProps) {
+  const settingsMax = useLimsStore((s) => s.systemSettings.maxAttachmentSizeMB ?? 10);
+  const limitMB = Math.min(20, Math.max(1, maxSizeMB ?? settingsMax ?? 10));
+  const limitBytes = limitMB * 1024 * 1024;
+  const resolvedHint =
+    hint ??
+    `فرمت‌های مجاز: PDF, JPG, PNG, DOC, DOCX, ZIP — حداکثر ${toPersianDigits(limitMB)} مگابایت`;
+
   const inputRef = useRef<HTMLInputElement>(null);
   const replaceIdRef = useRef<string | null>(null);
   const [previews, setPreviews] = useState<Record<string, string>>({});
@@ -51,7 +62,7 @@ export function FileUploadBox({
     const rejected: string[] = [];
     Array.from(list).forEach((file) => {
       const ext = fileExt(file.name);
-      if (!ALLOWED_EXT.has(ext)) {
+      if (!ALLOWED_EXT.has(ext) || file.size > limitBytes) {
         rejected.push(file.name);
         return;
       }
@@ -60,7 +71,7 @@ export function FileUploadBox({
 
     if (rejected.length) {
       setFormatError(
-        `فرمت یا حجم نامعتبر: ${rejected.slice(0, 3).join("، ")}${rejected.length > 3 ? "…" : ""}`,
+        `فرمت یا حجم نامعتبر (سقف ${toPersianDigits(limitMB)}MB): ${rejected.slice(0, 3).join("، ")}${rejected.length > 3 ? "…" : ""}`,
       );
     } else {
       setFormatError(null);
@@ -140,7 +151,7 @@ export function FileUploadBox({
           "transition-[border-color,background-color,box-shadow] duration-[var(--motion-hover)]",
           dragging
             ? "border-brand bg-brand-soft/70 shadow-[var(--elevation-card-shadow-hover)] ring-2 ring-brand/20"
-            : "border-border bg-gradient-to-b from-slate-50 to-surface hover:border-brand/40",
+            : "border-border bg-gradient-to-b from-[color:var(--color-background)] to-[color:var(--color-surface-2)] hover:border-brand/40",
           disabled && "cursor-not-allowed opacity-60",
         )}
       >
@@ -155,7 +166,7 @@ export function FileUploadBox({
         <span className="text-sm font-semibold text-foreground">
           {dragging ? "رها کنید تا بارگذاری شود" : "انتخاب فایل یا کشیدن و رها کردن"}
         </span>
-        <span className="max-w-sm text-xs leading-6 text-muted">{hint}</span>
+        <span className="max-w-sm text-xs leading-6 text-muted">{resolvedHint}</span>
       </motion.button>
       <input
         ref={inputRef}
@@ -178,7 +189,7 @@ export function FileUploadBox({
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 2 }}
             transition={{ duration: MOTION_MS.enter / 1000 }}
-            className="flex items-start gap-2 rounded-[var(--radius-control)] border border-red-200 bg-red-50 px-3 py-2 text-xs text-status-danger-fg"
+            className="flex items-start gap-2 rounded-[var(--radius-control)] border border-[color:var(--color-danger)]/30 bg-[color:var(--color-danger-bg)] px-3 py-2 text-xs text-status-danger-fg"
             role="alert"
           >
             <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
@@ -205,7 +216,7 @@ export function FileUploadBox({
                   "[@media(hover:hover)_and_(pointer:fine)]:hover:border-brand/25 [@media(hover:hover)_and_(pointer:fine)]:hover:shadow-[var(--elevation-card-shadow-hover)]",
                 )}
               >
-                <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-[var(--radius-control)] bg-slate-100">
+                <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-[var(--radius-control)] bg-surface-2">
                   {preview ? (
                     <img src={preview} alt="" className="h-full w-full object-cover" />
                   ) : isImageMime(file.mime_type) ? (

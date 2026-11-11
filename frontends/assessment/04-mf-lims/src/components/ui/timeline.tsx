@@ -22,8 +22,8 @@ interface TimelineProps {
 
 const STATE_STYLE: Record<TimelineItemState, string> = {
   done: "border-green-300 bg-status-safe-bg text-status-safe-fg",
-  current: "border-sky-300 bg-status-draft-bg text-status-draft-fg ring-4 ring-sky-100",
-  upcoming: "border-border bg-white text-muted",
+  current: "border-[color:var(--color-info)]/40 bg-status-draft-bg text-status-draft-fg ring-4 ring-[color:var(--color-brand-soft)]",
+  upcoming: "border-border bg-surface text-muted",
   rejected: "border-red-300 bg-status-danger-bg text-status-danger-fg",
   expired: "border-red-300 bg-status-danger-bg text-status-danger-fg",
 };
@@ -59,7 +59,7 @@ export function Timeline({ items, className }: TimelineProps) {
               >
                 <Icon className="h-4 w-4" />
               </span>
-              <div className="min-w-0 flex-1 rounded-xl border border-border bg-white p-3 shadow-sm">
+              <div className="min-w-0 flex-1 rounded-xl border border-border bg-surface p-3 shadow-sm">
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <p className="text-sm font-semibold text-foreground">{item.title}</p>
                   {item.meta ? (

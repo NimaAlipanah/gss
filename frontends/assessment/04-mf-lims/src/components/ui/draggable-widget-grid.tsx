@@ -69,23 +69,23 @@ export function DraggableWidgetGrid({
             value={id}
             as="div"
             className={cn(
-              "rounded-xl border border-border bg-white shadow-sm",
+              "lims-surface",
               widget.span === "full" && "xl:col-span-2",
             )}
-            whileDrag={{ scale: 1.01, boxShadow: "0 12px 40px rgba(15,23,42,0.12)" }}
+            whileDrag={{ scale: 1.01, boxShadow: "0 12px 40px rgba(29,79,145,0.12)" }}
           >
-            <div className="flex items-center justify-between border-b border-border px-3 py-2">
-              <p className="text-sm font-semibold">{widget.title}</p>
+            <div className="flex items-center justify-between border-b border-[color:var(--color-border)] bg-[color:var(--color-brand-soft)]/40 px-3 py-2">
+              <p className="text-sm font-semibold text-[color:var(--color-foreground)]">{widget.title}</p>
               <motion.button
                 type="button"
-                className="inline-flex h-8 w-8 cursor-grab items-center justify-center rounded-lg text-muted hover:bg-slate-50 active:cursor-grabbing"
+                className="inline-flex h-8 w-8 cursor-grab items-center justify-center rounded-lg text-[color:var(--color-muted)] hover:bg-[color:var(--color-brand-soft)] active:cursor-grabbing"
                 aria-label="جابجایی ویجت"
                 whileTap={{ scale: 0.95 }}
               >
                 <GripVertical className="h-4 w-4" />
               </motion.button>
             </div>
-            <div className="p-3 sm:p-4">{widget.content}</div>
+            <div className="bg-[color:var(--color-background)]/25 p-3 sm:p-4">{widget.content}</div>
           </Reorder.Item>
         );
       })}

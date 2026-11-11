@@ -32,7 +32,7 @@ export function DocumentUploader({
         <div className="min-w-0">
           <p className="text-sm font-medium text-[color:var(--color-foreground)]">{label}</p>
           <p className="text-[11px] text-[color:var(--color-muted)]">
-            PDF / JPG / PNG / DOC / DOCX / ZIP — حداکثر ۱۰ مگابایت
+            PDF / JPG / PNG / DOC / DOCX / ZIP — سقف حجم از تنظیمات سیستم (پیش‌فرض ۱۰MB)
           </p>
         </div>
       </div>

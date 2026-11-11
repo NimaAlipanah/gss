@@ -19,7 +19,7 @@ export function ViewSwitcher({ value, onChange, className }: ViewSwitcherProps) 
   return (
     <div
       className={cn(
-        "inline-flex rounded-xl border border-border bg-white p-0.5 shadow-sm",
+        "inline-flex rounded-[var(--radius-control)] border border-[color:var(--color-border)] bg-[color:var(--color-surface)] p-0.5 shadow-sm",
         className,
       )}
       role="group"
@@ -33,8 +33,8 @@ export function ViewSwitcher({ value, onChange, className }: ViewSwitcherProps) 
           className={cn(
             "inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium transition",
             value === id
-              ? "bg-brand text-white"
-              : "text-muted hover:bg-slate-50 hover:text-foreground",
+              ? "lims-nav-active-pill text-white"
+              : "text-[color:var(--color-muted)] hover:bg-[color:var(--color-brand-soft)] hover:text-[color:var(--color-foreground)]",
           )}
         >
           <Icon className="h-3.5 w-3.5" />

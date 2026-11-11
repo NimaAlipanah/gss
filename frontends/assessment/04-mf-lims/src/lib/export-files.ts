@@ -12,7 +12,48 @@ function triggerBlobDownload(blob: Blob, filename: string) {
   URL.revokeObjectURL(url);
 }
 
-/** خروجی اکسل واقعی (.xlsx) — بدون CSV */
+function csvEscape(value: string): string {
+  if (/[",\n\r]/.test(value)) {
+    return `"${value.replace(/"/g, '""')}"`;
+  }
+  return value;
+}
+
+/** خروجی CSV با BOM برای فارسی — همان ردیف‌های downloadXlsx */
+export function downloadCsv(
+  filename: string,
+  rows: Record<string, string | number>[],
+): string {
+  let body: string;
+  if (rows.length === 0) {
+    body = "موردی برای خروجی وجود ندارد";
+  } else {
+    const headers = Object.keys(rows[0]);
+    const lines = [
+      headers.map((h) => csvEscape(h)).join(","),
+      ...rows.map((row) =>
+        headers
+          .map((h) => csvEscape(toPersianDigits(String(row[h] ?? ""))))
+          .join(","),
+      ),
+    ];
+    body = lines.join("\r\n");
+  }
+  const csv = `\uFEFF${body}`;
+  if (
+    typeof document !== "undefined" &&
+    typeof URL !== "undefined" &&
+    typeof URL.createObjectURL === "function"
+  ) {
+    triggerBlobDownload(
+      new Blob([csv], { type: "text/csv;charset=utf-8" }),
+      filename.endsWith(".csv") ? filename : `${filename}.csv`,
+    );
+  }
+  return csv;
+}
+
+/** خروجی اکسل واقعی (.xlsx) */
 export async function downloadXlsx(
   filename: string,
   rows: Record<string, string | number>[],

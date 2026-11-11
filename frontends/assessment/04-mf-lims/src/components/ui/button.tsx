@@ -8,12 +8,18 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        default: "bg-brand text-brand-foreground hover:bg-brand-hover shadow-sm",
-        secondary: "bg-white text-foreground border border-border hover:bg-slate-50",
-        outline: "border border-brand/30 text-brand bg-white hover:bg-blue-50",
-        ghost: "hover:bg-slate-100 text-foreground",
-        danger: "bg-status-danger-bg text-status-danger-fg border border-red-200 hover:bg-red-100",
-        success: "bg-status-safe-bg text-status-safe-fg border border-green-200 hover:bg-green-100",
+        default:
+          "bg-[color:var(--color-brand)] text-[color:var(--color-brand-foreground)] hover:bg-[color:var(--color-brand-hover)] shadow-sm",
+        secondary:
+          "bg-[color:var(--color-surface)] text-[color:var(--color-foreground)] border border-[color:var(--color-border)] hover:bg-[color:var(--color-brand-soft)]",
+        outline:
+          "border border-[color:var(--color-brand)]/30 text-[color:var(--color-brand)] bg-[color:var(--color-surface)] hover:bg-[color:var(--color-brand-soft)]",
+        ghost:
+          "hover:bg-[color:var(--color-brand-soft)] text-[color:var(--color-foreground)]",
+        danger:
+          "bg-[color:var(--color-danger-bg)] text-[color:var(--color-danger-fg)] border border-[color:var(--color-danger)]/20 hover:opacity-90",
+        success:
+          "bg-[color:var(--color-ok-bg)] text-[color:var(--color-ok-fg)] border border-[color:var(--color-ok)]/20 hover:opacity-90",
       },
       size: {
         default: "h-10 px-4 py-2",

@@ -25,14 +25,14 @@ export function SectionCard({
   return (
     <section
       className={cn(
-        "overflow-hidden rounded-xl border border-border bg-surface shadow-[0_1px_2px_rgba(15,23,42,0.04)]",
+        "lims-surface overflow-hidden",
         className,
       )}
     >
-      <header className="flex items-start justify-between gap-3 border-b border-border bg-slate-50/70 px-4 py-3">
+      <header className="flex items-start justify-between gap-3 border-b border-[color:var(--color-border)] bg-[color:var(--color-brand-soft)]/55 px-4 py-3">
         <div className="flex min-w-0 items-start gap-3">
           {Icon ? (
-            <span className="mt-0.5 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand/10 text-brand">
+            <span className="mt-0.5 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-[var(--radius-control)] bg-[color:var(--color-brand-soft)] text-[color:var(--color-brand)]">
               <Icon className="h-4 w-4" strokeWidth={1.75} />
             </span>
           ) : null}

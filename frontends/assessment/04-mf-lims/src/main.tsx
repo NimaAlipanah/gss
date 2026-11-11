@@ -7,7 +7,9 @@ import '@fontsource/vazirmatn/600.css';
 import '@fontsource/vazirmatn/700.css';
 import './globals.css';
 import App from './App';
+import { bootstrapTheme } from './lib/theme';
 
+bootstrapTheme();
 document.title = 'استعلامات حقوقی (LIMS)';
 
 ReactDOM.createRoot(document.getElementById('root')!).render(

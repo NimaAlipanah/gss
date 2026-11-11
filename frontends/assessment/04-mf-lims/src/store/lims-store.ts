@@ -3,13 +3,17 @@ import { persist } from "zustand/middleware";
 
 import {
   DEMO_PERSONAS,
+  DEMO_STAFF_EXTRAS,
   LEGAL_CATEGORIES,
   SEED_AUDIT_LOGS,
   SEED_COMMENTS,
   SEED_INQUIRIES,
   SEED_PEYKAR_LOGS,
 } from "@/data/seed";
-import { formatJalaliNow } from "@/lib/jalali";
+import { pickAutoAssignee } from "@/lib/auto-assign";
+import { buildInquiryCode, dateToJalaliParts, formatJalaliNow } from "@/lib/jalali";
+import { validateLegalRefsForPending } from "@/lib/legal-refs";
+import { filterPeykarLogsForExpert } from "@/lib/peykar-scope";
 import {
   LIMS_DECISIONS,
   LIMS_FLOW_NODES,
@@ -21,7 +25,11 @@ import {
   withFlowMirror,
 } from "@/lib/limsFlowCatalog";
 import { getHomePathForRole } from "@/lib/role-routing";
-import { findSimilarPublishedInquiries, type SimilarityMatch } from "@/lib/similarity";
+import {
+  findDuplicateNationalIdCategory,
+  findSimilarPublishedInquiries,
+  type SimilarityMatch,
+} from "@/lib/similarity";
 import type {
   ApplicantType,
   Attachment,
@@ -43,7 +51,12 @@ import type {
 export interface BadgeCounters {
   assignedInbox: number;
   unassigned: number;
+  /** سازگاری: DRAFT + RETURNED تخصیص‌یافته به کارشناس */
   draftsReturned: number;
+  /** DRAFT تخصیص‌یافته به کارشناس جاری */
+  expertInReview: number;
+  /** RETURNED تخصیص‌یافته به کارشناس جاری */
+  expertReturned: number;
   outbound: number;
   comments: number;
   peykarErrors: number;
@@ -88,6 +101,8 @@ export interface SystemSettings {
   shad_webhook: string;
   bale_enabled: boolean;
   bale_webhook: string;
+  /** سقف حجم پیوست (MB) — پیش‌فرض ۱۰؛ حداکثر ۲۰. */
+  maxAttachmentSizeMB: number;
 }
 
 export const DEFAULT_SYSTEM_SETTINGS: SystemSettings = {
@@ -101,6 +116,7 @@ export const DEFAULT_SYSTEM_SETTINGS: SystemSettings = {
   shad_webhook: "https://shad.example.medu.ir/hooks/lims",
   bale_enabled: true,
   bale_webhook: "https://bale.example.medu.ir/hooks/lims",
+  maxAttachmentSizeMB: 10,
 };
 
 interface LimsState {
@@ -134,6 +150,7 @@ interface LimsState {
   getPublishedInquiries: () => Inquiry[];
   getMyInquiries: () => Inquiry[];
   findSimilarityMatch: (title: string, description: string) => SimilarityMatch | null;
+  findDuplicateRecentInquiry: (categoryId: string) => Inquiry | null;
   submitInquiry: (input: SubmitInquiryInput) => Inquiry;
   rateInquiry: (inquiryId: string, vote: "up" | "down") => { ok: boolean; message: string };
   incrementViewCount: (inquiryId: string) => void;
@@ -142,6 +159,12 @@ interface LimsState {
   submitComment: (input: SubmitCommentInput) => { ok: boolean; message: string; comment?: UserComment };
   saveExpertDraft: (input: ExpertAnswerInput) => { ok: boolean; message: string };
   submitExpertToManager: (input: ExpertAnswerInput) => { ok: boolean; message: string };
+  /** Mode A: پیش‌نویس INTERNAL جدید برای FAQ پیش‌دستانه — وضعیت DRAFT، تخصیص به کارشناس جاری. */
+  createInternalFaqDraft: (input?: {
+    title?: string;
+    question_text?: string;
+    category_id?: string;
+  }) => { ok: boolean; message: string; inquiry?: Inquiry };
   moderateComment: (
     commentId: string,
     action: "APPROVE" | "REJECT" | "ESCALATE",
@@ -202,6 +225,8 @@ interface LimsState {
   ) => { ok: boolean; message: string };
   withdrawMyInquiry: (inquiryId: string) => { ok: boolean; message: string };
   expireStaleInquiries: () => number;
+  /** یادآور گام مدیرکل برای PENDINGهای گذشته از SLA مدیرکل — حداکثر ۳ audit */
+  remindManagerStep: () => number;
   updateSystemSettings: (patch: Partial<SystemSettings>) => { ok: boolean; message: string };
   assignStaffRole: (
     staffId: string,
@@ -215,6 +240,7 @@ function computeBadges(
   peykarLogs: PeykarSyncLog[],
   role: SystemRole,
   userId: string,
+  expertProvince?: string,
 ): BadgeCounters {
   const assignedInbox =
     role === "ROLE_MANAGER"
@@ -226,16 +252,22 @@ function computeBadges(
             !i.is_archived,
         ).length;
 
-  const unassigned = inquiries.filter(
-    (i) => i.status === "USER_SUBMITTED" && !i.assigned_expert_id && !i.is_archived,
+  const unassigned = inquiries.filter((i) => {
+    if (i.status !== "USER_SUBMITTED" || i.assigned_expert_id || i.is_archived) return false;
+    // کارشناس: فقط صف حوزه استان خودش
+    if (role === "ROLE_EXPERT" && expertProvince && i.province !== expertProvince) return false;
+    return true;
+  }).length;
+
+  const expertInReview = inquiries.filter(
+    (i) => i.assigned_expert_id === userId && i.status === "DRAFT" && !i.is_archived,
   ).length;
 
-  const draftsReturned = inquiries.filter(
-    (i) =>
-      i.assigned_expert_id === userId &&
-      (i.status === "DRAFT" || i.status === "RETURNED") &&
-      !i.is_archived,
+  const expertReturned = inquiries.filter(
+    (i) => i.assigned_expert_id === userId && i.status === "RETURNED" && !i.is_archived,
   ).length;
+
+  const draftsReturned = expertInReview + expertReturned;
 
   const outbound = inquiries.filter(
     (i) =>
@@ -248,9 +280,13 @@ function computeBadges(
     role === "ROLE_MANAGER" ? c.status === "PENDING_MANAGER" : c.status === "PENDING_EXPERT",
   ).length;
 
-  const peykarErrors = peykarLogs.filter(
-    (p) => p.status === "FAILED" || p.status === "INCOMPLETE_INPUT",
-  ).length;
+  const peykarErrors =
+    role === "ROLE_EXPERT"
+      ? filterPeykarLogsForExpert(peykarLogs, inquiries, userId, expertProvince).length
+      : peykarLogs.filter(
+          (p) =>
+            (p.status === "FAILED" || p.status === "INCOMPLETE_INPUT") && !p.manually_handled,
+        ).length;
 
   const slaAlarms = inquiries.filter(
     (i) =>
@@ -263,6 +299,8 @@ function computeBadges(
     assignedInbox,
     unassigned,
     draftsReturned,
+    expertInReview,
+    expertReturned,
     outbound,
     comments: pendingComments,
     peykarErrors,
@@ -270,8 +308,10 @@ function computeBadges(
   };
 }
 
-function nextTrackingCode(serial: number): string {
-  return `INQ-2026-${String(serial).padStart(6, "0")}`;
+/** کد رهگیری با سال شمسی پویا — هم‌تراز seed: ۱۴۰۴/۰۰۰۰۰۱ */
+function nextTrackingCode(serial: number, now: Date = new Date()): string {
+  const [jy] = dateToJalaliParts(now);
+  return buildInquiryCode(jy, serial);
 }
 
 function applicantProfilePatch(type: ApplicantType, base: SessionUser): Partial<SessionUser> {
@@ -366,7 +406,10 @@ export const useLimsStore = create<LimsState>()(
       commentTimestampsByUser: {},
       inquirySerial: 1300,
       systemSettings: DEFAULT_SYSTEM_SETTINGS,
-      staffDirectory: DEMO_PERSONAS.map((p) => ({ ...p.user, is_active: p.user.is_active !== false })),
+      staffDirectory: [
+        ...DEMO_PERSONAS.map((p) => ({ ...p.user, is_active: p.user.is_active !== false })),
+        ...DEMO_STAFF_EXTRAS.map((s) => ({ ...s, is_active: s.is_active !== false })),
+      ],
 
       setActivePersona: (personaId) => {
         const persona = get().personas.find((p) => p.id === personaId);
@@ -453,7 +496,14 @@ export const useLimsStore = create<LimsState>()(
 
       getBadgeCounters: () => {
         const { inquiries, comments, peykarLogs, currentUser } = get();
-        return computeBadges(inquiries, comments, peykarLogs, currentUser.role, currentUser.id);
+        return computeBadges(
+          inquiries,
+          comments,
+          peykarLogs,
+          currentUser.role,
+          currentUser.id,
+          currentUser.province,
+        );
       },
 
       getHomePath: () => getHomePathForRole(get().currentUser.role),
@@ -476,8 +526,18 @@ export const useLimsStore = create<LimsState>()(
       findSimilarityMatch: (title, description) =>
         findSimilarPublishedInquiries(title, description, get().inquiries, 0.9),
 
+      findDuplicateRecentInquiry: (categoryId) => {
+        const { inquiries, currentUser } = get();
+        return findDuplicateNationalIdCategory(
+          currentUser.hrm.national_id,
+          categoryId,
+          inquiries,
+          7,
+        );
+      },
+
       submitInquiry: (input) => {
-        const { currentUser, categories, inquirySerial } = get();
+        const { currentUser, categories, inquirySerial, staffDirectory, inquiries } = get();
         const category = categories.find((c) => c.id === input.category_id) ?? categories[0];
         const serial = inquirySerial + 1;
         const now = formatJalaliNow({ withTime: true });
@@ -486,6 +546,11 @@ export const useLimsStore = create<LimsState>()(
           throw new Error("decision SUBMIT not allowed by form spec");
         }
         const id = `inq-${serial}`;
+        // PR-04/A1: تخصیص خودکار best-effort؛ وضعیت USER_SUBMITTED می‌ماند تا claim=پذیرش
+        const auto = pickAutoAssignee(staffDirectory, inquiries, {
+          province: currentUser.province,
+          orgUnit: currentUser.org_unit ?? currentUser.hrm.org_unit,
+        });
         const inquiry: Inquiry = withFlowMirror({
           id,
           tracking_code: tracking,
@@ -518,6 +583,12 @@ export const useLimsStore = create<LimsState>()(
           not_useful_count: 0,
           created_at_jalali: now,
           updated_at_jalali: now,
+          ...(auto
+            ? {
+                assigned_expert_id: auto.id,
+                assigned_expert_name: auto.full_name,
+              }
+            : {}),
         }, {
           flow_key: LIMS_INQUIRY_FLOW_KEY,
           flow_instance_id: newFlowInstanceId(id),
@@ -540,7 +611,9 @@ export const useLimsStore = create<LimsState>()(
           actor_name: currentUser.full_name,
           actor_role: "ROLE_USER",
           action: "FLOW_DECISION_SUBMIT",
-          details: `form=${LIMS_FORM_KEYS.submit} decision=${LIMS_DECISIONS.SUBMIT} → node=${LIMS_FLOW_NODES.expertWork}; کد ${tracking}`,
+          details: auto
+            ? `form=${LIMS_FORM_KEYS.submit} decision=${LIMS_DECISIONS.SUBMIT} → node=${LIMS_FLOW_NODES.expertWork}; کد ${tracking}; auto-assign=${auto.full_name} (${auto.id}) status=USER_SUBMITTED`
+            : `form=${LIMS_FORM_KEYS.submit} decision=${LIMS_DECISIONS.SUBMIT} → node=${LIMS_FLOW_NODES.expertWork}; کد ${tracking}; auto-assign=none (صف بدون مسئول)`,
         });
 
         return inquiry;
@@ -654,6 +727,94 @@ export const useLimsStore = create<LimsState>()(
       submitExpertToManager: (input) => {
         const result = applyExpertAnswer(get, set, input, "PENDING");
         return result;
+      },
+
+      createInternalFaqDraft: (input) => {
+        const { currentUser, categories, inquirySerial } = get();
+        if (currentUser.role !== "ROLE_EXPERT" && currentUser.role !== "ROLE_ADMIN") {
+          return { ok: false, message: "فقط کارشناس مجاز به ایجاد FAQ پیش‌دستانه است." };
+        }
+        const category =
+          categories.find((c) => c.id === input?.category_id && c.is_active) ??
+          categories.find((c) => c.is_active) ??
+          categories[0];
+        if (!category) {
+          return { ok: false, message: "دسته‌بندی فعالی برای FAQ یافت نشد." };
+        }
+        const serial = inquirySerial + 1;
+        const now = formatJalaliNow({ withTime: true });
+        const tracking = nextTrackingCode(serial);
+        const id = `inq-${serial}`;
+        const title =
+          input?.title?.trim() ||
+          "پیش‌نویس FAQ پیش‌دستانه — عنوان را تکمیل کنید";
+        const question_text =
+          input?.question_text?.trim() ||
+          "شرح سوال FAQ پیش‌دستانه را اینجا تکمیل کنید. این پرونده داخلی است و متن سوال قابل ویرایش می‌ماند.";
+        const inquiry: Inquiry = withFlowMirror(
+          {
+            id,
+            tracking_code: tracking,
+            title,
+            question_text,
+            status: "DRAFT",
+            is_archived: false,
+            applicant_type: "TEACHER",
+            applicant_name: "ثبت داخلی کارشناس",
+            applicant_hrm: { ...currentUser.hrm },
+            category_id: category.id,
+            category_slug: category.slug as LegalCategorySlug,
+            category_title: category.title,
+            province: currentUser.province,
+            source: "INTERNAL",
+            assigned_expert_id: currentUser.id,
+            assigned_expert_name: currentUser.full_name,
+            priority: "NORMAL",
+            peykar_sync_status: "NONE",
+            answers: [],
+            revision_count: 0,
+            is_digitally_signed: false,
+            sla_elapsed_hours: 0,
+            total_days_elapsed: 0,
+            attachments: [],
+            tags: ["faq", "internal"],
+            view_count: 0,
+            useful_count: 0,
+            not_useful_count: 0,
+            created_at_jalali: now,
+            updated_at_jalali: now,
+          },
+          {
+            flow_key: LIMS_INQUIRY_FLOW_KEY,
+            flow_instance_id: newFlowInstanceId(id),
+            flow_current_node: LIMS_FLOW_NODES.expertWork,
+            flow_last_decision: LIMS_DECISIONS.SAVE_DRAFT,
+          },
+        );
+
+        set((state) => ({
+          inquiries: [inquiry, ...state.inquiries],
+          inquirySerial: serial,
+          selectedInquiryId: inquiry.id,
+          categories: state.categories.map((cat) =>
+            cat.id === category.id ? { ...cat, inquiry_count: cat.inquiry_count + 1 } : cat,
+          ),
+        }));
+
+        get().appendAudit({
+          inquiry_id: inquiry.id,
+          actor_id: currentUser.id,
+          actor_name: currentUser.full_name,
+          actor_role: currentUser.role,
+          action: "INTERNAL_FAQ_DRAFT_CREATED",
+          details: `Mode A FAQ INTERNAL DRAFT ${tracking} assigned=${currentUser.id}`,
+        });
+
+        return {
+          ok: true,
+          message: "پیش‌نویس FAQ داخلی ایجاد شد.",
+          inquiry,
+        };
       },
 
       moderateComment: (commentId, action, payload) => {
@@ -983,10 +1144,11 @@ export const useLimsStore = create<LimsState>()(
         const staff = staffDirectory.find((s) => s.id === staffId);
         if (!staff) return { ok: false, message: "کاربر یافت نشد.", is_active: false };
         if (currentUser.role === "ROLE_MANAGER") {
-          if (staff.role !== "ROLE_EXPERT" || staff.province !== currentUser.province) {
+          // RFP سطح ملی: مدیرکل همه کارشناسان را می‌بیند/مدیریت می‌کند (بدون قفل استان)
+          if (staff.role !== "ROLE_EXPERT") {
             return {
               ok: false,
-              message: "مدیرکل فقط کارشناسان استان خود را می‌تواند مدیریت کند.",
+              message: "مدیرکل فقط کارشناسان حقوقی را می‌تواند مدیریت کند.",
               is_active: Boolean(staff.is_active !== false),
             };
           }
@@ -1023,7 +1185,8 @@ export const useLimsStore = create<LimsState>()(
         if (!isMine(inquiry, currentUser)) {
           return { ok: false, message: "دسترسی به این پرونده ندارید." };
         }
-        if (inquiry.status !== "USER_SUBMITTED" || inquiry.assigned_expert_id) {
+        // PR-04: auto-assign ≠ پذیرش؛ ویرایش تا قبل از claim (خروج از USER_SUBMITTED) مجاز است
+        if (inquiry.status !== "USER_SUBMITTED") {
           return {
             ok: false,
             message: "ویرایش فقط تا پیش از برداشت پرونده توسط کارشناس (وضعیت ثبت‌شده) مجاز است.",
@@ -1100,13 +1263,21 @@ export const useLimsStore = create<LimsState>()(
       },
 
       publishInquiry: (inquiryId) => {
-        const { currentUser, inquiries } = get();
+        const { currentUser, inquiries, peykarLogs, systemSettings } = get();
         const inquiry = inquiries.find((i) => i.id === inquiryId);
         if (!inquiry) return { ok: false, message: "پرونده یافت نشد." };
         if (inquiry.status !== "APPROVED") {
           return { ok: false, message: "انتشار فقط پس از APPROVE (نود publish) مجاز است." };
         }
         const now = formatJalaliNow({ withTime: true });
+        const peykarReferenceId =
+          inquiry.peykar_reference_id?.trim() || `PKR-OUT-${Date.now()}`;
+        const hasActiveOutbound = peykarLogs.some(
+          (log) =>
+            log.inquiry_id === inquiryId &&
+            log.operation === "OUTBOUND_RESPONSE" &&
+            (log.status === "QUEUED" || (log.status as string) === "SENT"),
+        );
 
         set((state) => ({
           inquiries: state.inquiries.map((inq) =>
@@ -1117,7 +1288,8 @@ export const useLimsStore = create<LimsState>()(
                     status: "PUBLISHED",
                     published_at_jalali: now,
                     updated_at_jalali: now,
-                    peykar_sync_status: inq.source === "PEYKAR" ? "QUEUED" : inq.peykar_sync_status,
+                    peykar_reference_id: peykarReferenceId,
+                    peykar_sync_status: "QUEUED",
                   },
                   {
                     flow_current_node: LIMS_FLOW_NODES.endPublished,
@@ -1126,32 +1298,32 @@ export const useLimsStore = create<LimsState>()(
                 )
               : inq,
           ),
-          peykarLogs:
-            inquiry.source === "PEYKAR"
-              ? [
-                  {
-                    id: `pkr-${Date.now()}`,
-                    inquiry_id: inquiryId,
-                    peykar_reference_id: inquiry.peykar_reference_id ?? `PKR-OUT-${Date.now()}`,
-                    operation: "OUTBOUND_RESPONSE" as const,
-                    status: "QUEUED" as const,
-                    attempt_count: 0,
-                    created_at_jalali: now,
-                    payload_json: JSON.stringify(
-                      {
-                        inquiryId,
-                        tracking: inquiry.tracking_code,
-                        signed: inquiry.is_digitally_signed,
-                        signature: inquiry.digital_signature_hash,
-                        flowNode: LIMS_FLOW_NODES.publish,
-                      },
-                      null,
-                      2,
-                    ),
-                  },
-                  ...state.peykarLogs,
-                ]
-              : state.peykarLogs,
+          peykarLogs: hasActiveOutbound
+            ? state.peykarLogs
+            : [
+                {
+                  id: `pkr-${Date.now()}`,
+                  inquiry_id: inquiryId,
+                  peykar_reference_id: peykarReferenceId,
+                  operation: "OUTBOUND_RESPONSE" as const,
+                  status: "QUEUED" as const,
+                  attempt_count: 0,
+                  created_at_jalali: now,
+                  payload_json: JSON.stringify(
+                    {
+                      inquiryId,
+                      tracking: inquiry.tracking_code,
+                      signed: inquiry.is_digitally_signed,
+                      signature: inquiry.digital_signature_hash,
+                      flowNode: LIMS_FLOW_NODES.publish,
+                      source: inquiry.source,
+                    },
+                    null,
+                    2,
+                  ),
+                },
+                ...state.peykarLogs,
+              ],
         }));
 
         get().appendAudit({
@@ -1161,6 +1333,21 @@ export const useLimsStore = create<LimsState>()(
           actor_role: currentUser.role,
           action: "FLOW_TASK_SEND_PUBLISH",
           details: `task.send node=${LIMS_FLOW_NODES.publish} decision=${LIMS_DECISIONS.PUBLISH} → ${LIMS_FLOW_NODES.endPublished}`,
+        });
+
+        const channels: string[] = [];
+        if (systemSettings.shad_enabled) channels.push("شاد");
+        if (systemSettings.bale_enabled) channels.push("بله");
+        get().appendAudit({
+          inquiry_id: inquiryId,
+          actor_id: currentUser.id,
+          actor_name: currentUser.full_name,
+          actor_role: currentUser.role,
+          action: "FINAL_NOTICE",
+          details:
+            channels.length > 0
+              ? `اعلان نهایی ثبت شد؛ کانال‌های روشن: ${channels.join("، ")}`
+              : "اعلان نهایی ثبت شد و کانالی روشن نبود",
         });
 
         return {
@@ -1249,27 +1436,38 @@ export const useLimsStore = create<LimsState>()(
         if (reason.length < 20) {
           return { ok: false, message: "ثبت دلیل رد با حداقل ۲۰ کاراکتر الزامی است." };
         }
+        if (!rejection_category) {
+          return { ok: false, message: "انتخاب دسته علت رد الزامی است." };
+        }
         const { currentUser, inquiries } = get();
         if (currentUser.role !== "ROLE_MANAGER") {
-          return { ok: false, message: "فقط مدیرکل حقوقی مجاز به رد قطعی از کارتابل تأیید است." };
+          return { ok: false, message: "فقط مدیرکل حقوقی مجاز به رد از کارتابل تأیید است." };
         }
         const inquiry = inquiries.find((i) => i.id === inquiryId);
         if (!inquiry) return { ok: false, message: "پرونده یافت نشد." };
         if (inquiry.status !== "PENDING") {
-          return { ok: false, message: "فقط پرونده PENDING قابل رد قطعی توسط مدیرکل است." };
+          return { ok: false, message: "فقط پرونده PENDING قابل رد توسط مدیرکل است." };
         }
 
+        if (!isLimsDecisionAllowed("managerReview", LIMS_DECISIONS.REJECT)) {
+          return { ok: false, message: "decision REJECT در form spec مجاز نیست." };
+        }
         set((state) => ({
           inquiries: state.inquiries.map((inq) =>
             inq.id === inquiryId
-              ? {
-                  ...inq,
-                  status: "REJECTED",
-                  rejection_category,
-                  rejection_reason: reason,
-                  updated_at_jalali: formatJalaliNow({ withTime: true }),
-                  peykar_sync_status: inq.source === "PEYKAR" ? "QUEUED" : inq.peykar_sync_status,
-                }
+              ? withFlowMirror(
+                  {
+                    ...inq,
+                    status: "REJECTED",
+                    rejection_category,
+                    rejection_reason: reason,
+                    updated_at_jalali: formatJalaliNow({ withTime: true }),
+                  },
+                  {
+                    flow_current_node: LIMS_FLOW_NODES.endRejected,
+                    flow_last_decision: LIMS_DECISIONS.REJECT,
+                  },
+                )
               : inq,
           ),
         }));
@@ -1280,10 +1478,13 @@ export const useLimsStore = create<LimsState>()(
           actor_name: currentUser.full_name,
           actor_role: "ROLE_MANAGER",
           action: "REJECT_INQUIRY",
-          details: `رد قطعی مدیرکل (${rejection_category}): ${reason}`,
+          details: `form=${LIMS_FORM_KEYS.managerReview} decision=${LIMS_DECISIONS.REJECT} → node=${LIMS_FLOW_NODES.endRejected}; (${rejection_category}): ${reason}`,
         });
 
-        return { ok: true, message: "استعلام به‌صورت قطعی رد و مختومه شد." };
+        return {
+          ok: true,
+          message: "استعلام به‌صورت قطعی رد شد و مختومه گردید.",
+        };
       },
 
       rejectByExpert: (inquiryId, rejection_category, rejection_reason) => {
@@ -1400,7 +1601,8 @@ export const useLimsStore = create<LimsState>()(
         if (!isMine(inquiry, currentUser)) {
           return { ok: false, message: "دسترسی به این پرونده ندارید." };
         }
-        if (inquiry.status !== "USER_SUBMITTED" || inquiry.assigned_expert_id) {
+        // PR-04: auto-assign ≠ پذیرش؛ انصراف تا قبل از claim مجاز است
+        if (inquiry.status !== "USER_SUBMITTED") {
           return {
             ok: false,
             message: "انصراف فقط پیش از برداشت پرونده توسط کارشناس (وضعیت ثبت‌شده) مجاز است.",
@@ -1463,17 +1665,68 @@ export const useLimsStore = create<LimsState>()(
         return staleIds.size;
       },
 
+      remindManagerStep: () => {
+        const { inquiries, auditLogs, systemSettings } = get();
+        const limitHours = systemSettings.manager_sla_hours;
+        const reminderActions = [
+          "MANAGER_STEP_REMINDER_1",
+          "MANAGER_STEP_REMINDER_2",
+          "MANAGER_STEP_REMINDER_3",
+        ] as const;
+        let written = 0;
+
+        for (const inquiry of inquiries) {
+          if (inquiry.status !== "PENDING" || inquiry.is_archived) continue;
+          if (inquiry.sla_elapsed_hours < limitHours) continue;
+
+          const existing = new Set(
+            auditLogs
+              .filter(
+                (log) =>
+                  log.inquiry_id === inquiry.id &&
+                  reminderActions.includes(
+                    log.action as (typeof reminderActions)[number],
+                  ),
+              )
+              .map((log) => log.action),
+          );
+          if (existing.size >= 3) continue;
+
+          const nextAction = reminderActions.find((action) => !existing.has(action));
+          if (!nextAction) continue;
+
+          get().appendAudit({
+            inquiry_id: inquiry.id,
+            actor_id: "SYSTEM",
+            actor_name: "موتور یادآور مدیرکل",
+            actor_role: "SYSTEM",
+            action: nextAction,
+            details: `یادآور گام مدیرکل (${nextAction})؛ sla_elapsed_hours=${inquiry.sla_elapsed_hours} ≥ manager_sla_hours=${limitHours}`,
+          });
+          written += 1;
+        }
+
+        return written;
+      },
+
       updateSystemSettings: (patch) => {
         const { currentUser } = get();
+        const nextPatch = { ...patch };
+        if (nextPatch.maxAttachmentSizeMB != null) {
+          nextPatch.maxAttachmentSizeMB = Math.min(
+            20,
+            Math.max(1, Number(nextPatch.maxAttachmentSizeMB) || 10),
+          );
+        }
         set((state) => ({
-          systemSettings: { ...state.systemSettings, ...patch },
+          systemSettings: { ...state.systemSettings, ...nextPatch },
         }));
         get().appendAudit({
           actor_id: currentUser.id,
           actor_name: currentUser.full_name,
           actor_role: "ROLE_ADMIN",
           action: "UPDATE_SYSTEM_SETTINGS",
-          details: `به‌روزرسانی تنظیمات سیستم: ${Object.keys(patch).join(", ")}`,
+          details: `به‌روزرسانی تنظیمات سیستم: ${Object.keys(nextPatch).join(", ")}`,
         });
         return { ok: true, message: "تنظیمات سیستم ذخیره شد." };
       },
@@ -1542,6 +1795,17 @@ export const useLimsStore = create<LimsState>()(
         staffDirectory: state.staffDirectory,
         auditLogs: state.auditLogs,
       }),
+      merge: (persisted, current) => {
+        const p = (persisted ?? {}) as Partial<LimsState>;
+        return {
+          ...current,
+          ...p,
+          systemSettings: {
+            ...DEFAULT_SYSTEM_SETTINGS,
+            ...((p.systemSettings as SystemSettings | undefined) ?? {}),
+          },
+        };
+      },
     },
   ),
 );
@@ -1600,10 +1864,14 @@ function applyExpertAnswer(
     if (response.length < 50) {
       return { ok: false, message: "پاسخ تخصصی نمی‌تواند کمتر از ۵۰ کاراکتر باشد." };
     }
-    if (references.length < 10 || references.length > 250) {
+    const refsError = validateLegalRefsForPending(references);
+    if (refsError) {
+      return { ok: false, message: refsError };
+    }
+    if (!input.attachments || input.attachments.length < 1) {
       return {
         ok: false,
-        message: "ثبت مراجع قانونی بین ۱۰ تا ۲۵۰ کاراکتر برای ارسال به مدیرکل الزامی است.",
+        message: "ارسال به مدیرکل (PENDING) بدون حداقل یک پیوست قانونی مجاز نیست.",
       };
     }
   }

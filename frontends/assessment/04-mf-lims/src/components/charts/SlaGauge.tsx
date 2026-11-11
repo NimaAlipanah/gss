@@ -22,7 +22,7 @@ export function SlaGauge({
   ];
 
   return (
-    <div className="rounded-2xl border border-border/80 bg-gradient-to-b from-white to-slate-50/90 p-4 text-center shadow-sm">
+    <div className="rounded-2xl border border-border/80 bg-gradient-to-b from-surface to-surface-2/90 p-4 text-center shadow-sm">
       <p className="text-xs font-medium text-muted">{label}</p>
       <div className="relative mx-auto mt-2 h-36 w-full max-w-[180px]">
         <ResponsiveContainer width="100%" height="100%">

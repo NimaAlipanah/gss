@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
 import {
   AlertTriangle,
   CheckCircle2,
@@ -26,10 +26,14 @@ import { cn } from "@/lib/utils";
 import { useLimsStore } from "@/store/lims-store";
 import { REJECTION_CATEGORY_LABELS, type RejectionCategory } from "@/types";
 
+const panelHeaderClass =
+  "flex items-center gap-3 border-b border-[color:var(--color-border)] bg-[color:var(--color-brand-soft)]/40 px-4 py-3";
+
 export default function ManagerInquiryReviewPage() {
   const params = useParams<{ id: string }>();
   const navigate = useNavigate();
   const inquiries = useLimsStore((s) => s.inquiries);
+  const auditLogs = useLimsStore((s) => s.auditLogs);
   const approveAndPublish = useLimsStore((s) => s.approveAndPublish);
   const publishInquiry = useLimsStore((s) => s.publishInquiry);
   const returnToExpert = useLimsStore((s) => s.returnToExpert);
@@ -38,6 +42,11 @@ export default function ManagerInquiryReviewPage() {
   const inquiry = useMemo(
     () => inquiries.find((i) => i.id === params.id),
     [inquiries, params.id],
+  );
+
+  const inquiryAuditLogs = useMemo(
+    () => (inquiry ? auditLogs.filter((log) => log.inquiry_id === inquiry.id) : []),
+    [auditLogs, inquiry],
   );
 
   const [returnOpen, setReturnOpen] = useState(false);
@@ -63,9 +72,14 @@ export default function ManagerInquiryReviewPage() {
     );
   }
 
+  if (inquiry.status !== "PENDING" && inquiry.status !== "RETURNED") {
+    return <Navigate to="/admin/manager/inbox" replace />;
+  }
+
   const answer = inquiry.answers[inquiry.answers.length - 1];
   const canDecide = inquiry.status === "PENDING";
-  const canPublish = inquiry.status === "APPROVED";
+  // پس از گارد PENDING|RETURNED — APPROVED اینجا دیده نمی‌شود (publish از approveAndPublish)
+  const canPublish = false;
 
   const onApprove = (): boolean => {
     // گراف فلو: APPROVE (manager_gate) → publish (task.send)
@@ -170,8 +184,8 @@ export default function ManagerInquiryReviewPage() {
           <HRMProfileCard profile={inquiry.applicant_hrm} title="اطلاعات متقاضی" />
 
           <SurfaceCard as="section" padded={false}>
-            <header className="flex items-center gap-3 border-b border-[color:var(--color-border)] px-4 py-3">
-              <span className="inline-flex h-9 w-9 items-center justify-center rounded-[var(--radius-control)] bg-[color:var(--color-brand-soft)] text-[color:var(--color-brand)]">
+            <header className={panelHeaderClass}>
+              <span className="inline-flex h-9 w-9 items-center justify-center rounded-[var(--radius-control)] bg-[color:var(--color-brand-soft)] text-[color:var(--color-action)]">
                 <FileText className="h-4 w-4" strokeWidth={1.75} />
               </span>
               <div>
@@ -196,8 +210,8 @@ export default function ManagerInquiryReviewPage() {
 
           {/* پیوست‌ها — فقط نمایش/دانلود موجود */}
           <SurfaceCard as="section" padded={false}>
-            <header className="flex items-center gap-3 border-b border-[color:var(--color-border)] px-4 py-3">
-              <span className="inline-flex h-9 w-9 items-center justify-center rounded-[var(--radius-control)] bg-[color:var(--color-brand-soft)] text-[color:var(--color-brand)]">
+            <header className={panelHeaderClass}>
+              <span className="inline-flex h-9 w-9 items-center justify-center rounded-[var(--radius-control)] bg-[color:var(--color-brand-soft)] text-[color:var(--color-action)]">
                 <Paperclip className="h-4 w-4" strokeWidth={1.75} />
               </span>
               <div>
@@ -207,7 +221,7 @@ export default function ManagerInquiryReviewPage() {
             </header>
             <div className="p-4">
               {inquiry.attachments.length === 0 ? (
-                <p className="rounded-[var(--radius-control)] border border-dashed border-[color:var(--color-border)] px-3 py-6 text-center text-sm text-[color:var(--color-muted)]">
+                <p className="rounded-[var(--radius-control)] border border-dashed border-[color:var(--color-border)] bg-[color:var(--color-background)]/50 px-3 py-6 text-center text-sm text-[color:var(--color-muted)]">
                   پیوستی ثبت نشده است.
                 </p>
               ) : (
@@ -215,7 +229,7 @@ export default function ManagerInquiryReviewPage() {
                   {inquiry.attachments.map((file) => (
                     <li
                       key={file.id}
-                      className="flex items-center justify-between gap-3 rounded-[var(--radius-control)] border border-[color:var(--color-border)] px-3 py-2.5 text-sm"
+                      className="flex items-center justify-between gap-3 rounded-[var(--radius-control)] border border-[color:var(--color-border)] bg-[color:var(--color-background)]/55 px-3 py-2.5 text-sm"
                     >
                       <div className="min-w-0">
                         <p className="truncate font-medium text-[color:var(--color-foreground)]">
@@ -230,7 +244,7 @@ export default function ManagerInquiryReviewPage() {
                           href={file.file_url}
                           target="_blank"
                           rel="noreferrer"
-                          className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-[var(--radius-control)] border border-[color:var(--color-border)] px-2.5 text-xs text-[color:var(--color-brand)] hover:bg-[color:var(--color-brand-soft)]"
+                          className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-[var(--radius-control)] border border-[color:var(--color-border)] bg-[color:var(--color-surface)] px-2.5 text-xs text-[color:var(--color-action)] hover:bg-[color:var(--color-brand-soft)]"
                         >
                           <Download className="h-3.5 w-3.5" />
                           دانلود
@@ -249,8 +263,8 @@ export default function ManagerInquiryReviewPage() {
         {/* پیش‌نمایش پاسخ کارشناس — read-only */}
         <div className="space-y-4">
           <SurfaceCard as="section" padded={false}>
-            <header className="flex items-center gap-3 border-b border-[color:var(--color-border)] px-4 py-3">
-              <span className="inline-flex h-9 w-9 items-center justify-center rounded-[var(--radius-control)] bg-[color:var(--color-brand-soft)] text-[color:var(--color-brand)]">
+            <header className={panelHeaderClass}>
+              <span className="inline-flex h-9 w-9 items-center justify-center rounded-[var(--radius-control)] bg-[color:var(--color-brand-soft)] text-[color:var(--color-action)]">
                 <Scale className="h-4 w-4" strokeWidth={1.75} />
               </span>
               <div>
@@ -277,16 +291,16 @@ export default function ManagerInquiryReviewPage() {
           </SurfaceCard>
 
           <SurfaceCard as="section" padded={false}>
-            <header className="border-b border-[color:var(--color-border)] px-4 py-3">
+            <header className={cn(panelHeaderClass, "justify-between")}>
               <h2 className="text-sm font-semibold text-[color:var(--color-foreground)]">
                 تاریخچه نسخه‌ها
               </h2>
             </header>
-            <div className="space-y-2 p-3">
+            <div className="space-y-2 bg-[color:var(--color-background)]/25 p-3">
               {[...inquiry.answers].reverse().map((item) => (
                 <article
                   key={item.version}
-                  className="rounded-[var(--radius-control)] border border-[color:var(--color-border)] p-3 text-sm"
+                  className="rounded-[var(--radius-control)] border border-[color:var(--color-border)] bg-[color:var(--color-surface-2)] p-3 text-sm"
                 >
                   <p className="text-[11px] text-[color:var(--color-muted)]">
                     نسخه {toPersianDigits(item.version)} — {toPersianDigits(item.created_at_jalali)}
@@ -296,6 +310,33 @@ export default function ManagerInquiryReviewPage() {
                   </p>
                 </article>
               ))}
+            </div>
+          </SurfaceCard>
+
+          <SurfaceCard as="section" padded={false}>
+            <header className={cn(panelHeaderClass, "justify-between")}>
+              <h2 className="text-sm font-semibold text-[color:var(--color-foreground)]">
+                تاریخچه اقدامات
+              </h2>
+            </header>
+            <div className="space-y-2 bg-[color:var(--color-background)]/25 p-3">
+              {inquiryAuditLogs.length === 0 ? (
+                <p className="rounded-[var(--radius-control)] border border-dashed border-[color:var(--color-border)] bg-[color:var(--color-surface-2)] p-3 text-sm text-[color:var(--color-muted)]">
+                  اقدامی ثبت نشده است.
+                </p>
+              ) : (
+                inquiryAuditLogs.map((log) => (
+                  <article
+                    key={log.id}
+                    className="rounded-[var(--radius-control)] border border-[color:var(--color-border)] bg-[color:var(--color-surface-2)] p-3 text-sm"
+                  >
+                    <p className="text-[11px] text-[color:var(--color-muted)]">
+                      {toPersianDigits(log.created_at_jalali)} — {log.action} — {log.actor_name}
+                    </p>
+                    <p className="mt-1 leading-7 text-[color:var(--color-foreground)]">{log.details}</p>
+                  </article>
+                ))
+              )}
             </div>
           </SurfaceCard>
         </div>
@@ -380,6 +421,7 @@ export default function ManagerInquiryReviewPage() {
           value={returnNote}
           onChange={(e) => setReturnNote(e.target.value)}
           placeholder="علت بازگردانی و پیشنهاد اصلاح..."
+          className="bg-[color:var(--color-background)]"
         />
         <p className="mt-2 text-xs text-[color:var(--color-muted)]">
           {toPersianDigits(returnNote.length)} / حداقل ۲۰
@@ -404,7 +446,7 @@ export default function ManagerInquiryReviewPage() {
       >
         <div className="space-y-3">
           <select
-            className="h-10 w-full rounded-[var(--radius-control)] border border-[color:var(--color-border)] bg-[color:var(--color-surface)] px-3 text-sm"
+            className="h-10 w-full rounded-[var(--radius-control)] border border-[color:var(--color-border)] bg-[color:var(--color-background)] px-3 text-sm text-[color:var(--color-foreground)]"
             value={rejectCategory}
             onChange={(e) => setRejectCategory(e.target.value as RejectionCategory)}
           >
@@ -418,6 +460,7 @@ export default function ManagerInquiryReviewPage() {
             value={rejectReason}
             onChange={(e) => setRejectReason(e.target.value)}
             placeholder="توضیح رد قطعی..."
+            className="bg-[color:var(--color-background)]"
           />
         </div>
       </Modal>

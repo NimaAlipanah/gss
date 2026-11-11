@@ -27,6 +27,7 @@ import {
 } from "@/components/ui/motion-presets";
 import { PersianTextField } from "@/components/ui/persian-text-field";
 import { toast } from "@/components/ui/toast";
+import { displayInquiryTitle } from "@/lib/admin-privacy";
 import { toPersianDigits } from "@/lib/persian";
 import { cn } from "@/lib/utils";
 import { useLimsStore } from "@/store/lims-store";
@@ -45,6 +46,7 @@ export default function CartableTransferPage() {
   const inquiries = useLimsStore((s) => s.inquiries);
   const transferCartable = useLimsStore((s) => s.transferCartable);
   const auditLogs = useLimsStore((s) => s.auditLogs);
+  const currentRole = useLimsStore((s) => s.currentUser.role);
 
   const experts = useMemo(
     () => staffDirectory.filter((s) => s.role === "ROLE_EXPERT" && s.is_active !== false),
@@ -196,7 +198,7 @@ export default function CartableTransferPage() {
                 animate={{ opacity: 1, y: 0 }}
                 exit={reduceMotion ? undefined : { opacity: 0, y: 4 }}
                 transition={enterTransition}
-                className="mt-3 max-h-72 overflow-y-auto rounded-[var(--radius-card)] border border-border scrollbar-thin"
+                className="mt-3 max-h-72 overflow-y-auto rounded-[var(--radius-card)] border border-[color:var(--color-border)] bg-[color:var(--color-background)] scrollbar-thin"
               >
                 {fromTickets.length === 0 ? (
                   <EmptyBlock
@@ -209,8 +211,8 @@ export default function CartableTransferPage() {
                     }
                   />
                 ) : (
-                  <table className="min-w-full text-sm">
-                    <thead className="sticky top-0 bg-slate-50 text-xs text-muted">
+                  <table className="min-w-full text-sm text-[color:var(--color-foreground)]">
+                    <thead className="sticky top-0 z-10 border-b border-[color:var(--color-border)] bg-[color:var(--color-surface-2)] text-xs text-[color:var(--color-muted)] backdrop-blur-sm">
                       <tr>
                         <th className="px-3 py-2 text-right">انتخاب</th>
                         <th className="px-3 py-2 text-right">کد</th>
@@ -222,7 +224,7 @@ export default function CartableTransferPage() {
                       {fromTickets.map((row) => (
                         <tr
                           key={row.id}
-                          className="border-t border-border transition-colors duration-[var(--motion-hover)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-slate-50/80"
+                          className="border-t border-[color:var(--color-border)] transition-colors duration-[var(--motion-hover)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[color:var(--color-surface-2)]/80"
                         >
                           <td className="px-3 py-2">
                             <input
@@ -238,7 +240,7 @@ export default function CartableTransferPage() {
                           <td className="px-3 py-2 font-medium text-brand">
                             {toPersianDigits(row.tracking_code)}
                           </td>
-                          <td className="px-3 py-2">{row.title}</td>
+                          <td className="px-3 py-2">{displayInquiryTitle(currentRole, row.title)}</td>
                           <td className="px-3 py-2">
                             <StatusBadge status={row.status} showCode />
                           </td>
@@ -308,7 +310,7 @@ export default function CartableTransferPage() {
                   whileHover={reduceMotion ? undefined : { y: -1 }}
                   transition={hoverTransition}
                   className={cn(
-                    "rounded-[var(--radius-card)] border border-border bg-slate-50/40 px-3 py-2",
+                    "rounded-[var(--radius-card)] border border-border bg-surface-2/40 px-3 py-2",
                     "shadow-[var(--elevation-card-shadow)] transition-[box-shadow,border-color] duration-[var(--motion-hover)]",
                     "[@media(hover:hover)_and_(pointer:fine)]:hover:border-brand/25 [@media(hover:hover)_and_(pointer:fine)]:hover:bg-surface [@media(hover:hover)_and_(pointer:fine)]:hover:shadow-[var(--elevation-card-shadow-hover)]",
                   )}
@@ -374,7 +376,7 @@ function ModeSegmented({
 }) {
   return (
     <div
-      className="inline-flex rounded-[var(--radius-control)] border border-border bg-surface p-0.5 shadow-[var(--elevation-card-shadow)]"
+      className="inline-flex rounded-[var(--radius-control)] border border-[color:var(--color-border)] bg-[color:var(--color-background)] p-0.5 shadow-[var(--elevation-card-shadow)]"
       role="group"
       aria-label="محدوده انتقال"
     >
@@ -383,14 +385,18 @@ function ModeSegmented({
         onClick={() => onChange("all")}
         className={cn(
           "inline-flex items-center gap-1.5 rounded-[calc(var(--radius-control)-2px)] px-3 py-1.5 text-xs font-medium transition-colors duration-[var(--motion-hover)]",
-          value === "all" ? "bg-brand text-white" : "text-muted hover:bg-slate-50 hover:text-foreground",
+          value === "all"
+            ? "bg-[color:var(--color-action)] text-[color:var(--color-brand-foreground)]"
+            : "text-[color:var(--color-muted)] hover:bg-[color:var(--color-surface-2)] hover:text-[color:var(--color-foreground)]",
         )}
       >
         همه پرونده‌های باز
         <span
           className={cn(
             "rounded-full px-1.5 py-0.5 text-[10px]",
-            value === "all" ? "bg-white/20" : "bg-slate-100",
+            value === "all"
+              ? "bg-[color:var(--color-foreground)]/15"
+              : "bg-[color:var(--color-surface-2)]",
           )}
         >
           {toPersianDigits(allCount)}
@@ -402,15 +408,17 @@ function ModeSegmented({
         className={cn(
           "inline-flex items-center gap-1.5 rounded-[calc(var(--radius-control)-2px)] px-3 py-1.5 text-xs font-medium transition-colors duration-[var(--motion-hover)]",
           value === "selected"
-            ? "bg-brand text-white"
-            : "text-muted hover:bg-slate-50 hover:text-foreground",
+            ? "bg-[color:var(--color-action)] text-[color:var(--color-brand-foreground)]"
+            : "text-[color:var(--color-muted)] hover:bg-[color:var(--color-surface-2)] hover:text-[color:var(--color-foreground)]",
         )}
       >
         انتخاب موردی
         <span
           className={cn(
             "rounded-full px-1.5 py-0.5 text-[10px]",
-            value === "selected" ? "bg-white/20" : "bg-slate-100",
+            value === "selected"
+              ? "bg-[color:var(--color-foreground)]/15"
+              : "bg-[color:var(--color-surface-2)]",
           )}
         >
           {toPersianDigits(selectedCount)}
@@ -475,23 +483,23 @@ function ExpertCombobox({
         aria-label={label}
         onClick={() => setOpen((v) => !v)}
         className={cn(
-          "flex h-10 w-full items-center justify-between gap-2 rounded-[var(--radius-control)] border border-border bg-surface px-3 text-sm",
+          "flex h-10 w-full items-center justify-between gap-2 rounded-[var(--radius-control)] border border-[color:var(--color-border)] bg-[color:var(--color-background)] px-3 text-sm text-[color:var(--color-foreground)]",
           "shadow-[var(--elevation-card-shadow)] transition-[border-color,box-shadow] duration-[var(--motion-hover)]",
-          "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/30",
-          open && "border-brand/40 shadow-[var(--elevation-card-shadow-hover)]",
+          "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-action)]/30",
+          open && "border-[color:var(--color-action)]/40 shadow-[var(--elevation-card-shadow-hover)]",
         )}
       >
-        <span className={cn("truncate text-right", !selected && "text-muted")}>
+        <span className={cn("truncate text-right", !selected && "text-[color:var(--color-muted)]")}>
           {selected ? (
             <>
               {selected.full_name}
-              <span className="mr-2 text-xs text-muted">{selected.province}</span>
+              <span className="mr-2 text-xs text-[color:var(--color-muted)]">{selected.province}</span>
             </>
           ) : (
             placeholder
           )}
         </span>
-        <ChevronsUpDown className="h-4 w-4 shrink-0 text-muted" />
+        <ChevronsUpDown className="h-4 w-4 shrink-0 text-[color:var(--color-muted)]" />
       </button>
 
       <AnimatePresence>
@@ -505,15 +513,15 @@ function ExpertCombobox({
             exit={reduceMotion ? undefined : { opacity: 0, y: 2 }}
             transition={enterTransition}
             className={cn(
-              "absolute z-20 mt-1.5 w-full overflow-hidden rounded-[var(--radius-card)] border border-border bg-surface",
+              "absolute z-20 mt-1.5 w-full overflow-hidden rounded-[var(--radius-card)] border border-[color:var(--color-border)] bg-[color:var(--color-surface)]",
               "shadow-[var(--elevation-card-shadow-hover)]",
             )}
           >
-            <div className="border-b border-border p-2">
+            <div className="border-b border-[color:var(--color-border)] p-2">
               <div className="relative">
-                <Search className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted" />
+                <Search className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[color:var(--color-muted)]" />
                 <Input
-                  className="h-9 pr-8"
+                  className="h-9 bg-[color:var(--color-background)] pr-8"
                   placeholder="جستجوی نام یا استان"
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
@@ -523,7 +531,7 @@ function ExpertCombobox({
             </div>
             <div className="max-h-56 space-y-0.5 overflow-y-auto p-1 scrollbar-thin">
               {filtered.length === 0 ? (
-                <p className="px-3 py-4 text-center text-xs text-muted">نتیجه‌ای یافت نشد.</p>
+                <p className="px-3 py-4 text-center text-xs text-[color:var(--color-muted)]">نتیجه‌ای یافت نشد.</p>
               ) : (
                 filtered.map((e) => {
                   const active = value === e.id;
@@ -541,8 +549,8 @@ function ExpertCombobox({
                       className={cn(
                         "flex w-full items-center justify-between gap-2 rounded-[var(--radius-control)] px-3 py-2 text-sm transition-colors duration-[var(--motion-hover)]",
                         active
-                          ? "bg-brand text-white"
-                          : "hover:bg-slate-50",
+                          ? "bg-[color:var(--color-action)] text-[color:var(--color-brand-foreground)]"
+                          : "hover:bg-[color:var(--color-surface-2)]",
                       )}
                     >
                       <span className="truncate text-right">{e.full_name}</span>
@@ -573,11 +581,11 @@ function EmptyBlock({
 }) {
   return (
     <div className="flex flex-col items-center justify-center gap-2 px-4 py-10 text-center">
-      <span className="inline-flex h-11 w-11 items-center justify-center rounded-[var(--radius-control)] bg-slate-100 text-muted">
+      <span className="inline-flex h-11 w-11 items-center justify-center rounded-[var(--radius-control)] bg-[color:var(--color-surface-2)] text-[color:var(--color-muted)]">
         <Icon className="h-5 w-5" />
       </span>
-      <p className="text-sm font-semibold text-foreground">{title}</p>
-      <p className="max-w-sm text-xs leading-5 text-muted">{detail}</p>
+      <p className="text-sm font-semibold text-[color:var(--color-foreground)]">{title}</p>
+      <p className="max-w-sm text-xs leading-5 text-[color:var(--color-muted)]">{detail}</p>
     </div>
   );
 }

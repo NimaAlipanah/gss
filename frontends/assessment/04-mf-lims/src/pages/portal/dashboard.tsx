@@ -94,7 +94,7 @@ export default function PortalDashboardPage() {
               className={cn(
                 "inline-flex items-center gap-2 whitespace-nowrap rounded-full border px-3 py-1.5 text-xs font-medium transition-colors",
                 active
-                  ? "border-[color:var(--color-brand)] bg-[color:var(--color-brand)] text-white"
+                  ? "lims-nav-active-pill border-transparent text-white"
                   : "border-[color:var(--color-border)] bg-[color:var(--color-surface)] text-[color:var(--color-foreground)] hover:bg-[color:var(--color-brand-soft)]",
               )}
               style={{ transitionDuration: `${MOTION_MS.hover}ms` }}
@@ -103,7 +103,9 @@ export default function PortalDashboardPage() {
               <span
                 className={cn(
                   "rounded-full px-1.5 py-0.5 tabular-nums",
-                  active ? "bg-white/20" : "bg-[color:var(--color-background)] text-[color:var(--color-muted)]",
+                  active
+                    ? "bg-[color:var(--color-foreground)]/15"
+                    : "bg-[color:var(--color-background)] text-[color:var(--color-muted)]",
                 )}
               >
                 {toPersianDigits(counts[tab.id])}

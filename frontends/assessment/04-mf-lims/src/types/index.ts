@@ -229,16 +229,16 @@ export const STATUS_META: Record<
 };
 
 export const APPLICANT_TYPE_LABELS: Record<ApplicantType, string> = {
-  TEACHER: "فرهنگی",
-  STUDENT: "دانش‌آموز",
-  HEIR: "وارث فرهنگی",
+  TEACHER: "فرهنگیان",
+  STUDENT: "دانش‌آموزان",
+  HEIR: "وراث (زیرزمینه)",
   PUBLIC: "عموم",
 };
 
 export const ROLE_LABELS: Record<SystemRole, string> = {
-  ROLE_USER: "کاربر نهایی",
+  ROLE_USER: "کاربر نهایی پورتال (سطح ۳)",
   ROLE_EXPERT: "کارشناس حقوقی ستاد",
-  ROLE_MANAGER: "مدیرکل حقوقی",
+  ROLE_MANAGER: "مدیرکل حقوقی (سطح ملی)",
   ROLE_ADMIN: "مدیر سیستم",
   GUEST_INACTIVE: "کاربر فاقد نقش",
 };

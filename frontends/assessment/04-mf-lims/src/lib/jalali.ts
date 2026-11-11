@@ -70,6 +70,23 @@ export function formatJalaliNow(options?: { withTime?: boolean; monthName?: bool
   return formatJalaliDate(new Date(), options);
 }
 
+const PERSIAN_WEEKDAYS = [
+  "یکشنبه",
+  "دوشنبه",
+  "سه‌شنبه",
+  "چهارشنبه",
+  "پنجشنبه",
+  "جمعه",
+  "شنبه",
+] as const;
+
+/** Chrome clock label — weekday + Jalali date + time. Presentation only. */
+export function formatJalaliChromeClock(date: Date = new Date()): string {
+  if (Number.isNaN(date.getTime())) return "—";
+  const weekday = PERSIAN_WEEKDAYS[date.getDay()];
+  return `${weekday}، ${formatJalaliDate(date, { monthName: true, withTime: true })}`;
+}
+
 /** Build a stable Jalali tracking-style string like ۱۴۰۴/۰۰۱۲۳۴ */
 export function buildInquiryCode(yearJalali: number, serial: number): string {
   return `${toPersianDigits(yearJalali)}/${toPersianDigits(String(serial).padStart(6, "0"))}`;

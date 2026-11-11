@@ -19,24 +19,26 @@ export function Pagination({ page, pageSize = 20, total, onPageChange }: Paginat
       <p>
         نمایش {toPersianDigits(from)} تا {toPersianDigits(to)} از {toPersianDigits(total)} مورد
       </p>
-      <div className="flex items-center gap-1">
+      <div className="inline-flex items-center gap-1 rounded-[var(--radius-control)] border border-border bg-[color:var(--color-background)]/60 p-0.5">
         <Button
           type="button"
           size="sm"
-          variant="outline"
+          variant="secondary"
+          className="h-8 border-0 bg-transparent shadow-none hover:bg-[color:var(--color-brand-soft)]"
           disabled={page <= 1}
           onClick={() => onPageChange(page - 1)}
         >
           <ChevronRight className="h-3.5 w-3.5" />
           قبلی
         </Button>
-        <span className="px-2 font-medium text-foreground">
+        <span className="min-w-[3.25rem] px-2 text-center font-medium tabular-nums text-foreground">
           {toPersianDigits(page)} / {toPersianDigits(pages)}
         </span>
         <Button
           type="button"
           size="sm"
-          variant="outline"
+          variant="secondary"
+          className="h-8 border-0 bg-transparent shadow-none hover:bg-[color:var(--color-brand-soft)]"
           disabled={page >= pages}
           onClick={() => onPageChange(page + 1)}
         >

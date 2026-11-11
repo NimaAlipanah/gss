@@ -1,5 +1,6 @@
 import {
   DEMO_PERSONAS,
+  DEMO_STAFF_EXTRAS,
   LEGAL_CATEGORIES,
   SEED_AUDIT_LOGS,
   SEED_COMMENTS,
@@ -35,10 +36,16 @@ export function resetLimsStoreForTests(): void {
     commentTimestampsByUser: {},
     inquirySerial: 1300,
     systemSettings: { ...DEFAULT_SYSTEM_SETTINGS },
-    staffDirectory: DEMO_PERSONAS.map((p) => ({
-      ...clone(p.user),
-      is_active: p.user.is_active !== false,
-    })),
+    staffDirectory: [
+      ...DEMO_PERSONAS.map((p) => ({
+        ...clone(p.user),
+        is_active: p.user.is_active !== false,
+      })),
+      ...DEMO_STAFF_EXTRAS.map((s) => ({
+        ...clone(s),
+        is_active: s.is_active !== false,
+      })),
+    ],
   });
 }
 
@@ -62,6 +69,16 @@ export const LONG_RESPONSE =
 
 export const LEGAL_REFS = "ماده نمونه قانون مدیریت خدمات کشوری و آیین‌نامه مربوطه";
 
+export const LEGAL_ATTACHMENT = {
+  id: "att-legal-default",
+  file_name: "legal-ref.pdf",
+  file_url: "/mock/legal-ref.pdf",
+  mime_type: "application/pdf",
+  size_kb: 80,
+  uploaded_by: "expert",
+  uploaded_at_jalali: "۱۴۰۴/۰۱/۰۱",
+};
+
 export function expertAnswerFor(inquiryId: string, overrides?: Partial<ExpertAnswerInput>): ExpertAnswerInput {
   const inquiry = inquiryById(inquiryId);
   if (!inquiry) throw new Error(`missing inquiry ${inquiryId}`);
@@ -72,7 +89,7 @@ export function expertAnswerFor(inquiryId: string, overrides?: Partial<ExpertAns
     question_text: inquiry.question_text,
     response_text: LONG_RESPONSE,
     legal_references: LEGAL_REFS,
-    attachments: [],
+    attachments: [LEGAL_ATTACHMENT],
     ...overrides,
   };
 }

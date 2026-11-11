@@ -22,20 +22,25 @@ export function AdvancedDateFilter({ value, onChange, className }: AdvancedDateF
   const [open, setOpen] = useState(false);
 
   return (
-    <div className={cn("rounded-xl border border-border bg-white", className)}>
+    <div
+      className={cn(
+        "rounded-[var(--radius-control)] border border-[color:var(--color-border)] bg-[color:var(--color-background)]",
+        className,
+      )}
+    >
       <button
         type="button"
-        className="flex w-full items-center justify-between gap-2 px-3 py-2.5 text-sm"
+        className="flex w-full items-center justify-between gap-2 px-3 py-2.5 text-sm text-foreground"
         onClick={() => setOpen((v) => !v)}
       >
         <span className="inline-flex items-center gap-2 font-medium">
           <Filter className="h-4 w-4 text-muted" />
           فیلتر پیشرفته بازه زمانی
         </span>
-        <ChevronDown className={cn("h-4 w-4 transition", open && "rotate-180")} />
+        <ChevronDown className={cn("h-4 w-4 text-muted transition", open && "rotate-180")} />
       </button>
       {open ? (
-        <div className="grid gap-3 border-t border-border p-3 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid gap-3 border-t border-border bg-[color:var(--color-surface-2)]/40 p-3 sm:grid-cols-2 lg:grid-cols-4">
           <label className="space-y-1 text-xs">
             <span className="text-muted">از تاریخ (هجری شمسی)</span>
             <Input

@@ -145,7 +145,7 @@ export default function SystemSettingsPage() {
           <motion.div
             key="flash"
             {...(reduceMotion ? {} : toastMotion)}
-            className="rounded-[var(--radius-card)] border border-green-200 bg-green-50 px-3 py-2 text-sm text-status-safe-fg"
+            className="rounded-[var(--radius-card)] border border-[color:var(--color-ok)]/30 bg-[color:var(--color-ok-bg)] px-3 py-2 text-sm text-status-safe-fg"
           >
             {flash}
           </motion.div>
@@ -183,11 +183,19 @@ export default function SystemSettingsPage() {
               value={draft.session_timeout_minutes}
               onChange={(v) => setDraft((d) => ({ ...d, session_timeout_minutes: v }))}
             />
+            <NumberField
+              label="سقف حجم پیوست (مگابایت)"
+              hint="پیش‌فرض ۱۰ · حداکثر مجاز ۲۰"
+              value={draft.maxAttachmentSizeMB ?? 10}
+              onChange={(v) =>
+                setDraft((d) => ({ ...d, maxAttachmentSizeMB: Math.min(20, Math.max(1, v)) }))
+              }
+            />
 
             <label className="space-y-1.5 text-sm md:col-span-2">
               <span className="font-medium">مبنای ساعت</span>
               <select
-                className="h-10 w-full rounded-[var(--radius-control)] border border-border bg-surface px-3 text-sm shadow-[var(--elevation-card-shadow)] transition-[border-color,box-shadow] duration-[var(--motion-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/30"
+                className="h-10 w-full rounded-[var(--radius-control)] border border-border bg-[color:var(--color-background)] px-3 text-sm text-foreground shadow-[var(--elevation-card-shadow)] transition-[border-color,box-shadow] duration-[var(--motion-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-action)]/30"
                 value={draft.calendar_mode}
                 onChange={(e) =>
                   setDraft((d) => ({
@@ -284,7 +292,7 @@ function NumberField({
         type="number"
         value={value}
         onChange={(e) => onChange(Number(e.target.value) || 0)}
-        className="rounded-[var(--radius-control)]"
+        className="rounded-[var(--radius-control)] bg-[color:var(--color-background)]"
       />
       {hint ? <span className="block text-[11px] text-muted">{hint}</span> : null}
     </label>
@@ -307,7 +315,7 @@ function EscalationSwitch({
       aria-checked={checked}
       onClick={() => onChange(!checked)}
       className={cn(
-        "flex w-full items-center justify-between gap-3 rounded-[var(--radius-card)] border border-border bg-slate-50/60 px-3 py-3 text-right",
+        "flex w-full items-center justify-between gap-3 rounded-[var(--radius-card)] border border-border bg-surface-2/60 px-3 py-3 text-right",
         "shadow-[var(--elevation-card-shadow)] transition-[border-color,box-shadow,background-color] duration-[var(--motion-hover)]",
         "[@media(hover:hover)_and_(pointer:fine)]:hover:border-brand/30 [@media(hover:hover)_and_(pointer:fine)]:hover:bg-surface [@media(hover:hover)_and_(pointer:fine)]:hover:shadow-[var(--elevation-card-shadow-hover)]",
         checked && "border-brand/25 bg-brand-soft/40",
@@ -317,7 +325,7 @@ function EscalationSwitch({
         <span
           className={cn(
             "mt-0.5 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-[var(--radius-control)]",
-            checked ? "bg-brand/10 text-brand" : "bg-slate-200/80 text-muted",
+            checked ? "bg-brand/10 text-brand" : "bg-surface-2 text-muted",
           )}
         >
           <BellRing className="h-4 w-4" />
@@ -333,11 +341,11 @@ function EscalationSwitch({
       <span
         className={cn(
           "relative h-6 w-11 shrink-0 rounded-full transition-colors duration-[var(--motion-hover)]",
-          checked ? "bg-brand" : "bg-slate-300",
+          checked ? "bg-brand" : "bg-[color:var(--color-border)]",
         )}
       >
         <motion.span
-          className="absolute top-0.5 h-5 w-5 rounded-full bg-white shadow-sm"
+          className="absolute top-0.5 h-5 w-5 rounded-full bg-[color:var(--color-brand-foreground)] shadow-sm"
           animate={{ left: checked ? "1.375rem" : "0.125rem" }}
           transition={reduceMotion ? { duration: 0 } : hoverTransition}
         />

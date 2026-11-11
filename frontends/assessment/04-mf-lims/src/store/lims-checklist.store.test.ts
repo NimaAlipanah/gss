@@ -25,9 +25,12 @@ describe("LIMS checklist — store scenarios", () => {
       applicant_type: "TEACHER",
     });
     expect(created.status).toBe("USER_SUBMITTED");
+    // PR-04: auto-assign به کارتابل کارشناس؛ پذیرش هنوز با claim → DRAFT
+    expect(created.assigned_expert_id).toBeTruthy();
 
     asPersona("persona-expert");
     const expert = useLimsStore.getState().currentUser;
+    expect(created.assigned_expert_id).toBe(expert.id);
     useLimsStore.getState().claimInquiry(created.id, expert.id, expert.full_name);
     expect(inquiryById(created.id)?.status).toBe("DRAFT");
 

@@ -53,15 +53,21 @@ export function MultiStepForm({
                 onClick={() => index < currentStep && onStepChange(index)}
                 className={cn(
                   "inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-medium transition",
-                  done && "border-green-200 bg-status-safe-bg text-status-safe-fg",
-                  active && "border-brand bg-brand text-white",
-                  !done && !active && "border-border bg-white text-muted",
+                  done &&
+                    "border-[color:var(--color-ok)]/30 bg-[color:var(--color-ok-bg)] text-[color:var(--color-ok-fg)]",
+                  active &&
+                    "border-transparent lims-nav-active-pill text-[color:var(--color-brand-foreground)]",
+                  !done &&
+                    !active &&
+                    "border-[color:var(--color-border)] bg-[color:var(--color-background)] text-[color:var(--color-muted)]",
                 )}
               >
                 <span
                   className={cn(
                     "inline-flex h-5 w-5 items-center justify-center rounded-full text-[10px]",
-                    active ? "bg-white/20" : "bg-white/80",
+                    active
+                      ? "bg-[color:var(--color-foreground)]/15"
+                      : "bg-[color:var(--color-surface-2)]",
                   )}
                 >
                   {done ? <Check className="h-3 w-3" /> : toPersianDigits(index + 1)}
@@ -83,7 +89,7 @@ export function MultiStepForm({
           animate={{ opacity: 1, x: 0 }}
           exit={{ opacity: 0, x: -18 }}
           transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
-          className="rounded-xl border border-border bg-white p-4 shadow-sm sm:p-5"
+          className="rounded-xl border border-[color:var(--color-border)] bg-[color:var(--color-surface)] p-4 shadow-[var(--elevation-card-shadow)] sm:p-5"
         >
           {step?.description ? (
             <p className="mb-4 text-sm leading-7 text-muted">{step.description}</p>

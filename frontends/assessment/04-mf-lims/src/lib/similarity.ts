@@ -67,3 +67,26 @@ export function findSimilarPublishedInquiries(
 
   return best;
 }
+
+/** تکراری: همان کدملی + دسته طی ۷ روز اخیر (بر اساس total_days_elapsed در store دمو). */
+export function findDuplicateNationalIdCategory(
+  nationalId: string,
+  categoryId: string,
+  inquiries: Inquiry[],
+  withinDays = 7,
+): Inquiry | null {
+  const nid = nationalId.trim();
+  if (!nid || !categoryId) return null;
+
+  for (const inquiry of inquiries) {
+    if (inquiry.is_archived) continue;
+    if (inquiry.category_id !== categoryId) continue;
+    if (inquiry.applicant_hrm.national_id !== nid) continue;
+    if (inquiry.total_days_elapsed > withinDays) continue;
+    return inquiry;
+  }
+  return null;
+}
+
+export const SIMILARITY_HARD_BLOCK_MESSAGE =
+  "به دلیل تشابه بالای ۹۰٪ با استعلام موجود در بانک دانش، ثبت مستقیم مسدود است.";

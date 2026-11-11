@@ -14,11 +14,13 @@ export function RoleRouteGuard({ children }: { children: ReactNode }) {
   const navigate = useNavigate();
   const role = useLimsStore((s) => s.currentUser.role);
   const expireStaleInquiries = useLimsStore((s) => s.expireStaleInquiries);
+  const remindManagerStep = useLimsStore((s) => s.remindManagerStep);
   const homePath = getHomePathForRole(role);
 
   useEffect(() => {
     expireStaleInquiries();
-  }, [expireStaleInquiries]);
+    remindManagerStep();
+  }, [expireStaleInquiries, remindManagerStep]);
 
   useEffect(() => {
     if (!pathname) return;

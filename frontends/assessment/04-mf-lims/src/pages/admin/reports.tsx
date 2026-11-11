@@ -13,8 +13,17 @@ export default function AdminReportsBridgePage() {
       navigate("/", { replace: true });
       return;
     }
+    // کارشناس به BI ملی مدیرکل دسترسی ندارد — داشبورد عملیاتی خودش
+    if (role === "ROLE_EXPERT") {
+      navigate("/admin", { replace: true });
+      return;
+    }
     navigate("/admin/manager/reports", { replace: true });
   }, [role, navigate]);
 
-  return <div className="p-6 text-sm text-muted">در حال هدایت به مرکز گزارش‌ها...</div>;
+  return (
+    <div className="rounded-[var(--radius-card)] border border-border bg-[color:var(--color-surface)] p-6 text-sm text-muted shadow-[var(--elevation-card-shadow)]">
+      در حال هدایت به مرکز گزارش‌ها...
+    </div>
+  );
 }

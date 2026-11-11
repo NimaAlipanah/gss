@@ -16,7 +16,7 @@ interface ReportFiltersBarProps {
 
 export function ReportFiltersBar({ value, onChange, provinces, categories }: ReportFiltersBarProps) {
   return (
-    <div className="rounded-2xl border border-border/80 bg-white p-4 shadow-sm">
+    <div className="rounded-2xl border border-border/80 bg-surface p-4 shadow-sm">
       <div className="mb-3 flex items-center justify-between gap-3">
         <div className="flex items-center gap-2">
           <span className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-brand/10 text-brand">
@@ -49,7 +49,7 @@ export function ReportFiltersBar({ value, onChange, provinces, categories }: Rep
         </Field>
         <Field label="استان">
           <select
-            className="h-10 w-full rounded-xl border border-border bg-white px-3 text-sm"
+            className="h-10 w-full rounded-xl border border-border bg-surface px-3 text-sm text-foreground"
             value={value.province}
             onChange={(e) => onChange({ ...value, province: e.target.value })}
           >
@@ -63,7 +63,7 @@ export function ReportFiltersBar({ value, onChange, provinces, categories }: Rep
         </Field>
         <Field label="دسته‌بندی">
           <select
-            className="h-10 w-full rounded-xl border border-border bg-white px-3 text-sm"
+            className="h-10 w-full rounded-xl border border-border bg-surface px-3 text-sm text-foreground"
             value={value.categoryId}
             onChange={(e) => onChange({ ...value, categoryId: e.target.value })}
           >
@@ -79,7 +79,7 @@ export function ReportFiltersBar({ value, onChange, provinces, categories }: Rep
         </Field>
         <Field label="وضعیت">
           <select
-            className="h-10 w-full rounded-xl border border-border bg-white px-3 text-sm"
+            className="h-10 w-full rounded-xl border border-border bg-surface px-3 text-sm text-foreground"
             value={value.status}
             onChange={(e) =>
               onChange({ ...value, status: e.target.value as InquiryStatus | "all" })
@@ -116,7 +116,7 @@ export function ReportFiltersBar({ value, onChange, provinces, categories }: Rep
         </Field>
         <Field label="بایگانی">
           <select
-            className="h-10 w-full rounded-xl border border-border bg-white px-3 text-sm"
+            className="h-10 w-full rounded-xl border border-border bg-surface px-3 text-sm text-foreground"
             value={value.archived}
             onChange={(e) =>
               onChange({

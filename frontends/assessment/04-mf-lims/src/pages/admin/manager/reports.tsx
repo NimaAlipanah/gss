@@ -51,6 +51,7 @@ import {
   statusDistribution,
   type ReportFilters,
 } from "@/lib/analytics";
+import { displayInquiryTitle, isSystemAdminRole } from "@/lib/admin-privacy";
 import { toPersianDigits } from "@/lib/persian";
 import { REPORTS_CATALOG, type ReportCode } from "@/lib/reports-catalog";
 import { cn } from "@/lib/utils";
@@ -58,11 +59,16 @@ import { useLimsStore } from "@/store/lims-store";
 import { STATUS_META, type InquiryStatus } from "@/types";
 
 const filterControlClass =
-  "h-9 w-full rounded-[var(--radius-control)] border border-[color:var(--color-border)] bg-[color:var(--color-surface)] px-2.5 text-sm";
+  "h-9 w-full rounded-[var(--radius-control)] border border-[color:var(--color-border)] bg-[color:var(--color-background)] px-2.5 text-sm text-[color:var(--color-foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-action)]/30";
+
+const legendStyle = { fontSize: 12, color: "var(--color-muted)" } as const;
 
 export default function ManagerReportsPage() {
   const inquiries = useLimsStore((s) => s.inquiries);
   const categories = useLimsStore((s) => s.categories);
+  const systemSettings = useLimsStore((s) => s.systemSettings);
+  const currentRole = useLimsStore((s) => s.currentUser.role);
+  const maskBody = isSystemAdminRole(currentRole);
   const [filters, setFilters] = useState<ReportFilters>(EMPTY_REPORT_FILTERS);
   const [active, setActive] = useState<ReportCode>("RPT-01");
 
@@ -88,7 +94,15 @@ export default function ManagerReportsPage() {
   const workload = useMemo(() => expertWorkload(filtered), [filtered]);
   const pareto = useMemo(() => rejectionBreakdown(filtered), [filtered]);
   const trend = useMemo(() => monthlyTrend(filtered), [filtered]);
-  const faq = useMemo(() => faqUsage(filtered), [filtered]);
+  const faqRaw = useMemo(() => faqUsage(filtered), [filtered]);
+  const faq = useMemo(
+    () =>
+      faqRaw.map((f) => ({
+        ...f,
+        title: displayInquiryTitle(currentRole, f.title),
+      })),
+    [faqRaw, currentRole],
+  );
   const radar = useMemo(() => provinceRadar(filtered), [filtered]);
   const atRisk = useMemo(() => criticalSlaRows(filtered), [filtered]);
 
@@ -162,7 +176,11 @@ export default function ManagerReportsPage() {
           تجمعی: p.cumulativePercent,
         }));
       case "RPT-11":
-        return faq.map((f) => ({ عنوان: f.title, بازدید: f.views, مفید: f.useful }));
+        return faq.map((f) => ({
+          عنوان: displayInquiryTitle(currentRole, f.title),
+          بازدید: f.views,
+          مفید: f.useful,
+        }));
       case "RPT-12":
         return radar.map((r) => ({
           استان: r.province,
@@ -174,12 +192,12 @@ export default function ManagerReportsPage() {
       default:
         return filtered.map((i) => ({
           کد: i.tracking_code,
-          عنوان: i.title,
+          عنوان: displayInquiryTitle(currentRole, i.title),
           وضعیت: i.status,
           استان: i.province,
         }));
     }
-  }, [active, distribution, rejectedRows, workload, atRisk, pareto, faq, radar, filtered]);
+  }, [active, distribution, rejectedRows, workload, atRisk, pareto, faq, radar, filtered, currentRole]);
 
   const closed = filtered.filter((i) => ["PUBLISHED", "REJECTED", "EXPIRED"].includes(i.status));
   const slaCompliance = Math.round(
@@ -214,6 +232,12 @@ export default function ManagerReportsPage() {
         title="گزارش‌های تحلیلی ۱۲گانه"
         description="فیلتر مشترک، Drill-down و خروجی Excel / PDF / چاپ — RPT-01 تا RPT-12"
       />
+
+      {maskBody ? (
+        <div className="rounded-[var(--radius-control)] border border-[color:var(--color-warn)]/35 bg-[color:var(--color-warn-bg)] px-3 py-2 text-xs leading-6 text-status-warning-fg">
+          {displayInquiryTitle(currentRole, "")}
+        </div>
+      ) : null}
 
       {/* KPI بالای فیلتر */}
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -368,7 +392,7 @@ export default function ManagerReportsPage() {
                     className={cn(
                       "flex min-w-[9.5rem] items-center gap-1.5 rounded-[var(--radius-control)] px-2 py-1.5 text-right transition-colors duration-[var(--motion-hover)] xl:min-w-0 xl:w-full",
                       selected
-                        ? "bg-[color:var(--color-brand)] text-white"
+                        ? "bg-[color:var(--color-action)] text-white shadow-[0_4px_12px_rgb(59_130_246_/_0.25)]"
                         : "text-[color:var(--color-foreground)] hover:bg-[color:var(--color-brand-soft)]",
                     )}
                   >
@@ -376,7 +400,7 @@ export default function ManagerReportsPage() {
                       className={cn(
                         "shrink-0 rounded px-1 py-0.5 font-mono text-[9px] tabular-nums",
                         selected
-                          ? "bg-white/15"
+                          ? "bg-white/15 text-white"
                           : "bg-[color:var(--color-background)] text-[color:var(--color-muted)]",
                       )}
                     >
@@ -449,7 +473,7 @@ export default function ManagerReportsPage() {
                       innerRadius="58%"
                       outerRadius="82%"
                       paddingAngle={3}
-                      stroke="#fff"
+                      stroke={CHART.track}
                       strokeWidth={2}
                     >
                       {distribution
@@ -493,7 +517,7 @@ export default function ManagerReportsPage() {
                     <CartesianGrid {...chartGridProps} />
                     <XAxis dataKey="stage" {...chartAxisProps} />
                     <YAxis allowDecimals={false} tickFormatter={(v) => toPersianDigits(v)} {...chartAxisProps} width={36} />
-                    <Tooltip content={<ChartTooltip />} cursor={{ fill: "rgba(148,163,184,0.12)" }} />
+                    <Tooltip content={<ChartTooltip />} cursor={{ fill: "rgba(59,130,246,0.12)" }} />
                     <Bar dataKey="value" name="تعداد" radius={[10, 10, 4, 4]}>
                       {expiredStageData.map((entry) => (
                         <Cell
@@ -573,7 +597,7 @@ export default function ManagerReportsPage() {
                   <CartesianGrid {...chartGridProps} horizontal={false} vertical />
                   <XAxis type="number" tickFormatter={(v) => toPersianDigits(v)} {...chartAxisProps} />
                   <YAxis type="category" dataKey="name" width={108} {...chartAxisProps} />
-                  <Tooltip content={<ChartTooltip />} cursor={{ fill: "rgba(30,64,175,0.06)" }} />
+                  <Tooltip content={<ChartTooltip />} cursor={{ fill: "rgba(59,130,246,0.12)" }} />
                   <Bar dataKey="value" name="پرونده فعال" radius={[0, 10, 10, 0]} barSize={18} fill={CHART.brand} />
                 </BarChart>
               </ResponsiveContainer>
@@ -602,7 +626,7 @@ export default function ManagerReportsPage() {
                   <XAxis dataKey="code" {...chartAxisProps} />
                   <YAxis tickFormatter={(v) => toPersianDigits(v)} {...chartAxisProps} width={36} />
                   <Tooltip content={<ChartTooltip />} />
-                  <Legend wrapperStyle={{ fontSize: 12 }} />
+                  <Legend wrapperStyle={legendStyle} />
                   <Area
                     type="monotone"
                     dataKey="expert"
@@ -635,8 +659,16 @@ export default function ManagerReportsPage() {
           {active === "RPT-07" ? (
             <div className="grid gap-4 md:grid-cols-3">
               <SlaGauge label="انطباق SLA کل (۳۰ روز)" value={slaCompliance} hint="هدف سازمانی: حداقل ۸۵٪" />
-              <SlaGauge label="انطباق کارشناس (۷۲س)" value={expertSla} hint="میانگین فاصله از سقف ۷۲ ساعت" />
-              <SlaGauge label="انطباق مدیرکل (۴۸س)" value={managerSla} hint="پرونده‌های نزدیک به نقض ۴۸س" />
+              <SlaGauge
+                label={`انطباق کارشناس (${toPersianDigits(systemSettings.expert_sla_hours)}س)`}
+                value={expertSla}
+                hint={`میانگین فاصله از سقف ${toPersianDigits(systemSettings.expert_sla_hours)} ساعت`}
+              />
+              <SlaGauge
+                label={`انطباق مدیرکل (${toPersianDigits(systemSettings.manager_sla_hours)}س)`}
+                value={managerSla}
+                hint={`پرونده‌های نزدیک به نقض ${toPersianDigits(systemSettings.manager_sla_hours)}س`}
+              />
             </div>
           ) : null}
 
@@ -645,7 +677,7 @@ export default function ManagerReportsPage() {
               headers={["کد", "عنوان", "وضعیت", "روز گذشته", "باقی‌مانده", "هشدار"]}
               rows={atRisk.map((i) => [
                 toPersianDigits(i.tracking_code),
-                i.title,
+                displayInquiryTitle(currentRole, i.title),
                 i.status,
                 toPersianDigits(i.total_days_elapsed),
                 toPersianDigits(i.remainingDays),
@@ -674,7 +706,7 @@ export default function ManagerReportsPage() {
                     width={42}
                   />
                   <Tooltip content={<ChartTooltip valueSuffix="" />} />
-                  <Legend wrapperStyle={{ fontSize: 12 }} />
+                  <Legend wrapperStyle={legendStyle} />
                   <Bar
                     yAxisId="left"
                     dataKey="value"
@@ -715,7 +747,7 @@ export default function ManagerReportsPage() {
                   <XAxis dataKey="month" {...chartAxisProps} />
                   <YAxis tickFormatter={(v) => toPersianDigits(v)} {...chartAxisProps} width={36} />
                   <Tooltip content={<ChartTooltip />} />
-                  <Legend wrapperStyle={{ fontSize: 12 }} />
+                  <Legend wrapperStyle={legendStyle} />
                   <Area
                     type="monotone"
                     dataKey="registered"
@@ -753,7 +785,7 @@ export default function ManagerReportsPage() {
                       axisLine={false}
                       tickLine={false}
                     />
-                    <Tooltip content={<ChartTooltip />} cursor={{ fill: "rgba(2,132,199,0.08)" }} />
+                    <Tooltip content={<ChartTooltip />} cursor={{ fill: "rgba(59,130,246,0.12)" }} />
                     <Bar dataKey="views" name="بازدید" radius={[0, 10, 10, 0]} barSize={14} fill={CHART.sky} />
                   </BarChart>
                 </ResponsiveContainer>
@@ -799,7 +831,7 @@ export default function ManagerReportsPage() {
                       fillOpacity={0.16}
                       strokeWidth={2}
                     />
-                    <Legend wrapperStyle={{ fontSize: 12 }} />
+                    <Legend wrapperStyle={legendStyle} />
                     <Tooltip content={<ChartTooltip />} />
                   </RadarChart>
                 </ResponsiveContainer>

@@ -4,6 +4,7 @@ import { Send } from "lucide-react";
 
 import { SectionCard, SLABadge } from "@/components/primitives";
 import { InquiryTable } from "@/components/widgets/InquiryTable";
+import { PageHeader } from "@/components/ui/page-header";
 import { useLimsStore } from "@/store/lims-store";
 
 export default function AdminOutboundPage() {
@@ -24,20 +25,30 @@ export default function AdminOutboundPage() {
   const selected = rows.find((i) => i.id === selectedInquiryId) ?? rows[0];
 
   if (user.role === "ROLE_EXPERT") {
-    return <div className="p-6 text-sm text-muted">در حال هدایت...</div>;
+    return (
+      <div className="rounded-[var(--radius-card)] border border-border bg-[color:var(--color-surface)] p-6 text-sm text-muted shadow-[var(--elevation-card-shadow)]">
+        در حال هدایت...
+      </div>
+    );
   }
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold">کارتابل صادره / در انتظار تأیید</h1>
-        <p className="mt-1 text-sm text-muted">پرونده‌های PENDING</p>
-      </div>
-      <SectionCard title="صادره" icon={Send}>
-        <InquiryTable rows={rows} selectedId={selected?.id} onSelect={selectInquiry} />
+    <div className="space-y-5">
+      <PageHeader
+        title="کارتابل صادره / در انتظار تأیید"
+        description="پرونده‌های PENDING"
+      />
+      <SectionCard title="صادره" icon={Send} description="فهرست پرونده‌های در انتظار تأیید مدیرکل">
+        <div className="rounded-[var(--radius-card)] bg-[color:var(--color-background)]/35">
+          <InquiryTable rows={rows} selectedId={selected?.id} onSelect={selectInquiry} />
+        </div>
       </SectionCard>
       {selected ? (
-        <SectionCard title="SLA مدیرکل" description={selected.tracking_code}>
+        <SectionCard
+          title="SLA مدیرکل"
+          description={selected.tracking_code}
+          bodyClassName="bg-[color:var(--color-background)]/30"
+        >
           <SLABadge
             slaElapsedHours={selected.sla_elapsed_hours}
             totalDaysElapsed={selected.total_days_elapsed}

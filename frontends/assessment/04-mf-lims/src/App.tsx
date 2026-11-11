@@ -29,6 +29,8 @@ import ExpertInbox from './pages/admin/expert/inbox';
 import ExpertInquiry from './pages/admin/expert/inquiry/$id';
 import ExpertCategories from './pages/admin/expert/categories';
 import ExpertPeykar from './pages/admin/expert/peykar-errors';
+import ExpertKnowledge from './pages/admin/expert/knowledge';
+import ExpertFaqProactive from './pages/admin/expert/faq-proactive';
 
 import ManagerDashboard from './pages/admin/manager/dashboard';
 import ManagerInbox from './pages/admin/manager/inbox';
@@ -76,6 +78,8 @@ export default function App() {
             <Route path="expert/inquiry/:id" element={<ExpertInquiry />} />
             <Route path="expert/categories" element={<ExpertCategories />} />
             <Route path="expert/peykar-errors" element={<ExpertPeykar />} />
+            <Route path="expert/knowledge" element={<ExpertKnowledge />} />
+            <Route path="expert/faq-proactive" element={<ExpertFaqProactive />} />
 
             <Route path="manager/dashboard" element={<ManagerDashboard />} />
             <Route path="manager/inbox" element={<ManagerInbox />} />

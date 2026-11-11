@@ -32,11 +32,15 @@ function jalaliMonthLength(jy: number, jm: number): number {
 export function ShamsiMiniCalendar({
   className,
   compact = false,
+  chrome = "default",
 }: {
   className?: string;
   /** فشرده‌تر برای فوتر سایدبار ادمین */
   compact?: boolean;
+  /** سایدبار همیشه تیره است — تقویم سفید ممنوع */
+  chrome?: "default" | "sidebar";
 }) {
+  const onSidebar = chrome === "sidebar";
   const today = useMemo(() => {
     const [jy, jm, jd] = dateToJalaliParts(new Date());
     return { jy, jm, jd };
@@ -72,7 +76,10 @@ export function ShamsiMiniCalendar({
   return (
     <div
       className={cn(
-        "rounded-[var(--radius-control)] border border-[color:var(--color-border)] bg-[color:var(--color-surface)] shadow-[var(--elevation-card-shadow)]",
+        "rounded-[var(--radius-control)] border shadow-[var(--elevation-card-shadow)]",
+        onSidebar
+          ? "border-white/10 bg-[rgba(11,18,32,0.55)] text-[#E8EEF7] shadow-none backdrop-blur-[2px]"
+          : "border-[color:var(--color-border)] bg-[color:var(--color-surface)] text-[color:var(--color-foreground)]",
         compact ? "p-2" : "p-3",
         className,
       )}
@@ -81,7 +88,8 @@ export function ShamsiMiniCalendar({
         <button
           type="button"
           className={cn(
-            "inline-flex items-center justify-center rounded-[var(--radius-control)] hover:bg-slate-100",
+            "inline-flex items-center justify-center rounded-[var(--radius-control)]",
+            onSidebar ? "hover:bg-white/10" : "hover:bg-[color:var(--color-surface-2)]",
             compact ? "h-6 w-6" : "h-7 w-7",
           )}
           onClick={() => shiftMonth(1)}
@@ -91,7 +99,8 @@ export function ShamsiMiniCalendar({
         </button>
         <p
           className={cn(
-            "font-semibold text-[color:var(--color-foreground)]",
+            "font-semibold",
+            onSidebar ? "text-[#E8EEF7]" : "text-[color:var(--color-foreground)]",
             compact ? "text-[11px]" : "text-xs",
           )}
         >
@@ -100,7 +109,8 @@ export function ShamsiMiniCalendar({
         <button
           type="button"
           className={cn(
-            "inline-flex items-center justify-center rounded-[var(--radius-control)] hover:bg-slate-100",
+            "inline-flex items-center justify-center rounded-[var(--radius-control)]",
+            onSidebar ? "hover:bg-white/10" : "hover:bg-[color:var(--color-surface-2)]",
             compact ? "h-6 w-6" : "h-7 w-7",
           )}
           onClick={() => shiftMonth(-1)}
@@ -111,7 +121,8 @@ export function ShamsiMiniCalendar({
       </div>
       <div
         className={cn(
-          "grid grid-cols-7 text-center text-[color:var(--color-muted)]",
+          "grid grid-cols-7 text-center",
+          onSidebar ? "text-[#93A4BD]" : "text-[color:var(--color-muted)]",
           compact ? "gap-0 text-[9px]" : "gap-0.5 text-[10px]",
         )}
       >
@@ -131,8 +142,10 @@ export function ShamsiMiniCalendar({
                 "inline-flex items-center justify-center rounded-[var(--radius-control)]",
                 compact ? "h-6 text-[10px]" : "h-7 text-[11px]",
                 isToday
-                  ? "bg-[color:var(--color-brand)] font-bold text-white"
-                  : "text-[color:var(--color-foreground)] hover:bg-slate-50",
+                  ? "bg-[color:var(--color-action)] font-bold text-white"
+                  : onSidebar
+                    ? "text-[#E8EEF7] hover:bg-white/10"
+                    : "text-[color:var(--color-foreground)] hover:bg-[color:var(--color-surface-2)]",
               )}
             >
               {toPersianDigits(day)}

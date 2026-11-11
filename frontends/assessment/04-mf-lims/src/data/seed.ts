@@ -4,6 +4,7 @@ import type {
   Inquiry,
   LegalCategory,
   PeykarSyncLog,
+  SessionUser,
   UserComment,
 } from "@/types";
 
@@ -214,6 +215,32 @@ export const DEMO_PERSONAS: DemoPersona[] = [
         employment_status: "رسمی",
         last_sync_jalali: "۱۴۰۴/۰۵/۱۴ ۱۶:۱۰",
       },
+    },
+  },
+];
+
+/**
+ * کارشناس تکمیلی seed — در RoleSwitcher نیست؛ مقصد انتقال کارتابل.
+ * استان ≠ تهران تا استخر auto-assign تهران (usr-expert-1) پایدار بماند.
+ */
+export const DEMO_STAFF_EXTRAS: SessionUser[] = [
+  {
+    id: expertB.id,
+    full_name: expertB.name,
+    role: "ROLE_EXPERT",
+    province: "قم",
+    org_unit: "اداره حقوقی استان قم",
+    avatar_initials: "اک",
+    is_active: true,
+    hrm: {
+      national_id: "0077008899",
+      personnel_code: "8800456",
+      full_name: expertB.name,
+      province: "قم",
+      phone: "09120003344",
+      org_unit: "اداره حقوقی استان قم",
+      employment_status: "رسمی",
+      last_sync_jalali: "۱۴۰۴/۰۵/۱۵ ۰۸:۱۰",
     },
   },
 ];

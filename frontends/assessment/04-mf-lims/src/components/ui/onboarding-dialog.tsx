@@ -31,9 +31,9 @@ interface OnboardingDialogProps {
 }
 
 const TONE: Record<NonNullable<OnboardingDialogProps["tone"]>, string> = {
-  warning: "from-amber-50 via-white to-white",
-  info: "from-sky-50 via-white to-white",
-  danger: "from-red-50 via-white to-white",
+  warning: "from-[color:var(--color-warn-bg)] via-surface to-surface",
+  info: "from-[color:var(--color-info-bg)] via-surface to-surface",
+  danger: "from-[color:var(--color-danger-bg)] via-surface to-surface",
 };
 
 /** دیالوگ آنبوردینگ/هشدار چندمرحله‌ای — الگوی OriginUI Onboarding Dialog */
@@ -110,7 +110,7 @@ export function OnboardingDialog({
                           type="button"
                           className={cn(
                             "h-1.5 flex-1 rounded-full transition",
-                            i <= activeStep ? "bg-brand" : "bg-slate-200",
+                            i <= activeStep ? "bg-brand" : "bg-surface-2",
                           )}
                           onClick={() => onStepChange?.(i)}
                           aria-label={`گام ${toPersianDigits(i + 1)}`}
@@ -127,7 +127,7 @@ export function OnboardingDialog({
               )}
             </div>
 
-            <footer className="flex flex-wrap justify-end gap-2 border-t border-border bg-white/70 px-5 py-3">
+            <footer className="flex flex-wrap justify-end gap-2 border-t border-border bg-surface-2/70 px-5 py-3">
               {onSecondary ? (
                 <Button
                   type="button"

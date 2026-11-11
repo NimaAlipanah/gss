@@ -82,10 +82,10 @@ const TONE_ICON = {
 } as const;
 
 const TONE_CLASS = {
-  success: "border-green-200 bg-white",
-  info: "border-sky-200 bg-white",
-  warning: "border-amber-200 bg-white",
-  danger: "border-red-200 bg-white",
+  success: "border-[color:var(--color-ok)]/30 bg-[color:var(--color-surface)]",
+  info: "border-[color:var(--color-info)]/30 bg-[color:var(--color-surface)]",
+  warning: "border-[color:var(--color-warn)]/30 bg-[color:var(--color-surface)]",
+  danger: "border-[color:var(--color-danger)]/30 bg-[color:var(--color-surface)]",
 } as const;
 
 const TONE_ICON_CLASS = {
@@ -148,7 +148,7 @@ function ToastCard({ item, onDismiss }: { item: ToastItem; onDismiss: () => void
         ) : null}
         <button
           type="button"
-          className="rounded-lg p-1 text-muted hover:bg-slate-100"
+          className="rounded-lg p-1 text-muted hover:bg-[color:var(--color-surface-2)]"
           onClick={onDismiss}
           aria-label="بستن"
         >
@@ -156,7 +156,7 @@ function ToastCard({ item, onDismiss }: { item: ToastItem; onDismiss: () => void
         </button>
         <span className="text-[10px] tabular-nums text-muted">{toPersianDigits(secondsLeft)}ث</span>
       </div>
-      <div className="h-1 bg-slate-100">
+      <div className="h-1 bg-[color:var(--color-surface-2)]">
         <div
           className={cn("h-full transition-[width] duration-100", TONE_BAR[item.tone])}
           style={{ width: `${pct}%` }}

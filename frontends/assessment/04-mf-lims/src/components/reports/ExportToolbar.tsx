@@ -2,7 +2,7 @@ import { useState } from "react";
 import { FileSpreadsheet, FileText, Printer } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import { downloadPdfReport, downloadXlsx } from "@/lib/export-files";
+import { downloadCsv, downloadPdfReport, downloadXlsx } from "@/lib/export-files";
 import { cn } from "@/lib/utils";
 
 interface ExportToolbarProps {
@@ -12,12 +12,21 @@ interface ExportToolbarProps {
 }
 
 export function ExportToolbar({ reportCode, rows, className }: ExportToolbarProps) {
-  const [busy, setBusy] = useState<"xlsx" | "pdf" | null>(null);
+  const [busy, setBusy] = useState<"xlsx" | "csv" | "pdf" | null>(null);
 
   const exportExcel = async () => {
     setBusy("xlsx");
     try {
       await downloadXlsx(`${reportCode}.xlsx`, rows, reportCode);
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const exportCsv = () => {
+    setBusy("csv");
+    try {
+      downloadCsv(`${reportCode}.csv`, rows);
     } finally {
       setBusy(null);
     }
@@ -51,6 +60,17 @@ export function ExportToolbar({ reportCode, rows, className }: ExportToolbarProp
       >
         <FileSpreadsheet className="h-3.5 w-3.5 text-[color:var(--color-ok)]" />
         {busy === "xlsx" ? "در حال آماده‌سازی..." : "Excel"}
+      </Button>
+      <Button
+        type="button"
+        size="sm"
+        variant="ghost"
+        className="h-9 rounded-none border-l border-[color:var(--color-border)] px-3 text-[color:var(--color-foreground)] hover:bg-[color:var(--color-brand-soft)]"
+        disabled={busy !== null}
+        onClick={exportCsv}
+      >
+        <FileSpreadsheet className="h-3.5 w-3.5 text-[color:var(--color-info)]" />
+        {busy === "csv" ? "در حال آماده‌سازی..." : "CSV"}
       </Button>
       <Button
         type="button"
