@@ -23,7 +23,7 @@ export const apiPathPrefixes: string[] = [
   'education', 'registration', 'classes', 'in-class', 'exams', 'exam-centers', 'beyond-curriculum',
   'health', 'sports', 'safety', 'maintenance', 'accounting', 'reporting', 'equity',
   'school-hr', 'teacher-development', 'early-childhood', 'school-governance', 'namad',
-  'flow-admin', 'flow-runtime', 'flow-monitor', 'student-pre-registration', 'internship', 'outsourcing', 'myprofile', 'savabegh', 'improvement', 'planning', 'final', 'report-card', 'azmoon', 'exam-batch', 'taraz', 'parent-teacher-association',
+  'flow-admin', 'flow-runtime', 'flow-monitor', 'student-pre-registration', 'internship', 'legal-inquiry', 'outsourcing', 'myprofile', 'savabegh', 'improvement', 'planning', 'final', 'report-card', 'azmoon', 'exam-batch', 'taraz', 'parent-teacher-association',
 ].map((p) => `${API_PREFIX}/${p}`);
 
 /** آدرس پایه سرویس‌های پشت Gateway (پیش‌فرض برای سرویس‌هایی که آدرس جدا ندارند). */
@@ -127,6 +127,11 @@ export function getInternshipUrl(): string {
   return normalizeServiceUrl(url);
 }
 
+export function getLegalInquiryUrl(): string {
+  const url = process.env.LEGAL_INQUIRY_URL || 'http://127.0.0.1:4031';
+  return normalizeServiceUrl(url);
+}
+
 export function getOutsourcingUrl(): string {
   const url = process.env.OUTSOURCING_URL || 'http://127.0.0.1:4014';
   return normalizeServiceUrl(url);
@@ -206,6 +211,7 @@ export function getTargetForPath(path: string): string {
   if (p.startsWith('flow-orchestrator')) return getFlowOrchestratorUrl();
   if (p.startsWith('student-pre-registration')) return getStudentPreRegistrationUrl();
   if (p.startsWith('internship')) return getInternshipUrl();
+  if (p.startsWith('legal-inquiry')) return getLegalInquiryUrl();
   if (p.startsWith('outsourcing')) return getOutsourcingUrl();
   if (p.startsWith('myprofile')) return getMyprofileUrl();
   if (p.startsWith('savabegh')) return getSavabeghUrl();
