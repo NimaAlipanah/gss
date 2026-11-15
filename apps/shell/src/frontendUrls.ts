@@ -15,7 +15,7 @@ const FLOW_MONITOR_URL =
 const INTERNSHIP_URL =
   (import.meta.env.VITE_INTERNSHIP_URL as string | undefined) ?? 'http://localhost:3022/internship/';
 const LEGAL_INQUIRY_URL =
-  (import.meta.env.VITE_LEGAL_INQUIRY_URL as string | undefined) ?? 'http://localhost:43123/';
+  (import.meta.env.VITE_LEGAL_INQUIRY_URL as string | undefined) ?? 'http://localhost:3024/legal-inquiry/';
 
 const urlByPath: Record<string, string> = {
   '/login': LOGIN_URL,
