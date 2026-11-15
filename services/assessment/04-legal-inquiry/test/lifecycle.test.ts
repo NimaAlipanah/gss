@@ -2,6 +2,10 @@ import assert from "node:assert/strict";
 import { spawn, type ChildProcess } from "node:child_process";
 import { after, before, describe, it } from "node:test";
 import path from "node:path";
+import { PrismaClient } from "@prisma/client";
+import "../src/config";
+
+const prisma = new PrismaClient();
 
 let child: ChildProcess | null = null;
 
@@ -29,8 +33,9 @@ before(async () => {
   throw new Error("راه‌اندازی سرویس برای آزمون ناموفق بود");
 });
 
-after(() => {
+after(async () => {
   child?.kill();
+  await prisma.$disconnect();
 });
 
 const base = process.env.API_BASE || "http://127.0.0.1:4031";
@@ -157,6 +162,10 @@ describe("inquiry lifecycle", () => {
     assert.equal(published.status, 200);
     assert.match(published.data.response, /پاسخ کارشناسی/);
 
+    await prisma.comment.updateMany({
+      where: { userId: "user_citizen", createdAt: { gte: new Date(Date.now() - 24 * 3600_000) } },
+      data: { createdAt: new Date(Date.now() - 48 * 3600_000) },
+    });
     const citizen = await login("citizen");
     const cap = await call(null, "/api/auth/captcha");
     const nums = (cap.data.question as string).replace(/[۰-۹]/g, (d) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(d))).match(/\d+/g)!.map(Number);

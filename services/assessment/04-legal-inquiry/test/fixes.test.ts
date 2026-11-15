@@ -132,7 +132,25 @@ describe("priority fixes", { concurrency: 1 }, () => {
     const student = await login("student");
     const expert = await login("expert");
     const director = await login("director");
-    const id = "inq_submitted";
+    const cap = await captcha();
+    const created = await call(teacher, "/api/inquiries", {
+      method: "POST",
+      body: JSON.stringify({
+        categoryCode: "EMPLOYMENT",
+        subject: `ارجاع و انصراف ${Date.now().toString(36)}`,
+        description: "شرح آزمون ارجاع و آزادسازی و انصراف که از حداقل پنجاه نویسه عبور می‌کند تا ثبت معتبر باشد.",
+        applicantType: "TEACHER",
+        province: "تهران",
+        contactEmail: "",
+        captchaId: cap.id,
+        captchaAnswer: cap.answer,
+        confirmDuplicate: true,
+        acknowledgeDifferent: true,
+        differentReason: "این پرونده آزمون ارجاع است و با نمونه‌های بانک یکی نیست.",
+      }),
+    });
+    assert.equal(created.status, 201, JSON.stringify(created.data));
+    const id = (created.data as { inquiry: { id: string } }).inquiry.id;
     const reason = "این توضیح برای آزمون مسیر بازگشت به صف است.";
     const action = async (token: string, name: string, payload: Record<string, unknown> = {}) => {
       const { rowVersion } = await versionOf(director, id);
