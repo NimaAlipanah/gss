@@ -17,6 +17,8 @@
     "dev:flow-runtime": "npm run dev -w flow-runtime",
     "dev:flow-monitor": "npm run dev -w flow-monitor",
     "dev:internship-service": "npm run dev -w internship-service",
+    "dev:legal-inquiry": "npm run start:dev -w legal-inquiry-service",
+    "dev:mf-lims": "npm run dev -w mf-lims",
     "dev:internship": "npm run dev -w internship-service",
     "dev:mf-sso": "npm run dev -w mf-sso",
     "dev:mf-iam": "npm run dev -w mf-iam",
@@ -50,13 +52,16 @@
     "services/general/03-1-flow-admin",
     "services/general/03-2-flow-runtime",
     "services/general/04-flow-monitor",
+    "packages/lims-shared",
     "services/assessment/03-internship",
+    "services/assessment/04-legal-inquiry",
     "frontends/general/00-mf-iam",
     "frontends/general/00-mf-sso",
     "frontends/general/02-mf-base-entity",
     "frontends/general/03-mf-workflow-studio",
     "frontends/general/04-mf-flow-monitor",
-    "frontends/assessment/03-mf-internship"
+    "frontends/assessment/03-mf-internship",
+    "frontends/assessment/04-mf-lims"
   ],
   "engines": {
     "node": ">=18"

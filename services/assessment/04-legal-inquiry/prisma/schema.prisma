@@ -1,0 +1,462 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  DIRECTOR_GENERAL
+  LEGAL_EXPERT
+  TEACHER
+  STUDENT
+  PUBLIC
+  AUDITOR
+}
+
+enum DataScope {
+  NATIONAL
+  PROVINCE
+}
+
+enum InquiryStatus {
+  SUBMITTED
+  IN_REVIEW
+  PENDING_APPROVAL
+  RETURNED
+  APPROVED
+  PUBLISHED
+  REJECTED
+  EXPIRED
+  CLOSED
+  UNPUBLISHED
+}
+
+enum ApplicantType {
+  TEACHER
+  STUDENT
+  PUBLIC
+  HEIR
+  STAFF
+}
+
+enum InquirySource {
+  PORTAL
+  PARGAR
+  EXPERT
+}
+
+enum ResponseApproval {
+  DRAFT
+  SUBMITTED
+  APPROVED
+  RETURNED
+  REJECTED
+}
+
+enum CommentType {
+  NORMAL
+  SUPPLEMENTARY
+  ERROR_REPORT
+}
+
+enum CommentStatus {
+  PENDING_EXPERT
+  APPROVED
+  REJECTED
+  PENDING_MANAGER
+}
+
+enum AttachmentOwner {
+  INQUIRY
+  RESPONSE
+}
+
+enum ScanStatus {
+  PENDING
+  CLEAN
+  INFECTED
+  SKIPPED
+}
+
+enum NotifyChannel {
+  IN_APP
+  SMS
+  SHAD
+  BALE
+  EMAIL
+}
+
+enum NotifyStatus {
+  PENDING
+  SENT
+  FAILED
+  SKIPPED
+}
+
+enum PargarDirection {
+  OUTBOUND
+  INBOUND
+}
+
+enum PargarStatus {
+  PENDING
+  SENT
+  FAILED
+  CANCELLED
+}
+
+model User {
+  id                 String    @id
+  username           String    @unique
+  fullName           String
+  role               Role
+  scope              DataScope @default(NATIONAL)
+  province           String?
+  orgUnit            String?
+  email              String?
+  personnelCode      String?
+  nationalCodeEnc    String?
+  nationalCodeBlind  String?   @unique
+  phoneEnc           String?
+  phoneBlind         String?
+  active             Boolean   @default(true)
+  createdAt          DateTime  @default(now())
+
+  submitted    Inquiry[]       @relation("Submitter")
+  assigned     Inquiry[]       @relation("Assignee")
+  responses    ResponseVersion[]
+  decisions    Decision[]
+  comments     Comment[]
+  ratings      Rating[]
+  sessions     Session[]
+  notifications Notification[]
+  auditLogs    AuditLog[]
+  uploads      Attachment[]
+
+  @@map("users")
+}
+
+model Session {
+  id         String    @id
+  userId     String
+  user       User      @relation(fields: [userId], references: [id])
+  expiresAt  DateTime
+  revokedAt  DateTime?
+  lastSeenAt DateTime
+  createdAt  DateTime  @default(now())
+  ip         String?
+  userAgent  String?
+
+  @@index([userId])
+  @@map("sessions")
+}
+
+model Category {
+  id        String     @id
+  code      String?
+  name      String
+  parentId  String?
+  parent    Category?  @relation("CategoryTree", fields: [parentId], references: [id])
+  children  Category[] @relation("CategoryTree")
+  isActive  Boolean    @default(true)
+  sortOrder Int        @default(0)
+  inquiries Inquiry[]
+
+  @@index([parentId])
+  @@map("categories")
+}
+
+model Inquiry {
+  id                   String         @id @default(cuid())
+  trackingCode         String         @unique
+  title                String
+  description          String
+  searchText           String
+  categoryId           String
+  category             Category       @relation(fields: [categoryId], references: [id])
+  submitterId          String
+  submitter            User           @relation("Submitter", fields: [submitterId], references: [id])
+  applicantType        ApplicantType
+  province             String
+  phoneEnc             String?
+  phoneBlind           String?
+  contactEmail         String?
+  nationalCodeEnc      String?
+  nationalCodeBlind    String?
+  personnelCode        String?
+  source               InquirySource  @default(PORTAL)
+  status               InquiryStatus
+  assignedExpertId     String?
+  assignee             User?          @relation("Assignee", fields: [assignedExpertId], references: [id])
+  revisionCount        Int            @default(0)
+  viewCount            Int            @default(0)
+  usageCount           Int            @default(0)
+  tags                 String[]
+  publishedAt          DateTime?
+  closedAt             DateTime?
+  archivedAt           DateTime?
+  stepStartedAt        DateTime?
+  stepDueAt            DateTime?
+  remindersSent        Int            @default(0)
+  slaBreachedAt        DateTime?
+  rejectReason         String?
+  rejectNote           String?
+  rejectedByRole       Role?
+  similarityOverride   String?
+  pargarLetterNo       String?
+  publishToFaq         Boolean?
+  publishProposed      Boolean        @default(false)
+  publicTitle          String?
+  publicQuestion       String?
+  closeReason          String?
+  deliveredAt          DateTime?
+  rowVersion           Int            @default(0)
+  referralCount        Int            @default(0)
+  referralHistory      Json           @default("[]")
+  expiredStage         String?
+  unpublishReason      String?
+  unpublishNote        String?
+  createdAt            DateTime       @default(now())
+  updatedAt            DateTime       @updatedAt
+
+  responses    ResponseVersion[]
+  decisions    Decision[]
+  comments     Comment[]
+  ratings      Rating[]
+  workflow     WorkflowLog[]
+  attachments  Attachment[]  @relation("InquiryFiles")
+  slaTimers    SlaTimer[]
+  pargar       PargarMessage[]
+  notifications Notification[]
+
+  @@index([status, assignedExpertId])
+  @@index([submitterId, createdAt])
+  @@index([categoryId, createdAt])
+  @@index([province, status])
+  @@index([nationalCodeBlind, createdAt])
+  @@map("inquiries")
+}
+
+model ResponseVersion {
+  id             String           @id @default(cuid())
+  inquiryId      String
+  inquiry        Inquiry          @relation(fields: [inquiryId], references: [id])
+  version        Int
+  text           String
+  references     Json
+  expertId       String
+  expert         User             @relation(fields: [expertId], references: [id])
+  approvalStatus ResponseApproval @default(DRAFT)
+  returnNote     String?
+  returnReason   String?
+  isLocked       Boolean          @default(false)
+  signedAt       DateTime?
+  signature      Json?
+  createdAt      DateTime         @default(now())
+  attachments    Attachment[]     @relation("ResponseFiles")
+  decisions      Decision[]
+
+  @@unique([inquiryId, version])
+  @@index([inquiryId])
+  @@map("response_versions")
+}
+
+model Decision {
+  id                String           @id @default(cuid())
+  inquiryId         String
+  inquiry           Inquiry          @relation(fields: [inquiryId], references: [id])
+  responseVersionId String?
+  response          ResponseVersion? @relation(fields: [responseVersionId], references: [id])
+  decision          String
+  reasonCode        String?
+  note              String?
+  decidedById       String
+  decidedBy         User             @relation(fields: [decidedById], references: [id])
+  decidedAt         DateTime         @default(now())
+
+  @@index([inquiryId])
+  @@map("decisions")
+}
+
+model Attachment {
+  id           String          @id @default(cuid())
+  ownerType    AttachmentOwner
+  inquiryId    String?
+  inquiry      Inquiry?        @relation("InquiryFiles", fields: [inquiryId], references: [id])
+  responseId   String?
+  response     ResponseVersion? @relation("ResponseFiles", fields: [responseId], references: [id])
+  fileName     String
+  fileType     String
+  fileSize     Int
+  storageKey   String
+  sha256       String
+  scanStatus   ScanStatus      @default(PENDING)
+  uploadedById String
+  uploader     User            @relation(fields: [uploadedById], references: [id])
+  createdAt    DateTime        @default(now())
+
+  @@index([inquiryId])
+  @@index([responseId])
+  @@map("attachments")
+}
+
+model Comment {
+  id           String        @id @default(cuid())
+  inquiryId    String
+  inquiry      Inquiry       @relation(fields: [inquiryId], references: [id])
+  userId       String
+  user         User          @relation(fields: [userId], references: [id])
+  type         CommentType
+  text         String
+  status       CommentStatus @default(PENDING_EXPERT)
+  rejectReason String?
+  expertReply  String?
+  decidedById  String?
+  createdAt    DateTime      @default(now())
+  decidedAt    DateTime?
+
+  @@index([inquiryId, status])
+  @@index([userId, createdAt])
+  @@map("comments")
+}
+
+model Rating {
+  id        String   @id @default(cuid())
+  inquiryId String
+  inquiry   Inquiry  @relation(fields: [inquiryId], references: [id])
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  helpful   Boolean
+  createdAt DateTime @default(now())
+
+  @@unique([inquiryId, userId])
+  @@map("ratings")
+}
+
+model AuditLog {
+  seq         Int      @id @default(autoincrement())
+  actionType  String
+  userId      String?
+  user        User?    @relation(fields: [userId], references: [id])
+  actionAt    DateTime @default(now())
+  prevStatus  String?
+  nextStatus  String?
+  entity      String
+  entityId    String
+  ip          String?
+  correlationId String?
+  hashPrev    String
+  hash        String
+  payload     Json
+
+  @@index([entity, entityId])
+  @@index([actionAt])
+  @@map("audit_logs")
+}
+
+model WorkflowLog {
+  id         String   @id @default(cuid())
+  inquiryId  String
+  inquiry    Inquiry  @relation(fields: [inquiryId], references: [id])
+  action     String
+  fromStatus String?
+  toStatus   String?
+  actorId    String?
+  note       String?
+  createdAt  DateTime @default(now())
+
+  @@index([inquiryId, createdAt])
+  @@map("workflow_logs")
+}
+
+model Notification {
+  id          String         @id @default(cuid())
+  recipientId String
+  recipient   User           @relation(fields: [recipientId], references: [id])
+  eventCode   String
+  channel     NotifyChannel
+  status      NotifyStatus   @default(SENT)
+  title       String
+  body        String
+  inquiryId   String?
+  inquiry     Inquiry?       @relation(fields: [inquiryId], references: [id])
+  readAt      DateTime?
+  sentAt      DateTime       @default(now())
+
+  @@index([recipientId, readAt])
+  @@map("notifications")
+}
+
+model PargarMessage {
+  id             String          @id @default(cuid())
+  inquiryId      String?
+  inquiry        Inquiry?        @relation(fields: [inquiryId], references: [id])
+  direction      PargarDirection
+  idempotencyKey String          @unique
+  payloadHash    String
+  payload        Json
+  status         PargarStatus
+  retryCount     Int             @default(0)
+  lastError      String?
+  letterNo       String?
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+
+  @@index([status])
+  @@map("pargar_messages")
+}
+
+model SlaTimer {
+  id            String    @id @default(cuid())
+  inquiryId     String
+  inquiry       Inquiry   @relation(fields: [inquiryId], references: [id])
+  step          String
+  startedAt     DateTime
+  dueAt         DateTime
+  remindersSent Int       @default(0)
+  breachedAt    DateTime?
+
+  @@index([inquiryId])
+  @@map("sla_timers")
+}
+
+model Setting {
+  key   String @id
+  value Json
+  @@map("settings")
+}
+
+model IdempotencyKey {
+  key        String   @id
+  userId     String
+  requestHash String
+  response   Json
+  createdAt  DateTime @default(now())
+  @@map("idempotency_keys")
+}
+
+model Captcha {
+  id        String   @id
+  answer    String
+  expiresAt DateTime
+  @@map("captchas")
+}
+
+model ErrorLog {
+  id        String   @id @default(cuid())
+  source    String
+  message   String
+  detail    String?
+  createdAt DateTime @default(now())
+  @@map("error_logs")
+}
+
+model Counter {
+  id    String @id
+  value Int    @default(0)
+  @@map("counters")
+}

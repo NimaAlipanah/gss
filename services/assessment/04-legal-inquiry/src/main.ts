@@ -1,0 +1,47 @@
+import "reflect-metadata";
+import express, { NextFunction, Request, Response } from "express";
+import { NestFactory } from "@nestjs/core";
+import { ExpressAdapter } from "@nestjs/platform-express";
+import { AppModule } from "./app.module";
+import { PrismaService } from "./common/prisma.service";
+import { CryptoService } from "./common/crypto.service";
+import { runSeed } from "./seed/run";
+import { assertProductionConfig } from "./config";
+import { randomUUID } from "crypto";
+
+const GATEWAY_PREFIX = "/api/v1/legal-inquiry";
+
+function rewriteGatewayPrefix(req: Request, _res: Response, next: NextFunction): void {
+  const url = req.url || "";
+  if (url === GATEWAY_PREFIX || url.startsWith(`${GATEWAY_PREFIX}/`) || url.startsWith(`${GATEWAY_PREFIX}?`)) {
+    req.url = `/api${url.slice(GATEWAY_PREFIX.length)}`;
+  }
+  next();
+}
+
+async function bootstrap(): Promise<void> {
+  assertProductionConfig();
+  const server = express();
+  server.set("trust proxy", 1);
+  server.use(rewriteGatewayPrefix);
+  server.use((req: Request & { correlationId?: string }, res: Response, next: NextFunction) => {
+    const incoming = req.headers["x-correlation-id"];
+    const id = (Array.isArray(incoming) ? incoming[0] : incoming) || randomUUID();
+    req.correlationId = id;
+    res.setHeader("x-correlation-id", id);
+    next();
+  });
+  server.get("/health", (_req, res) => {
+    res.json({ ok: true, service: "legal-inquiry", timestamp: new Date().toISOString() });
+  });
+  const app = await NestFactory.create(AppModule, new ExpressAdapter(server));
+  const origin = (process.env.CORS_ORIGIN || "http://127.0.0.1:43123,http://127.0.0.1:5176").split(",");
+  app.enableCors({ origin, credentials: true });
+  if (process.env.SEED_ON_BOOT === "true") {
+    await runSeed(app.get(PrismaService), app.get(CryptoService));
+  }
+  const port = Number(process.env.PORT ?? 4031);
+  await app.listen(port, "0.0.0.0");
+}
+
+void bootstrap();
