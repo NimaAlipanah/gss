@@ -7,17 +7,17 @@ let child: ChildProcess | null = null;
 
 before(async () => {
   try {
-    const res = await fetch(`${process.env.API_BASE || "http://127.0.0.1:43110"}/api/health/live`);
+    const res = await fetch(`${process.env.API_BASE || "http://127.0.0.1:4031"}/api/health/live`);
     if (res.ok) return;
   } catch {
     /* سرور را همین‌جا بالا می‌آوریم */
   }
   child = spawn("node", ["dist/main.js"], {
     cwd: path.resolve("."),
-    env: { ...process.env, PORT: "43110", AUTH_MODE: "mock", DISABLE_SCHEDULER: "true" },
+    env: { ...process.env, PORT: "4031", AUTH_MODE: "mock", DISABLE_SCHEDULER: "true" },
     stdio: "ignore",
   });
-  const base = process.env.API_BASE || "http://127.0.0.1:43110";
+  const base = process.env.API_BASE || "http://127.0.0.1:4031";
   for (let i = 0; i < 40; i++) {
     try {
       if ((await fetch(`${base}/api/health/live`)).ok) return;
@@ -33,7 +33,7 @@ after(() => {
   child?.kill();
 });
 
-const base = process.env.API_BASE || "http://127.0.0.1:43110";
+const base = process.env.API_BASE || "http://127.0.0.1:4031";
 
 async function login(username: string): Promise<string> {
   const res = await fetch(`${base}/api/auth/login`, {

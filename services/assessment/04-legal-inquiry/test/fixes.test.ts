@@ -6,7 +6,7 @@ import { after, before, describe, it } from "node:test";
 import { PrismaClient } from "@prisma/client";
 import "../src/config";
 
-const base = process.env.API_BASE || "http://127.0.0.1:43110";
+const base = process.env.API_BASE || "http://127.0.0.1:4031";
 const prisma = new PrismaClient();
 let child: ChildProcess | null = null;
 let ssoChild: ChildProcess | null = null;
@@ -19,7 +19,7 @@ before(async () => {
   }
   child = spawn("node", ["dist/main.js"], {
     cwd: path.resolve("."),
-    env: { ...process.env, PORT: "43110", AUTH_MODE: "mock", SEED_ON_BOOT: "false", DISABLE_SCHEDULER: "true" },
+    env: { ...process.env, PORT: "4031", AUTH_MODE: "mock", SEED_ON_BOOT: "false", DISABLE_SCHEDULER: "true" },
     stdio: "ignore",
   });
   for (let i = 0; i < 40; i++) {

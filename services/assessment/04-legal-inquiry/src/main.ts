@@ -7,6 +7,7 @@ import { PrismaService } from "./common/prisma.service";
 import { CryptoService } from "./common/crypto.service";
 import { runSeed } from "./seed/run";
 import { assertProductionConfig } from "./config";
+import { loadSpecCatalog } from "./spec/catalog";
 import { randomUUID } from "crypto";
 
 const GATEWAY_PREFIX = "/api/v1/legal-inquiry";
@@ -33,6 +34,10 @@ async function bootstrap(): Promise<void> {
   });
   server.get("/health", (_req, res) => {
     res.json({ ok: true, service: "legal-inquiry", timestamp: new Date().toISOString() });
+  });
+  server.get("/api/flow-catalog", (_req, res) => {
+    const catalog = loadSpecCatalog();
+    res.json({ ok: true, data: { index: catalog.index, flows: catalog.flows, forms: catalog.forms } });
   });
   const app = await NestFactory.create(AppModule, new ExpressAdapter(server));
   const origin = (process.env.CORS_ORIGIN || "http://127.0.0.1:43123,http://127.0.0.1:5176").split(",");
