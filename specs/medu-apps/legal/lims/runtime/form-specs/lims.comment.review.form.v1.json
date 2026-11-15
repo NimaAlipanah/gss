@@ -1,0 +1,39 @@
+{
+  "key": "lims.comment.review.form.v1",
+  "name": "تصمیم روی نظر",
+  "description": "رد نظر دلیل حداقل ۵ نویسه می‌خواهد. ارجاع به مدیرکل فقط از صف کارشناس است.",
+  "spec": {
+    "relatedWorkflowKey": "lims.comment.moderation.v1",
+    "sections": [
+      {
+        "id": "review",
+        "title": "بررسی نظر",
+        "columns": 1,
+        "fields": [
+          { "id": "__reviewDecision", "type": "text", "label": "نوع اقدام", "hidden": true },
+          {
+            "id": "note",
+            "type": "textarea",
+            "label": "دلیل رد",
+            "required": false,
+            "width": "full",
+            "rows": 3,
+            "minLength": 5,
+            "dependencies": [
+              {
+                "when": { "field": "__reviewDecision", "operator": "eq", "value": "EXPERT_REJECT" },
+                "then": { "visible": true, "required": true }
+              },
+              {
+                "when": { "field": "__reviewDecision", "operator": "eq", "value": "MANAGER_REJECT" },
+                "then": { "visible": true, "required": true }
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "decisions": ["EXPERT_APPROVE", "EXPERT_REJECT", "REFER", "MANAGER_APPROVE", "MANAGER_REJECT"],
+    "settings": { "dir": "rtl", "validateOnBlur": true, "showRequiredIndicator": true }
+  }
+}

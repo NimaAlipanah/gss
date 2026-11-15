@@ -1,0 +1,21 @@
+{
+  "key": "lims.comment.submit.form.v1",
+  "name": "ثبت نظر",
+  "description": "حداکثر ۱۰۰۰ نویسه، حداکثر ۳ نظر در ۲۴ ساعت، بدون نام نمایش داده می‌شود.",
+  "spec": {
+    "relatedWorkflowKey": "lims.comment.moderation.v1",
+    "sections": [
+      {
+        "id": "comment",
+        "title": "نظر",
+        "columns": 1,
+        "fields": [
+          { "id": "type", "type": "select", "label": "نوع نظر", "required": true },
+          { "id": "text", "type": "textarea", "label": "متن", "required": true, "width": "full", "rows": 4, "maxLength": 1000 }
+        ]
+      }
+    ],
+    "decisions": ["SUBMIT"],
+    "settings": { "dir": "rtl", "validateOnBlur": true, "showRequiredIndicator": true }
+  }
+}

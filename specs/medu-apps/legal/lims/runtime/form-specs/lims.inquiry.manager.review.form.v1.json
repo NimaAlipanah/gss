@@ -1,0 +1,58 @@
+{
+  "key": "lims.inquiry.manager.review.form.v1",
+  "name": "تصمیم مدیرکل",
+  "description": "مدیرکل متن پاسخ را عوض نمی‌کند. تأیید امضا می‌خواهد و انتشار در بانک انتخاب جدا است. بازگشت و رد نهایی هر دو توضیح می‌خواهند و یکی نیستند.",
+  "spec": {
+    "relatedWorkflowKey": "lims.inquiry.lifecycle.v1",
+    "sections": [
+      {
+        "id": "decision",
+        "title": "تصمیم",
+        "columns": 1,
+        "fields": [
+          { "id": "__reviewDecision", "type": "text", "label": "نوع اقدام", "hidden": true },
+          { "id": "confirmSign", "type": "text", "label": "تأیید امضا", "required": false },
+          { "id": "publishToFaq", "type": "text", "label": "انتشار در بانک پرسش‌ها", "required": false },
+          {
+            "id": "reasonCode",
+            "type": "select",
+            "label": "علت",
+            "required": false,
+            "width": "full",
+            "dependencies": [
+              {
+                "when": { "field": "__reviewDecision", "operator": "eq", "value": "RETURN" },
+                "then": { "visible": true, "required": true }
+              },
+              {
+                "when": { "field": "__reviewDecision", "operator": "eq", "value": "REJECT" },
+                "then": { "visible": true, "required": true }
+              }
+            ]
+          },
+          {
+            "id": "note",
+            "type": "textarea",
+            "label": "توضیح",
+            "required": false,
+            "width": "full",
+            "rows": 4,
+            "minLength": 10,
+            "dependencies": [
+              {
+                "when": { "field": "__reviewDecision", "operator": "eq", "value": "RETURN" },
+                "then": { "visible": true, "required": true }
+              },
+              {
+                "when": { "field": "__reviewDecision", "operator": "eq", "value": "REJECT" },
+                "then": { "visible": true, "required": true }
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "decisions": ["APPROVE", "RETURN", "REJECT"],
+    "settings": { "dir": "rtl", "validateOnBlur": true, "showRequiredIndicator": true }
+  }
+}

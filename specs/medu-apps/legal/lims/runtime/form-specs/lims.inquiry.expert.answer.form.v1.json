@@ -1,0 +1,25 @@
+{
+  "key": "lims.inquiry.expert.answer.form.v1",
+  "name": "پاسخ کارشناس",
+  "description": "ارسال برای تأیید فقط با پاسخ حداقل ۵۰ نویسه و دست‌کم یک مرجع متنی ۱۰ تا ۲۰۰ یا یک پیوست روی همان نسخه.",
+  "spec": {
+    "relatedWorkflowKey": "lims.inquiry.lifecycle.v1",
+    "sections": [
+      {
+        "id": "answer",
+        "title": "پاسخ",
+        "columns": 1,
+        "fields": [
+          { "id": "text", "type": "textarea", "label": "متن پاسخ", "required": true, "width": "full", "rows": 8, "minLength": 50, "maxLength": 15000 },
+          { "id": "references", "type": "textarea", "label": "مراجع قانونی", "required": false, "width": "full", "rows": 3 },
+          { "id": "tags", "type": "text", "label": "برچسب‌ها", "required": false, "width": "full" },
+          { "id": "publishProposed", "type": "text", "label": "پیشنهاد انتشار در بانک", "required": false },
+          { "id": "publicTitle", "type": "text", "label": "عنوان عمومی", "required": false, "width": "full", "maxLength": 200 },
+          { "id": "publicQuestion", "type": "textarea", "label": "پرسش عمومی", "required": false, "width": "full", "rows": 4 }
+        ]
+      }
+    ],
+    "decisions": ["SAVE", "SUBMIT_FOR_APPROVAL"],
+    "settings": { "dir": "rtl", "validateOnBlur": true, "showRequiredIndicator": true }
+  }
+}

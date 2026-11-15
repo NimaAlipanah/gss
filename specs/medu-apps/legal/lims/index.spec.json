@@ -1,0 +1,49 @@
+{
+  "version": 2,
+  "specFolder": "lims",
+  "runtimeRoot": "runtime",
+  "documentationRoot": "documentation",
+  "flowVersions": {
+    "lims.inquiry.lifecycle.v1": 1,
+    "lims.comment.moderation.v1": 1
+  },
+  "formVersions": {
+    "lims.inquiry.submit.form.v1": 1,
+    "lims.inquiry.f01.form.v1": 1,
+    "lims.inquiry.expert.answer.form.v1": 1,
+    "lims.inquiry.manager.review.form.v1": 1,
+    "lims.comment.submit.form.v1": 1,
+    "lims.comment.review.form.v1": 1
+  },
+  "entityCore": {
+    "inquiry": {
+      "table": "inquiries",
+      "description": "پرونده استعلام. وضعیت ماندگار S1 تا S10 است. S5 تأییدشده داخل همان تراکنش تأیید به S6 یا S9 می‌رود و وضعیت استراحت نیست.",
+      "statuses": [
+        "SUBMITTED",
+        "IN_REVIEW",
+        "PENDING_APPROVAL",
+        "RETURNED",
+        "APPROVED",
+        "PUBLISHED",
+        "REJECTED",
+        "EXPIRED",
+        "CLOSED",
+        "UNPUBLISHED"
+      ],
+      "authority": "packages/lims-shared/src/domain.ts transition()"
+    }
+  },
+  "forms": [
+    { "key": "lims.inquiry.submit.form.v1", "path": "runtime/form-specs/lims.inquiry.submit.form.v1.json" },
+    { "key": "lims.inquiry.f01.form.v1", "path": "runtime/form-specs/lims.inquiry.f01.form.v1.json" },
+    { "key": "lims.inquiry.expert.answer.form.v1", "path": "runtime/form-specs/lims.inquiry.expert.answer.form.v1.json" },
+    { "key": "lims.inquiry.manager.review.form.v1", "path": "runtime/form-specs/lims.inquiry.manager.review.form.v1.json" },
+    { "key": "lims.comment.submit.form.v1", "path": "runtime/form-specs/lims.comment.submit.form.v1.json" },
+    { "key": "lims.comment.review.form.v1", "path": "runtime/form-specs/lims.comment.review.form.v1.json" }
+  ],
+  "flows": [
+    { "key": "lims.inquiry.lifecycle.v1", "path": "runtime/flow-specs/lims.inquiry.lifecycle.v1.json" },
+    { "key": "lims.comment.moderation.v1", "path": "runtime/flow-specs/lims.comment.moderation.v1.json" }
+  ]
+}

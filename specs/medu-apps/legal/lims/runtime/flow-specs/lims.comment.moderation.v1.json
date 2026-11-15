@@ -1,0 +1,62 @@
+{
+  "key": "lims.comment.moderation.v1",
+  "name": "بازبینی نظر بانک پرسش‌ها",
+  "description": "نظر روی پاسخ منتشرشده. کارشناس تأیید، رد، یا ارجاع به مدیرکل می‌کند. مدیرکل تأیید یا رد می‌کند. پیشنهاد خروج از انتشار وضعیت نظر را عوض نمی‌کند.",
+  "domain": "lims",
+  "version": 1,
+  "initialNode": "start",
+  "terminalNodes": ["end_approved", "end_rejected"],
+  "meta": {
+    "flowCode": "LIMS_COMMENT_MODERATION",
+    "limits": { "commentMax": 1000, "commentsPerDay": 3, "rejectNoteMin": 5 },
+    "suggestUnpublishDoesNotChangeStatus": true
+  },
+  "nodes": {
+    "start": { "id": "start", "type": "task.start", "name": "شروع", "next": "submit_comment" },
+    "submit_comment": {
+      "id": "submit_comment",
+      "type": "task.form",
+      "name": "ثبت نظر",
+      "config": {
+        "formKey": "lims.comment.submit.form.v1",
+        "assignedRole": "APPLICANT",
+        "restStatus": "PENDING_EXPERT",
+        "decisions": ["SUBMIT"]
+      },
+      "next": "pending_expert"
+    },
+    "pending_expert": {
+      "id": "pending_expert",
+      "type": "task.form",
+      "name": "بررسی کارشناس",
+      "config": {
+        "formKey": "lims.comment.review.form.v1",
+        "assignedRole": "LEGAL_EXPERT",
+        "restStatus": "PENDING_EXPERT",
+        "decisions": ["EXPERT_APPROVE", "EXPERT_REJECT", "REFER"]
+      },
+      "branches": [
+        { "decision": "EXPERT_APPROVE", "target": "end_approved" },
+        { "decision": "EXPERT_REJECT", "target": "end_rejected" },
+        { "decision": "REFER", "target": "pending_manager" }
+      ]
+    },
+    "pending_manager": {
+      "id": "pending_manager",
+      "type": "task.form",
+      "name": "بررسی مدیرکل",
+      "config": {
+        "formKey": "lims.comment.review.form.v1",
+        "assignedRole": "DIRECTOR_GENERAL",
+        "restStatus": "PENDING_MANAGER",
+        "decisions": ["MANAGER_APPROVE", "MANAGER_REJECT"]
+      },
+      "branches": [
+        { "decision": "MANAGER_APPROVE", "target": "end_approved" },
+        { "decision": "MANAGER_REJECT", "target": "end_rejected" }
+      ]
+    },
+    "end_approved": { "id": "end_approved", "type": "task.end", "name": "نظر تأیید شد", "config": { "restStatus": "APPROVED" } },
+    "end_rejected": { "id": "end_rejected", "type": "task.end", "name": "نظر رد شد", "config": { "restStatus": "REJECTED" } }
+  }
+}

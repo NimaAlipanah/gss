@@ -1,0 +1,28 @@
+{
+  "key": "lims.inquiry.f01.form.v1",
+  "name": "فرم F01 کارشناس",
+  "description": "کارشناس پرونده را می‌سازد. وضعیت اولیه ثبت‌شده می‌ماند و پرونده به خود او اختصاص می‌یابد. پاسخ و مرجع همین‌جا هستند ولی ارسال برای مدیرکل اقدام جداگانه میز کار است.",
+  "spec": {
+    "relatedWorkflowKey": "lims.inquiry.lifecycle.v1",
+    "sections": [
+      {
+        "id": "f01",
+        "title": "F01",
+        "columns": 1,
+        "fields": [
+          { "id": "categoryCode", "type": "select", "label": "دسته‌بندی موضوعی", "required": true, "width": "full" },
+          { "id": "subject", "type": "text", "label": "موضوع", "required": true, "width": "full", "minLength": 10, "maxLength": 200 },
+          { "id": "description", "type": "textarea", "label": "شرح", "required": true, "width": "full", "rows": 6, "minLength": 50, "maxLength": 15000 },
+          { "id": "applicantType", "type": "select", "label": "نوع متقاضی", "required": true },
+          { "id": "province", "type": "select", "label": "استان", "required": true },
+          { "id": "phone", "type": "text", "label": "تلفن همراه", "required": true },
+          { "id": "nationalCode", "type": "text", "label": "کد ملی", "required": true },
+          { "id": "answer", "type": "textarea", "label": "پاسخ", "required": true, "width": "full", "rows": 8, "minLength": 50, "maxLength": 15000 },
+          { "id": "references", "type": "textarea", "label": "مراجع قانونی", "required": false, "width": "full", "rows": 3 }
+        ]
+      }
+    ],
+    "decisions": ["SUBMIT"],
+    "settings": { "dir": "rtl", "validateOnBlur": true, "showRequiredIndicator": true }
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "key": "lims.inquiry.submit.form.v1",
+  "name": "ثبت استعلام توسط متقاضی",
+  "description": "هویت از نشست قفل می‌شود. موضوع ۱۰ تا ۲۰۰، شرح ۵۰ تا ۱۵۰۰۰، حداکثر ۱۰ فایل و هر فایل تا ۱۰ مگابایت.",
+  "spec": {
+    "relatedWorkflowKey": "lims.inquiry.lifecycle.v1",
+    "sections": [
+      {
+        "id": "inquiry",
+        "title": "متن استعلام",
+        "columns": 1,
+        "fields": [
+          { "id": "categoryCode", "type": "select", "label": "دسته‌بندی موضوعی", "required": true, "width": "full" },
+          { "id": "subject", "type": "text", "label": "موضوع", "required": true, "width": "full", "minLength": 10, "maxLength": 200 },
+          { "id": "description", "type": "textarea", "label": "شرح", "required": true, "width": "full", "rows": 8, "minLength": 50, "maxLength": 15000 },
+          { "id": "province", "type": "select", "label": "استان", "required": true },
+          { "id": "phone", "type": "text", "label": "تلفن همراه", "required": false },
+          { "id": "nationalCode", "type": "text", "label": "کد ملی", "required": false },
+          { "id": "attachments", "type": "text", "label": "پیوست", "required": false, "width": "full" }
+        ]
+      }
+    ],
+    "decisions": ["SUBMIT"],
+    "settings": { "dir": "rtl", "validateOnBlur": true, "showRequiredIndicator": true }
+  }
+}
