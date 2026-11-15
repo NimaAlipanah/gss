@@ -3,8 +3,12 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
-    "dev": "next dev -p 43123 -H 0.0.0.0",
-    "build": "next build",
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "tsx --test src/legacy/legacyGateway.test.ts",
+    "dev:next": "next dev -p 43123 -H 0.0.0.0",
+    "build:next": "next build",
     "start": "next start -p 43123 -H 0.0.0.0"
   },
   "dependencies": {
@@ -12,12 +16,16 @@
     "@lims/shared": "*",
     "next": "^15.1.6",
     "react": "^19.0.0",
-    "react-dom": "^19.0.0"
+    "react-dom": "^19.0.0",
+    "react-router-dom": "^6.28.0"
   },
   "devDependencies": {
     "@types/node": "^22.13.10",
     "@types/react": "^19.0.8",
     "@types/react-dom": "^19.0.3",
-    "typescript": "^5.8.2"
+    "@vitejs/plugin-react": "^4.3.4",
+    "tsx": "^4.19.3",
+    "typescript": "^5.8.2",
+    "vite": "^6.0.0"
   }
 }
