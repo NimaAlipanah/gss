@@ -31,8 +31,17 @@ interface FlowDoc {
 const inquiry = readJson(index.flows.find((f) => f.key === "lims.inquiry.lifecycle.v1")!.path) as FlowDoc;
 const comment = readJson(index.flows.find((f) => f.key === "lims.comment.moderation.v1")!.path) as FlowDoc;
 
+/** وضعیت استراحت گره — گره‌های واسط (task.send) restStatus ندارند؛ از گرهٔ بعدی می‌گیریم (الگوی کارورزی). */
 function statusOf(nodeId: string, flow: FlowDoc): InquiryStatus | null {
-  return flow.nodes[nodeId]?.config?.restStatus ?? null;
+  let id = nodeId;
+  for (let hops = 0; hops < 4; hops += 1) {
+    const node = flow.nodes[id];
+    if (!node) return null;
+    if (node.config?.restStatus) return node.config.restStatus;
+    if (!node.next) return null;
+    id = node.next;
+  }
+  return null;
 }
 
 function apply(from: InquiryStatus, action: InquiryAction, actor: ActorKind): InquiryStatus {

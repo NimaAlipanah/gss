@@ -1,4 +1,4 @@
-# دیتابیس استعلامات حقوقی (lims)
+﻿# دیتابیس استعلامات حقوقی (lims)
 
 الگوی معماری: `databases/assessment/03-internship/` — سه دیتابیس جدا (اسکیل product-database).
 
@@ -16,7 +16,8 @@ databases/assessment/04-legal-inquiry/
 ├── 01-iam-app.sql               ← iam_apps + related_roles روی SSO
 ├── 02-api-access-rules.sql      ← api_access_rules روی SSO
 ├── 03-module-access.sql         ← ماتریس دسترسی ماژول روی DB محصول (lims.app_config)
-└── 04-upro-profiles.sql         ← تخصیص نقش پایلوت در upro.person_organ_profiles (روی base-entity)
+├── 04-upro-profiles.sql         ← تخصیص نقش پایلوت در upro.person_organ_profiles (روی base-entity)
+├── 05-role-names-and-shell-sections.sql ← نام نقش‌ها (iam_role_names) + سکشن‌های شل (frontend_access_sections) روی SSO
 ```
 
 ## ترتیب اجرا
@@ -28,7 +29,8 @@ databases/assessment/04-legal-inquiry/
 | ۳ | `02-api-access-rules.sql` | `campaign_sso` |
 | ۴ | `03-module-access.sql` | `campaign_lims` |
 | ۵ | `04-upro-profiles.sql` — تخصیص نقش به کاربران پایلوت | `campaign_base_entity` |
-| ۶ | `flow-data/seed-workflow-lims.sql` | `campaign_flow_orchestrator` |
+| ۶ | `05-role-names-and-shell-sections.sql` — نام نقش‌ها + سکشن‌های شل | `campaign_sso` |
+| ۷ | `flow-data/seed-workflow-lims.sql` | `campaign_flow_orchestrator` |
 
 ## نکتهٔ مهم — اسکیمای lims
 

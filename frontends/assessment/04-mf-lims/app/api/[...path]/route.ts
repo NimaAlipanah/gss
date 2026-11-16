@@ -3,9 +3,12 @@ import { NextRequest, NextResponse } from "next/server";
 export const dynamic = "force-dynamic";
 
 function target(req: NextRequest, path: string[]) {
-  const base = process.env.API_INTERNAL_URL || "http://127.0.0.1:4031";
+  // پیش‌فرض: Gateway (جایی که SSO/access_rules اعمال می‌شود).
+  // base شامل پیشوند Gateway است؛ مسیرهای ورودی `/api/<seg>` به `<base>/<seg>` نگاشت می‌شوند.
+  const base = process.env.API_INTERNAL_URL || "http://127.0.0.1:4000/api/v1/legal-inquiry";
   const url = new URL(req.url);
-  return `${base}/api/${path.map(encodeURIComponent).join("/")}${url.search}`;
+  const rel = path[0] === "api" ? path.slice(1) : path;
+  return `${base}/${rel.map(encodeURIComponent).join("/")}${url.search}`;
 }
 
 async function proxy(req: NextRequest, ctx: { params: Promise<{ path: string[] }> }) {
