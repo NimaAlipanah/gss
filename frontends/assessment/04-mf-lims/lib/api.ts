@@ -53,7 +53,8 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   }
   if (res.status === 401 && token) {
     clearSession();
-    if (typeof window !== "undefined" && window.location.pathname !== "/") window.location.href = "/";
+    const BASE = "/legal-inquiry";
+    if (typeof window !== "undefined" && !window.location.pathname.startsWith(BASE)) window.location.href = BASE + "/";
   }
   if (!res.ok) {
     throw new ApiError(

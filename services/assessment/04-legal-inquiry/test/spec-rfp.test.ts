@@ -1,7 +1,17 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { readFileSync } from "node:fs";
+import { join, resolve } from "node:path";
 import { ActorKind, InquiryAction, InquiryStatus, transition } from "@lims/shared";
-import { loadSpecCatalog } from "../src/spec/catalog";
+
+/** کاتالوگ از منبع حقیقت ریپو — همان چیزی که generator در seed می‌ریزد. */
+const specRoot = resolve(__dirname, "../../../../specs/medu-apps/legal/lims");
+const index = JSON.parse(readFileSync(join(specRoot, "index.spec.json"), "utf8")) as {
+  flows: { key: string; path: string }[];
+  forms: { key: string; path: string }[];
+};
+
+const readJson = (rel: string) => JSON.parse(readFileSync(join(specRoot, rel), "utf8"));
 
 interface FlowNode {
   id: string;
@@ -18,9 +28,8 @@ interface FlowDoc {
   meta?: { statusCodes?: Record<string, string> };
 }
 
-const catalog = loadSpecCatalog();
-const inquiry = catalog.flows.find((flow) => (flow as FlowDoc).key === "lims.inquiry.lifecycle.v1") as FlowDoc;
-const comment = catalog.flows.find((flow) => (flow as FlowDoc).key === "lims.comment.moderation.v1") as FlowDoc;
+const inquiry = readJson(index.flows.find((f) => f.key === "lims.inquiry.lifecycle.v1")!.path) as FlowDoc;
+const comment = readJson(index.flows.find((f) => f.key === "lims.comment.moderation.v1")!.path) as FlowDoc;
 
 function statusOf(nodeId: string, flow: FlowDoc): InquiryStatus | null {
   return flow.nodes[nodeId]?.config?.restStatus ?? null;
@@ -121,7 +130,7 @@ test("RFP gates that the analysis itself splits stay closed", () => {
 });
 
 test("forms keep the written field limits", () => {
-  const byKey = new Map(catalog.forms.map((form) => [(form as { key: string }).key, form as { spec: { sections: { fields: { id: string; minLength?: number; maxLength?: number }[] }[] } }]));
+  const byKey = new Map(index.forms.map((ref) => [ref.key, readJson(ref.path) as { spec: { sections: { fields: { id: string; minLength?: number; maxLength?: number }[] }[] }; spec?: { decisions?: string[] }; decisions?: string[] }]));
   const submit = byKey.get("lims.inquiry.submit.form.v1")!;
   const subject = submit.spec.sections[0].fields.find((field) => field.id === "subject");
   const description = submit.spec.sections[0].fields.find((field) => field.id === "description");
@@ -132,8 +141,8 @@ test("forms keep the written field limits", () => {
   const commentForm = byKey.get("lims.comment.submit.form.v1")!;
   const text = commentForm.spec.sections[0].fields.find((field) => field.id === "text");
   assert.equal(text?.maxLength, 1000);
-  const manager = byKey.get("lims.inquiry.manager.review.form.v1") as { spec: { decisions: string[] } };
-  assert.deepEqual(manager.spec.decisions, ["APPROVE", "RETURN", "REJECT"]);
+  const manager = byKey.get("lims.inquiry.manager.review.form.v1")!;
+  assert.deepEqual(manager.spec.decisions ?? manager.decisions, ["APPROVE", "RETURN", "REJECT"]);
 });
 
 test("comment spec is the two-level RFP path", () => {

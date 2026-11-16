@@ -60,8 +60,8 @@ describe("gateway module write access", () => {
       { method: "POST", body: JSON.stringify({ subject: "نباید ثبت شود" }) },
       {
         "x-user-id": "9001",
-        "x-user-roles": "apps.legal-inquiry.roles.auditor",
-        "x-active-role": "apps.legal-inquiry.roles.auditor",
+        "x-user-roles": "apps.legal-inquiry.roles.legal-inquiry:auditor",
+        "x-active-role": "apps.legal-inquiry.roles.legal-inquiry:auditor",
       },
     );
     assert.equal(blocked.status, 403);
@@ -74,8 +74,8 @@ describe("gateway module write access", () => {
       { method: "POST", body: JSON.stringify({}) },
       {
         "x-user-id": "9002",
-        "x-user-roles": "apps.legal-inquiry.roles.teacher",
-        "x-active-role": "apps.legal-inquiry.roles.teacher",
+        "x-user-roles": "apps.legal-inquiry.roles.legal-inquiry:teacher",
+        "x-active-role": "apps.legal-inquiry.roles.legal-inquiry:teacher",
       },
     );
     assert.notEqual(reached.data?.code, "MODULE_READ_ONLY");

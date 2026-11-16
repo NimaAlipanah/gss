@@ -3,7 +3,7 @@
   "name": "چرخه استعلام حقوقی",
   "description": "ثبت متقاضی یا F01 کارشناس، پذیرش، پاسخ، تأیید مدیرکل، ابلاغ با یا بدون انتشار، بازگشت، رد، انقضا، خروج از انتشار. ارجاع بین کارشناسان وضعیت را عوض نمی‌کند. منبع اجرا domain.transition است.",
   "domain": "lims",
-  "version": 1,
+  "version": 2,
   "initialNode": "start",
   "terminalNodes": ["end_rejected", "end_expired", "end_closed"],
   "meta": {
@@ -106,14 +106,50 @@
         "decisions": ["APPROVE_PUBLISH", "APPROVE_PRIVATE", "RETURN", "REJECT_FINAL", "EXPIRE"]
       },
       "branches": [
-        { "decision": "APPROVE_PUBLISH", "target": "published" },
-        { "decision": "APPROVE_PRIVATE", "target": "end_closed" },
+        { "decision": "APPROVE_PUBLISH", "target": "side_effect_publish" },
+        { "decision": "APPROVE_PRIVATE", "target": "side_effect_close_answered" },
         { "decision": "RETURN", "target": "returned" },
         { "decision": "REJECT_FINAL", "target": "end_rejected" },
         { "decision": "EXPIRE", "target": "end_expired" }
       ]
     },
-    "returned": {
+    "side_effect_publish": {
+      "id": "side_effect_publish",
+      "type": "task.send",
+      "name": "اثر جانبی انتشار در بانک پرسش‌ها",
+      "description": "task.send به سرویس محصول — آینه به PUBLISHED، قفل پاسخ تأییدشده، idempotent با گیت بیزینسی.",
+      "config": {
+        "endpoint": "/api/v1/legal-inquiry/flow-callbacks/inquiries/:id/publish",
+        "method": "POST",
+        "continueOnError": false
+      },
+      "next": "side_effect_pargar"
+    },
+    "side_effect_close_answered": {
+      "id": "side_effect_close_answered",
+      "type": "task.send",
+      "name": "اثر جانبی مختومه با پاسخ (بدون انتشار)",
+      "description": "task.send به سرویس محصول — آینه به CLOSED با closeReason=ANSWERED، idempotent با گیت بیزینسی.",
+      "config": {
+        "endpoint": "/api/v1/legal-inquiry/flow-callbacks/inquiries/:id/close-answered",
+        "method": "POST",
+        "continueOnError": false
+      },
+      "next": "end_closed"
+    },
+    "side_effect_pargar": {
+      "id": "side_effect_pargar",
+      "type": "task.send",
+      "name": "اثر جانبی نامهٔ پرگار پس از ابلاغ",
+      "description": "task.send به سرویس محصول — enqueue نامهٔ خروجی پرگار، idempotent با گیت بیزینسی.",
+      "config": {
+        "endpoint": "/api/v1/legal-inquiry/flow-callbacks/pargar/outbound",
+        "method": "POST",
+        "body": { "inquiryId": ":id" },
+        "continueOnError": true
+      },
+      "next": "published"
+    },    "returned": {
       "id": "returned",
       "type": "task.form",
       "name": "بازگشت جهت اصلاح",

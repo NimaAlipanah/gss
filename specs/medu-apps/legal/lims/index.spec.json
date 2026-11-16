@@ -4,7 +4,7 @@
   "runtimeRoot": "runtime",
   "documentationRoot": "documentation",
   "flowVersions": {
-    "lims.inquiry.lifecycle.v1": 1,
+    "lims.inquiry.lifecycle.v1": 2,
     "lims.comment.moderation.v1": 1
   },
   "formVersions": {

@@ -1,5 +1,7 @@
--- سطح نوشتن ماژول استعلامات. ممیز فقط‌خواندنی است.
--- سرویس در بوت همین جدول را هم می‌سازد. این فایل برای نصب صریح است.
+-- ماتریس دسترسی ماژول استعلامات حقوقی — الگوی کارورزی (app_config / byRoleSpec).
+-- ممیز فقط‌خواندنی است؛ بقیه نقش‌های اپ write دارند.
+-- اجرا روی DB محصول:
+--   psql -d lims -f databases/assessment/04-legal-inquiry/03-module-access.sql
 
 CREATE SCHEMA IF NOT EXISTS lims;
 
@@ -14,29 +16,18 @@ VALUES (
   'permissions',
   '{
     "byRoleSpec": {
-      "apps.legal-inquiry.roles.auditor": { "legal-inquiry": "read" },
-      "apps.lims.roles.auditor": { "legal-inquiry": "read" },
-      "auditor": { "legal-inquiry": "read" },
-      "apps.legal-inquiry.roles.director": { "legal-inquiry": "write" },
-      "apps.legal-inquiry.roles.expert": { "legal-inquiry": "write" },
-      "apps.legal-inquiry.roles.expert-province": { "legal-inquiry": "write" },
-      "apps.legal-inquiry.roles.app-manager": { "legal-inquiry": "write" },
-      "apps.legal-inquiry.roles.teacher": { "legal-inquiry": "write" },
-      "apps.legal-inquiry.roles.public": { "legal-inquiry": "write" },
-      "apps.lims.roles.director": { "legal-inquiry": "write" },
-      "apps.lims.roles.expert": { "legal-inquiry": "write" },
-      "apps.lims.roles.expert-province": { "legal-inquiry": "write" },
-      "apps.lims.roles.app-manager": { "legal-inquiry": "write" },
-      "apps.lims.roles.teacher": { "legal-inquiry": "write" },
-      "apps.lims.roles.public": { "legal-inquiry": "write" },
+      "apps.legal-inquiry.roles.legal-inquiry:auditor": { "legal-inquiry": "read" },
+      "apps.legal-inquiry.roles.legal-inquiry:director": { "legal-inquiry": "write" },
+      "apps.legal-inquiry.roles.legal-inquiry:expert": { "legal-inquiry": "write" },
+      "apps.legal-inquiry.roles.legal-inquiry:expert-province": { "legal-inquiry": "write" },
+      "apps.legal-inquiry.roles.legal-inquiry:app-manager": { "legal-inquiry": "write" },
+      "apps.legal-inquiry.roles.legal-inquiry:teacher": { "legal-inquiry": "write" },
+      "apps.legal-inquiry.roles.legal-inquiry:public": { "legal-inquiry": "write" },
       "roles.student": { "legal-inquiry": "write" },
-      "director_general": { "legal-inquiry": "write" },
-      "legal_expert": { "legal-inquiry": "write" },
-      "admin": { "legal-inquiry": "write" },
-      "teacher": { "legal-inquiry": "write" },
-      "student": { "legal-inquiry": "write" },
-      "public": { "legal-inquiry": "write" }
+      "roles.admin": { "legal-inquiry": "write" }
     }
   }'::jsonb
 )
-ON CONFLICT (config_key) DO NOTHING;
+ON CONFLICT (config_key) DO UPDATE SET
+  config_data = EXCLUDED.config_data,
+  is_active = true;

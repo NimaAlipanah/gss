@@ -16,6 +16,7 @@ import {
 import { ApiError, api } from "@/lib/api";
 import { useAuth } from "./auth";
 import { ErrorBox, Field } from "./ui";
+import Link from "@/src/shims/link";
 
 type Mode = "applicant" | "f01";
 
@@ -289,7 +290,7 @@ export function InquiryForm({ mode }: { mode: Mode }) {
           <ul className="similar-list">
             {similar.map((item) => (
               <li key={item.id}>
-                <a href={`/bank/${item.id}`}>{item.title}</a>
+                <Link href={`/bank/${item.id}`}>{item.title}</Link>
                 <div className="hint">{item.trackingCode ? <bdi>{item.trackingCode} · </bdi> : null}شباهت {toFaDigits(Math.round(item.score * 100))}٪</div>
               </li>
             ))}

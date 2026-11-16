@@ -1,11 +1,13 @@
 import { NextFunction, Request, Response } from "express";
 import { moduleWriteAllowed } from "../lib/moduleAccess";
 
+/** مسیرهای بدون هدر Gateway: callback فلو (server-to-server) و نامهٔ ورودی پرگار. */
 const OPEN_POST = new Set([
-  "/api/auth/login",
-  "/api/auth/captcha",
   "/api/integrations/pargar/inbound",
 ]);
+
+/** پیشوند callback فلو — بدون هدر Gateway؛ امنیت با x-internal-secret داخل کنترلر. */
+const FLOW_CALLBACK_PREFIX = "/api/flow-callbacks";
 
 export function moduleWriteGate(req: Request, res: Response, next: NextFunction): void {
   if (!["POST", "PUT", "PATCH", "DELETE"].includes(req.method)) {
@@ -13,7 +15,7 @@ export function moduleWriteGate(req: Request, res: Response, next: NextFunction)
     return;
   }
   const path = (req.url || "").split("?")[0] || "";
-  if (OPEN_POST.has(path)) {
+  if (OPEN_POST.has(path) || path.startsWith(FLOW_CALLBACK_PREFIX)) {
     next();
     return;
   }

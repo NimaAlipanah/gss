@@ -3,29 +3,21 @@ import { getPool } from "../db/pool";
 
 const MODULE_ID = "legal-inquiry";
 
+/**
+ * ماتریس پیش‌فرض — فقط bootstrap؛ منبع حقیقت seed است:
+ * databases/assessment/04-legal-inquiry/03-module-access.sql
+ * رشته‌ها با الگوی سامانهٔ جدید: apps.<app>.roles.<app>:<role>
+ */
 const DEFAULT_ACCESS: Record<string, "read" | "write"> = {
-  "apps.legal-inquiry.roles.auditor": "read",
-  "apps.lims.roles.auditor": "read",
-  auditor: "read",
-  "apps.legal-inquiry.roles.director": "write",
-  "apps.legal-inquiry.roles.expert": "write",
-  "apps.legal-inquiry.roles.expert-province": "write",
-  "apps.legal-inquiry.roles.app-manager": "write",
-  "apps.legal-inquiry.roles.teacher": "write",
-  "apps.legal-inquiry.roles.public": "write",
-  "apps.lims.roles.director": "write",
-  "apps.lims.roles.expert": "write",
-  "apps.lims.roles.expert-province": "write",
-  "apps.lims.roles.app-manager": "write",
-  "apps.lims.roles.teacher": "write",
-  "apps.lims.roles.public": "write",
+  "apps.legal-inquiry.roles.legal-inquiry:auditor": "read",
+  "apps.legal-inquiry.roles.legal-inquiry:director": "write",
+  "apps.legal-inquiry.roles.legal-inquiry:expert": "write",
+  "apps.legal-inquiry.roles.legal-inquiry:expert-province": "write",
+  "apps.legal-inquiry.roles.legal-inquiry:app-manager": "write",
+  "apps.legal-inquiry.roles.legal-inquiry:teacher": "write",
+  "apps.legal-inquiry.roles.legal-inquiry:public": "write",
   "roles.student": "write",
-  director_general: "write",
-  legal_expert: "write",
-  admin: "write",
-  teacher: "write",
-  student: "write",
-  public: "write",
+  "roles.admin": "write",
 };
 
 export async function ensureModuleAccess(): Promise<void> {
@@ -44,7 +36,7 @@ export async function ensureModuleAccess(): Promise<void> {
   await db.query(
     `INSERT INTO lims.app_config (config_key, config_data)
      VALUES ('permissions', $1::jsonb)
-     ON CONFLICT (config_key) DO NOTHING`,
+     ON CONFLICT (config_key) DO UPDATE SET config_data = EXCLUDED.config_data, is_active = true`,
     [JSON.stringify({ byRoleSpec })],
   );
 }

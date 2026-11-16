@@ -1,6 +1,9 @@
 -- اپ IAM سامانه استعلامات حقوقی. نام اپ با مسیر محصول یکی است: legal-inquiry.
 -- اجرا روی دیتابیس SSO:
 --   psql -d sso -f databases/assessment/04-legal-inquiry/01-iam-app.sql
+--
+-- نقش‌های اپ با الگوی سامانهٔ جدید: apps.<app>.roles.<app>:<role>
+-- رشته‌های قدیمی بدون «:» دیگر در این فایل نیستند (اسکیل iam-and-roles).
 
 INSERT INTO iam_apps (name, title, description, related_roles, created_at, updated_at)
 VALUES (
@@ -8,14 +11,15 @@ VALUES (
   'استعلامات حقوقی',
   'ثبت، بررسی، تأیید و انتشار استعلام حقوقی',
   '[
-    "apps.legal-inquiry.roles.app-manager",
-    "apps.legal-inquiry.roles.director",
-    "apps.legal-inquiry.roles.expert",
-    "apps.legal-inquiry.roles.expert-province",
-    "apps.legal-inquiry.roles.auditor",
-    "apps.legal-inquiry.roles.teacher",
-    "apps.legal-inquiry.roles.public",
-    "roles.student"
+    "apps.legal-inquiry.roles.legal-inquiry:app-manager",
+    "apps.legal-inquiry.roles.legal-inquiry:director",
+    "apps.legal-inquiry.roles.legal-inquiry:expert",
+    "apps.legal-inquiry.roles.legal-inquiry:expert-province",
+    "apps.legal-inquiry.roles.legal-inquiry:auditor",
+    "apps.legal-inquiry.roles.legal-inquiry:teacher",
+    "apps.legal-inquiry.roles.legal-inquiry:public",
+    "roles.student",
+    "roles.admin"
   ]'::jsonb,
   NOW(),
   NOW()

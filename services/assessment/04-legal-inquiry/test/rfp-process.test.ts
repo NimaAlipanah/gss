@@ -118,13 +118,15 @@ async function readyForDirector(expert: string, id: string) {
 }
 
 describe("RFP process over HTTP", () => {
-  it("serves the spec catalog on the product path and the gateway prefix", async () => {
-    const direct = await call(null, "/api/flow-catalog");
-    assert.equal(direct.status, 200);
-    const keys = (direct.data.data.flows as { key: string }[]).map((flow) => flow.key);
-    assert.ok(keys.includes("lims.inquiry.lifecycle.v1"));
-    assert.ok(keys.includes("lims.comment.moderation.v1"));
-    const prefixed = await fetch(`${base}/api/v1/legal-inquiry/flow-catalog`);
+  it("serves the flow catalog on the product path and the gateway prefix", async () => {
+    // کاتالوگ از flow-runtime می‌آید (الگوی کارورزی) — هویت Gateway می‌خواهد
+    const direct = await call(null, "/api/flow-catalog", {}, { "x-user-id": "4242", "x-active-role": "apps.legal-inquiry.roles.legal-inquiry:expert" });
+    assert.equal(direct.status, 200, JSON.stringify(direct.data));
+    assert.equal(direct.data.data.flowKey, "lims.inquiry.lifecycle.v1");
+    assert.ok(Array.isArray(direct.data.data.reviewStages));
+    const prefixed = await fetch(`${base}/api/v1/legal-inquiry/flow-catalog`, {
+      headers: { "x-user-id": "4242", "x-active-role": "apps.legal-inquiry.roles.legal-inquiry:expert" },
+    });
     assert.equal(prefixed.status, 200);
   });
 
@@ -221,8 +223,8 @@ describe("RFP process over HTTP", () => {
   it("maps a gateway role and ignores a client-supplied status", async () => {
     const me = await call(null, "/api/auth/me", {}, {
       "x-user-id": "4242",
-      "x-active-role": "apps.legal-inquiry.roles.expert",
-      "x-user-roles": "apps.legal-inquiry.roles.expert,roles.student",
+      "x-active-role": "apps.legal-inquiry.roles.legal-inquiry:expert",
+      "x-user-roles": "apps.legal-inquiry.roles.legal-inquiry:expert,roles.student",
       "x-username": "gateway-expert",
     });
     assert.equal(me.status, 200, JSON.stringify(me.data));

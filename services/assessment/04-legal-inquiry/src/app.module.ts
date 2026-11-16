@@ -19,6 +19,9 @@ import { ReportService } from "./report/report.service";
 import { ReportController } from "./report/report.controller";
 import { AdminController } from "./admin/admin.controller";
 import { SlaService } from "./sla/sla.service";
+import { FlowCallbacksController } from "./flow/flow-callbacks.controller";
+import { FlowCatalogController } from "./flow/flow-catalog.controller";
+import { FlowCallbackGate } from "./lib/flowCallbackGate";
 
 @Module({
   imports: [
@@ -28,7 +31,7 @@ import { SlaService } from "./sla/sla.service";
       signOptions: { expiresIn: "12h" },
     }),
   ],
-  controllers: [AuthController, InquiryController, ReportController, AdminController],
+  controllers: [AuthController, InquiryController, ReportController, AdminController, FlowCallbacksController, FlowCatalogController],
   providers: [
     PrismaService,
     CryptoService,
@@ -42,6 +45,7 @@ import { SlaService } from "./sla/sla.service";
     CategoryService,
     ReportService,
     SlaService,
+    FlowCallbackGate,
     { provide: APP_GUARD, useClass: AuthGuard },
     { provide: APP_GUARD, useClass: RolesGuard },
     { provide: APP_FILTER, useClass: HttpFilter },

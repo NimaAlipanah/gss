@@ -7,6 +7,8 @@ export class PrismaService extends PrismaClient implements OnModuleInit {
 
   async onModuleInit(): Promise<void> {
     await this.$connect();
+    // اسکیمای جداول از ?schema=lims در DATABASE_URL می‌آید (الگوی product-database).
+    await this.$executeRawUnsafe(`CREATE SCHEMA IF NOT EXISTS lims`);
     await this.$executeRawUnsafe(`
       CREATE OR REPLACE FUNCTION lims_forbid_audit_change() RETURNS trigger AS $$
       BEGIN

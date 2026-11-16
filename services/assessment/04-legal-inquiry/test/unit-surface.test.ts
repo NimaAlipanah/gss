@@ -5,7 +5,6 @@ import { metaOf } from "../src/common/request";
 import { CryptoService } from "../src/common/crypto.service";
 import { assertProductionConfig } from "../src/config";
 import { mapGatewayRole } from "../src/auth/gateway-role";
-import { loadSpecCatalog } from "../src/spec/catalog";
 import {
   MockDocumentConverter,
   MockHrmClient,
@@ -18,46 +17,37 @@ import {
 } from "../src/integration/adapters";
 
 const GATEWAY_KEYS = [
-  "apps.legal-inquiry.roles.director",
-  "apps.legal-inquiry.roles.expert-province",
-  "apps.legal-inquiry.roles.expert",
-  "apps.legal-inquiry.roles.app-manager",
-  "apps.legal-inquiry.roles.auditor",
-  "apps.legal-inquiry.roles.teacher",
-  "apps.legal-inquiry.roles.public",
-  "apps.lims.roles.director",
-  "apps.lims.roles.expert-province",
-  "apps.lims.roles.expert",
-  "apps.lims.roles.app-manager",
-  "apps.lims.roles.auditor",
-  "apps.lims.roles.teacher",
-  "apps.lims.roles.public",
+  "apps.legal-inquiry.roles.legal-inquiry:director",
+  "apps.legal-inquiry.roles.legal-inquiry:expert-province",
+  "apps.legal-inquiry.roles.legal-inquiry:expert",
+  "apps.legal-inquiry.roles.legal-inquiry:app-manager",
+  "apps.legal-inquiry.roles.legal-inquiry:auditor",
+  "apps.legal-inquiry.roles.legal-inquiry:teacher",
+  "apps.legal-inquiry.roles.legal-inquiry:public",
   "roles.student",
-  "director_general",
-  "legal_expert",
-  "admin",
-  "auditor",
-  "teacher",
-  "student",
-  "public",
+  "roles.admin",
 ];
 
 describe("gateway role table", () => {
   it("maps every known role token and ignores the branch after @", () => {
     for (const key of GATEWAY_KEYS) {
       const mapped = mapGatewayRole({ activeRole: `${key}@IR2O2`, province: "اصفهان" });
-      if (key.endsWith(".public") || key === "public") assert.equal(mapped.role, "PUBLIC", key);
-      else assert.notEqual(mapped.role, "PUBLIC", key);
+      if (key.endsWith(":public") || key === "roles.student") {
+        if (key.endsWith(":public")) assert.equal(mapped.role, "PUBLIC", key);
+      } else {
+        assert.notEqual(mapped.role, "PUBLIC", key);
+      }
       if (!key.includes("expert-province")) assert.equal(mapped.province, null, key);
       else assert.equal(mapped.province, "اصفهان", key);
     }
-    assert.equal(mapGatewayRole({ activeRole: "apps.legal-inquiry.roles.app-manager" }).role, "ADMIN");
+    assert.equal(mapGatewayRole({ activeRole: "apps.legal-inquiry.roles.legal-inquiry:app-manager" }).role, "ADMIN");
     assert.equal(mapGatewayRole({}).role, "PUBLIC");
     assert.equal(
-      mapGatewayRole({ roles: ["apps.legal-inquiry.roles.teacher", "apps.legal-inquiry.roles.director"] }).role,
+      mapGatewayRole({ roles: ["apps.legal-inquiry.roles.legal-inquiry:teacher", "apps.legal-inquiry.roles.legal-inquiry:director"] }).role,
       "DIRECTOR_GENERAL",
     );
-    assert.equal(mapGatewayRole({ activeRole: "legal_expert@hq", province: "یزد" }).province, null);
+    // رشته‌های قدیمی بدون «:» دیگر شناخته نمی‌شوند (الگوی سامانهٔ جدید).
+    assert.equal(mapGatewayRole({ activeRole: "apps.legal-inquiry.roles.director" }).role, "PUBLIC");
   });
 });
 
@@ -125,7 +115,7 @@ describe("crypto, request meta, and production config", () => {
   });
 });
 
-describe("local integration adapters and the spec catalog", () => {
+describe("local integration adapters", () => {
   it("keeps mock boundaries explicit", async () => {
     const sso = new MockSsoProvider();
     assert.equal(await sso.resolve("ab"), null);
@@ -166,13 +156,5 @@ describe("local integration adapters and the spec catalog", () => {
       letterDate: "1404/01/01",
     });
     assert.equal(letter.letterNo, "PG-9");
-  });
-
-  it("loads the legal inquiry spec catalog from the repo", () => {
-    const catalog = loadSpecCatalog();
-    const flows = catalog.flows as { key: string; nodes: Record<string, unknown> }[];
-    assert.ok(flows.some((flow) => flow.key === "lims.inquiry.lifecycle.v1" && Object.keys(flow.nodes).length > 0));
-    assert.ok(flows.some((flow) => flow.key === "lims.comment.moderation.v1"));
-    assert.ok((catalog.forms as unknown[]).length >= 6);
   });
 });

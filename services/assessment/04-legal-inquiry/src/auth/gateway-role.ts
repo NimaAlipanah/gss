@@ -1,28 +1,20 @@
 import { Role } from "@lims/shared";
 
+/**
+ * نگاشت نقش Gateway به نقش داخلی — فقط رشته‌های الگوی جدید
+ * apps.<app>.roles.<app>:<role> + نقش‌های عمومی UPRO.
+ * رشته‌های قدیمی بدون «:» عمداً حذف شده‌اند (اسکیل iam-and-roles).
+ */
 const TABLE: Record<string, { role: Role; scope: "NATIONAL" | "PROVINCE" }> = {
-  "apps.legal-inquiry.roles.director": { role: "DIRECTOR_GENERAL", scope: "NATIONAL" },
-  "apps.legal-inquiry.roles.expert-province": { role: "LEGAL_EXPERT", scope: "PROVINCE" },
-  "apps.legal-inquiry.roles.expert": { role: "LEGAL_EXPERT", scope: "NATIONAL" },
-  "apps.legal-inquiry.roles.app-manager": { role: "ADMIN", scope: "NATIONAL" },
-  "apps.legal-inquiry.roles.auditor": { role: "AUDITOR", scope: "NATIONAL" },
-  "apps.legal-inquiry.roles.teacher": { role: "TEACHER", scope: "NATIONAL" },
-  "apps.legal-inquiry.roles.public": { role: "PUBLIC", scope: "NATIONAL" },
-  "apps.lims.roles.director": { role: "DIRECTOR_GENERAL", scope: "NATIONAL" },
-  "apps.lims.roles.expert-province": { role: "LEGAL_EXPERT", scope: "PROVINCE" },
-  "apps.lims.roles.expert": { role: "LEGAL_EXPERT", scope: "NATIONAL" },
-  "apps.lims.roles.app-manager": { role: "ADMIN", scope: "NATIONAL" },
-  "apps.lims.roles.auditor": { role: "AUDITOR", scope: "NATIONAL" },
-  "apps.lims.roles.teacher": { role: "TEACHER", scope: "NATIONAL" },
-  "apps.lims.roles.public": { role: "PUBLIC", scope: "NATIONAL" },
+  "apps.legal-inquiry.roles.legal-inquiry:director": { role: "DIRECTOR_GENERAL", scope: "NATIONAL" },
+  "apps.legal-inquiry.roles.legal-inquiry:expert-province": { role: "LEGAL_EXPERT", scope: "PROVINCE" },
+  "apps.legal-inquiry.roles.legal-inquiry:expert": { role: "LEGAL_EXPERT", scope: "NATIONAL" },
+  "apps.legal-inquiry.roles.legal-inquiry:app-manager": { role: "ADMIN", scope: "NATIONAL" },
+  "apps.legal-inquiry.roles.legal-inquiry:auditor": { role: "AUDITOR", scope: "NATIONAL" },
+  "apps.legal-inquiry.roles.legal-inquiry:teacher": { role: "TEACHER", scope: "NATIONAL" },
+  "apps.legal-inquiry.roles.legal-inquiry:public": { role: "PUBLIC", scope: "NATIONAL" },
   "roles.student": { role: "STUDENT", scope: "NATIONAL" },
-  director_general: { role: "DIRECTOR_GENERAL", scope: "NATIONAL" },
-  legal_expert: { role: "LEGAL_EXPERT", scope: "NATIONAL" },
-  admin: { role: "ADMIN", scope: "NATIONAL" },
-  auditor: { role: "AUDITOR", scope: "NATIONAL" },
-  teacher: { role: "TEACHER", scope: "NATIONAL" },
-  student: { role: "STUDENT", scope: "NATIONAL" },
-  public: { role: "PUBLIC", scope: "NATIONAL" },
+  "roles.admin": { role: "ADMIN", scope: "NATIONAL" },
 };
 
 const RANK: Role[] = ["DIRECTOR_GENERAL", "ADMIN", "AUDITOR", "LEGAL_EXPERT", "TEACHER", "STUDENT", "PUBLIC"];
