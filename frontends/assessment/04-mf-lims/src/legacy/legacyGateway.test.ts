@@ -7,3 +7,11 @@ test("prototype /api calls keep the gateway prefix", () => {
   assert.equal(toGatewayPath("/api/auth/login"), "/api/v1/legal-inquiry/auth/login");
   assert.equal(toGatewayPath("/dashboard"), "/dashboard");
 });
+
+test("full gateway paths and SSO paths are not double-prefixed", () => {
+  // SSO — سرویس جدا روی Gateway؛ نباید پیشوند legal-inquiry بگیرد
+  assert.equal(toGatewayPath("/api/v1/sso/me/legal-inquiry/visible-sections"), "/api/v1/sso/me/legal-inquiry/visible-sections");
+  assert.equal(toGatewayPath("/api/v1/sso/login"), "/api/v1/sso/login");
+  // مسیرهای از پیش کامل‌شده هم دوباره پیشوند نمی‌گیرند
+  assert.equal(toGatewayPath("/api/v1/legal-inquiry/inquiries"), "/api/v1/legal-inquiry/inquiries");
+});
