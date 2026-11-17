@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { formatJalali } from "@lims/shared";
 import { api } from "@/lib/api";
-import { env } from "@/src/env";
+import { env, loginHref as envLoginHref } from "@/src/env";
 import { ROLE_FA, SessionUser, useAuth } from "@/components/auth";
 import { Icon, type IconName } from "@/components/icon";
 import { Emblem } from "@/components/ui";
@@ -37,10 +37,7 @@ export default function LoginPage() {
   }, [ready, user, router]);
 
   function loginHref(): string {
-    const url = new URL("/login", env.SHELL_ORIGIN);
-    const returnUrl = new URL("/legal-inquiry/", env.SHELL_ORIGIN).href;
-    url.searchParams.set("returnUrl", returnUrl);
-    return url.href;
+    return envLoginHref();
   }
 
   async function enter(username: string) {

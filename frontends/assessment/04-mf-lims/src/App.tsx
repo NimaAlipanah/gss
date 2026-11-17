@@ -1,5 +1,6 @@
 import { Outlet, Route, BrowserRouter, Routes } from "react-router-dom";
 import { ProductAccessShell } from "@integrated-systems/shared-ui";
+import { env } from "@/src/env";
 import { AuthProvider } from "@/components/auth";
 import PanelLayout from "@/app/(panel)/layout";
 import LoginPage from "@/app/page";
@@ -38,7 +39,7 @@ function PanelRoute() {
 
 export function App() {
   return (
-    <ProductAccessShell homeHref="/legal-inquiry/">
+    <ProductAccessShell homeHref={env.APP_BASENAME + "/"}>
       <AuthProvider>
         <BrowserRouter basename="/legal-inquiry">
           <Routes>
