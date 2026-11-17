@@ -10,9 +10,10 @@ export default defineConfig({
   server: {
     port: 3024,
     strictPort: true,
-    host: "127.0.0.1",
+    // localhost (نه 127.0.0.1) — کوکی _lsr بین 5176/3024 فقط با hostname یکسان کار می‌کند
+    host: "localhost",
     proxy: {
-      "/api": { target: "http://127.0.0.1:4000", changeOrigin: true },
+      "/api": { target: "http://localhost:4000", changeOrigin: true },
     },
   },
   resolve: {
