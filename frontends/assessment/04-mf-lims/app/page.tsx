@@ -2,9 +2,10 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { formatJalali } from "@lims/shared";
 import { api } from "@/lib/api";
+import { env } from "@/src/env";
 import { ROLE_FA, SessionUser, useAuth } from "@/components/auth";
 import { Icon, type IconName } from "@/components/icon";
 import { Emblem } from "@/components/ui";
@@ -27,9 +28,20 @@ const ACCOUNT_ICONS: Record<(typeof ACCOUNTS)[number][2], IconName> = {
 
 export default function LoginPage() {
   const router = useRouter();
-  const { setUser } = useAuth();
+  const { user, ready, setUser } = useAuth();
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (ready && user) router.replace("/dashboard");
+  }, [ready, user, router]);
+
+  function loginHref(): string {
+    const url = new URL("/login", env.SHELL_ORIGIN);
+    const returnUrl = new URL("/legal-inquiry/", env.SHELL_ORIGIN).href;
+    url.searchParams.set("returnUrl", returnUrl);
+    return url.href;
+  }
 
   async function enter(username: string) {
     setBusy(username);
@@ -48,6 +60,8 @@ export default function LoginPage() {
     }
   }
 
+  const showMockLogin = import.meta.env.DEV && env.MOCK_LOGIN_ENABLED;
+
   return (
     <div className="login">
       <section className="login-hero">
@@ -60,22 +74,41 @@ export default function LoginPage() {
         <p className="login-date">محیط آزمایشی · {formatJalali(new Date())}</p>
       </section>
       <section className="login-panel" id="main">
-        <h2>انتخاب نقش برای ورود</h2>
-        <p>برای ورود آزمایشی، یکی از حساب‌های زیر را انتخاب کنید.</p>
-        {error ? <div className="banner bad" role="alert">{error}</div> : null}
-        <div className="roles">
-          {ACCOUNTS.map(([username, name, role, hint]) => (
-            <button key={username} className="role" onClick={() => enter(username)} disabled={busy !== null}>
-              <span className="icon-tile"><Icon name={ACCOUNT_ICONS[role]} /></span>
+        {showMockLogin ? (
+          <>
+            <h2>انتخاب نقش برای ورود</h2>
+            <p>برای ورود آزمایشی، یکی از حساب‌های زیر را انتخاب کنید.</p>
+            {error ? <div className="banner bad" role="alert">{error}</div> : null}
+            <div className="roles">
+              {ACCOUNTS.map(([username, name, role, hint]) => (
+                <button key={username} className="role" onClick={() => enter(username)} disabled={busy !== null}>
+                  <span className="icon-tile"><Icon name={ACCOUNT_ICONS[role]} /></span>
+                  <span className="role-copy">
+                    <b>{username === "expert2" ? "کارشناس استان اصفهان" : ROLE_FA[role]}</b>
+                    <span>{name}</span>
+                    <span>{busy === username ? "در حال ورود…" : hint}</span>
+                  </span>
+                  <span className="role-arrow"><Icon name="arrow" /></span>
+                </button>
+              ))}
+            </div>
+          </>
+        ) : (
+          <>
+            <h2>ورود به سامانه</h2>
+            <p>برای ثبت و پیگیری استعلام، از پنجره خدمات ملی وارد شوید.</p>
+            {error ? <div className="banner bad" role="alert">{error}</div> : null}
+            <a className="role" href={loginHref()}>
+              <span className="icon-tile"><Icon name="person" /></span>
               <span className="role-copy">
-                <b>{username === "expert2" ? "کارشناس استان اصفهان" : ROLE_FA[role]}</b>
-                <span>{name}</span>
-                <span>{busy === username ? "در حال ورود…" : hint}</span>
+                <b>ورود از پنجره خدمات</b>
+                <span>احراز هویت یکپارچه وزارتی</span>
+                <span>نشست شما از طریق Gateway بررسی می‌شود</span>
               </span>
               <span className="role-arrow"><Icon name="arrow" /></span>
-            </button>
-          ))}
-        </div>
+            </a>
+          </>
+        )}
         <nav className="login-links" aria-label="خدمات سامانه">
           <Link href="/bank"><Icon name="book" /> بانک پرسش‌ها</Link>
           <Link href="/track"><Icon name="search" /> پیگیری با کد</Link>
