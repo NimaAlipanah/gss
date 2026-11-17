@@ -26,18 +26,6 @@ import { resolvePortalLoginBranding } from '../lib/portalLoginBranding';
 const API_LOGIN = '/api/v1/sso/login';
 const API_AUTH_CONFIG = '/api/v1/sso/auth-config';
 
-/** فقط dev — بدون fetch در runtime؛ شماره‌ها از scripts/campaign/fake-data.mjs */
-const DEV_ACCOUNTS = [
-  { phone: "09120000001", label: "مدیر سامانه — همه نقش‌ها", roles: ["app-manager","director","expert","expert-province","teacher","public"] },
-  { phone: "09120000002", label: "کارشناس ستاد + مدیرکل", roles: ["expert","director"] },
-  { phone: "09120000003", label: "کارشناس استان", roles: ["expert-province"] },
-  { phone: "09120000004", label: "کارشناس منطقه", roles: ["expert-province"] },
-  { phone: "09120000006", label: "ممیز", roles: ["auditor"] },
-  { phone: "09120000007", label: "کارشناس مدرسه", roles: ["expert"] },
-  { phone: "09120000009", label: "عموم", roles: ["public"] },
-] as const;
-const DEV_PASSWORD = "Campaign@1405";
-
 /**
  * مقصد بعد از لاگین با رمز (لوکال چندپورت): اگر returnUrl مطلق و روی host دیگر باشد
  * (مثلاً 3033 در حالی که MF-SSO روی 5176 است) نباید به path نسبی تبدیل شود؛
@@ -68,7 +56,6 @@ function DevPasswordLoginForm({
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
-  const formRef = useRef<HTMLFormElement>(null);
 
   const externalProviders = authConfig?.externalProviders ?? [];
   const showExternalProviders = externalProviders.length > 0;
@@ -122,7 +109,6 @@ function DevPasswordLoginForm({
       }}
     >
       <Paper
-        ref={formRef}
         elevation={2}
         component="form"
         onSubmit={handleSubmit}
@@ -190,29 +176,6 @@ function DevPasswordLoginForm({
         >
           {loading ? 'در حال ورود...' : 'ورود با رمز عبور'}
         </Button>
-        <Divider sx={{ my: 3 }}>ورود سریع تستی (فقط محیط توسعه)</Divider>
-        <Stack spacing={1}>
-          {DEV_ACCOUNTS.map((acc) => (
-            <Button
-              key={acc.phone}
-              variant="outlined"
-              size="small"
-              fullWidth
-              disabled={loading}
-              onClick={() => {
-                setCellphone(acc.phone);
-                setPassword(DEV_PASSWORD);
-                setError(null);
-                // submit برنامه‌ای با همان handleSubmit — redirect از طریق returnUrl حفظ می‌شود
-                requestAnimationFrame(() => {
-                  formRef.current?.requestSubmit();
-                });
-              }}
-            >
-              {`${acc.label} (${acc.roles.join(' + ')}) — ${acc.phone}`}
-            </Button>
-          ))}
-        </Stack>
       </Paper>
     </Box>
   );
