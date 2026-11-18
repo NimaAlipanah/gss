@@ -41,9 +41,9 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   if (init.body && !(init.body instanceof FormData) && !headers.has("Content-Type")) {
     headers.set("Content-Type", "application/json");
   }
-  // مرورگر همان‌origin است (پورت خود MF، بدون پروکسی Gateway)؛ مسیر `/api/...` را دست نمی‌زنیم
-  // تا route handler سمت Next (`app/api/[...path]`) آن را به Gateway پروکسی کند.
-  const res = await fetch(path, { ...init, headers });
+  // مسیر `/api/...` همان‌origin می‌ماند؛ Vite به Gateway پروکسی می‌کند.
+  // Cookie `_lsr` با credentials:include (بدون Bearer جعلی برای سشن Shell).
+  const res = await fetch(path, { ...init, headers, credentials: init.credentials ?? "include" });
   const text = await res.text();
   let data: Record<string, unknown> | null = null;
   if (text) {
@@ -72,8 +72,11 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
 
 export async function downloadFile(path: string, filename: string) {
   const token = getToken();
-  // همان سیاست api(): در مرورگر مسیر `/api/...` باقی می‌ماند تا از پروکسی Next به Gateway برود.
-  const response = await fetch(path, { headers: token ? { Authorization: `Bearer ${token}` } : {} });
+  // همان سیاست api(): مسیر `/api/...` + cookie session از طریق Vite → Gateway.
+  const response = await fetch(path, {
+    credentials: "include",
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+  });
   if (!response.ok) {
     const body = await response.json().catch(() => null);
     throw new Error(body?.message || "دریافت فایل انجام نشد.");
