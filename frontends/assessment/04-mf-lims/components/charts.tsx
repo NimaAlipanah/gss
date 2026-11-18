@@ -7,7 +7,8 @@ type Slice = { label: string; value: number; color?: string };
 type Point = { label: string; value: number };
 type LinePoint = { x: string; y: number };
 
-const PALETTE = ["#0c2340", "#0c5c58", "#a6853f", "#8d2436", "#2f5d9f", "#146b45", "#8a5a12", "#5c6b7c"];
+/** LIMS institutional palette — teal lead, gold rare, muted support. */
+const PALETTE = ["#0F3D3E", "#165253", "#B48A3E", "#8d2436", "#3d6b6c", "#146b45", "#8a5a12", "#5d6b7c"];
 
 export type Chart = { type: string; slices?: Slice[]; points?: Point[]; series?: { name: string; points: LinePoint[] }[]; value?: number; label?: string; axes?: Point[] };
 
@@ -22,6 +23,10 @@ export function ChartView({ chart }: { chart: Chart | null }) {
   return <p className="chart-empty">داده‌ای برای نمایش در این نمودار وجود ندارد.</p>;
 }
 
+function sliceColor(item: Slice, index: number) {
+  return item.color || PALETTE[index % PALETTE.length];
+}
+
 function Pie({ slices }: { slices: Slice[] }) {
   const [hovered, setHovered] = useState<number | null>(null);
   const [focused, setFocused] = useState<number | null>(null);
@@ -30,47 +35,86 @@ function Pie({ slices }: { slices: Slice[] }) {
   const slice = active === null ? undefined : slices[active];
   const total = slices.reduce((sum, item) => sum + item.value, 0);
   let angle = -90;
+  const gap = 2.2;
+  const cx = 90;
+  const cy = 90;
+  const r = 68;
+  const baseW = 22;
+  const activeW = 28;
 
   return (
     <div className="chart-pie">
-      <div className="donut">
-        <svg className="chart" viewBox="0 0 160 160" aria-hidden="true">
-          <circle cx="80" cy="80" r="62" fill="none" stroke="#e9eff2" strokeWidth="19" />
+      <div className="donut" role="img" aria-label={slice ? `${slice.label}: ${toFaDigits(slice.value)}` : `کل استعلام‌ها: ${toFaDigits(total)}`}>
+        <svg className="chart" viewBox="0 0 180 180" aria-hidden="true">
+          <circle cx={cx} cy={cy} r={r} fill="none" stroke="#e8eef0" strokeWidth={baseW} />
           {slices.map((item, index) => {
-            if (item.value <= 0) return null;
-            const sweep = item.value / total * 360;
+            if (item.value <= 0 || !total) return null;
+            const sweep = (item.value / total) * 360;
             const start = angle;
             angle += sweep;
+            const drawn = sweep >= 360 ? 360 : Math.max(0.6, sweep - gap);
+            const rest = 360 - drawn;
+            const isOn = active === index;
             return (
-              <circle key={item.label} cx="80" cy="80" r="62" pathLength="360" fill="none"
-                stroke={item.color || PALETTE[index % PALETTE.length]} strokeWidth={active === index ? 24 : 19}
-                strokeDasharray={sweep === 360 ? undefined : `${Math.max(0.5, sweep - 1.5)} ${360 - Math.max(0.5, sweep - 1.5)}`}
-                transform={`rotate(${start} 80 80)`} className={`donut-segment ${active !== null && active !== index ? "dim" : ""}`}
+              <circle
+                key={item.label}
+                cx={cx}
+                cy={cy}
+                r={r}
+                pathLength="360"
+                fill="none"
+                stroke={sliceColor(item, index)}
+                strokeWidth={isOn ? activeW : baseW}
+                strokeLinecap="butt"
+                strokeDasharray={sweep >= 360 ? undefined : `${drawn} ${rest}`}
+                transform={`rotate(${start} ${cx} ${cy})`}
+                className={`donut-segment${active !== null && !isOn ? " dim" : ""}${isOn ? " on" : ""}`}
                 onPointerEnter={(event) => { if (event.pointerType !== "touch") setHovered(index); }}
                 onPointerLeave={() => setHovered(null)}
-                onClick={() => setSelected(selected === index ? null : index)} />
+                onClick={() => setSelected(selected === index ? null : index)}
+              />
             );
           })}
         </svg>
         <div className="donut-value">
-          <strong>{toFaDigits(slice?.value ?? total)}</strong>
+          <strong className="tabular">{toFaDigits(slice?.value ?? total)}</strong>
           <span>{slice?.label ?? "کل استعلام‌ها"}</span>
-          {slice && <small>{toFaDigits(total ? Math.round(slice.value / total * 100) : 0)}٪ از کل</small>}
+          {slice ? (
+            <small>{toFaDigits(total ? Math.round((slice.value / total) * 100) : 0)}٪ از کل</small>
+          ) : (
+            <small>مجموع وضعیت‌ها</small>
+          )}
         </div>
       </div>
       <ul className="chart-legend" aria-label="وضعیت و تعداد استعلام‌ها">
-        {slices.map((item, index) => (
-          <li key={item.label}>
-            <button type="button" className={active === index ? "active" : undefined} aria-pressed={selected === index}
-              onPointerEnter={(event) => { if (event.pointerType !== "touch") setHovered(index); }}
-              onPointerLeave={() => setHovered(null)} onFocus={(event) => { if (event.currentTarget.matches(":focus-visible")) setFocused(index); }}
-              onBlur={() => setFocused(null)} onClick={() => setSelected(selected === index ? null : index)}>
-              <i className="chart-swatch" aria-hidden="true" style={{ background: item.color || PALETTE[index % PALETTE.length] }} />
-              <span>{item.label}</span>
-              <strong>{toFaDigits(item.value)}</strong>
-            </button>
-          </li>
-        ))}
+        {slices.map((item, index) => {
+          const pct = total ? Math.round((item.value / total) * 100) : 0;
+          const color = sliceColor(item, index);
+          return (
+            <li key={item.label}>
+              <button
+                type="button"
+                className={active === index ? "active" : undefined}
+                aria-pressed={selected === index}
+                onPointerEnter={(event) => { if (event.pointerType !== "touch") setHovered(index); }}
+                onPointerLeave={() => setHovered(null)}
+                onFocus={(event) => { if (event.currentTarget.matches(":focus-visible")) setFocused(index); }}
+                onBlur={() => setFocused(null)}
+                onClick={() => setSelected(selected === index ? null : index)}
+              >
+                <i className="chart-swatch" aria-hidden="true" style={{ background: color }} />
+                <span className="chart-legend-label">{item.label}</span>
+                <span className="chart-legend-meta">
+                  <strong className="tabular">{toFaDigits(item.value)}</strong>
+                  <em className="tabular">{toFaDigits(pct)}٪</em>
+                </span>
+                <span className="chart-legend-bar" aria-hidden>
+                  <i style={{ width: `${pct}%`, background: color }} />
+                </span>
+              </button>
+            </li>
+          );
+        })}
       </ul>
     </div>
   );

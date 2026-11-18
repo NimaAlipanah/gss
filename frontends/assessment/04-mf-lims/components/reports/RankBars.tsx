@@ -23,7 +23,7 @@ export function RankBars({ items, maxItems = 6 }: Props) {
         return (
           <li key={`${item.label}-${index}`} className={hero ? "rd-rank-item hero" : "rd-rank-item"}>
             <div className="rd-rank-meta">
-              <span className="rd-rank-num tabular">{toFaDigits(index + 1)}</span>
+              <span className={`rd-rank-num tabular${hero ? " gold" : ""}`}>{toFaDigits(index + 1)}</span>
               <span className="rd-rank-name" title={item.label}>{item.label}</span>
               <strong className="rd-rank-val tabular">{toFaDigits(item.value)}</strong>
             </div>

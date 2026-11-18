@@ -19,11 +19,11 @@ export function TrendLineChart({ chart }: { chart: Chart }) {
 
   const max = Math.max(1, ...pts.map((p) => p.y));
   const vbW = 560;
-  const vbH = 200;
+  const vbH = 248;
   const padL = 36;
   const padR = 16;
-  const padT = 18;
-  const padB = 36;
+  const padT = 20;
+  const padB = 38;
   const plotW = vbW - padL - padR;
   const plotH = vbH - padT - padB;
   const step = pts.length > 1 ? plotW / (pts.length - 1) : 0;

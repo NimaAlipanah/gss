@@ -84,10 +84,11 @@ export default function ReportsHome() {
 
   return (
     <div className="rd-page">
-      <div className="page-head rd-head">
-        <div>
+      <header className="rd-hero">
+        <div className="rd-hero-copy">
+          <p className="rd-hero-kicker">سامانه استعلامات حقوقی · نمای اجرایی</p>
           <h2>گزارش‌ها و تحلیل عملکرد</h2>
-          <p>داشبورد مدیریتی، پایش شاخص‌های کلیدی و گزارش‌های تحلیلی سامانه استعلامات حقوقی</p>
+          <p>پایش حجم پرونده، پایبندی به مهلت، سرعت پاسخ و ریسک نقض — بر اساس دادهٔ رسمی سال انتخابی</p>
         </div>
         <div className="rd-toolbar">
           <label className="rd-year">
@@ -101,15 +102,17 @@ export default function ReportsHome() {
           </label>
           <p className="rd-toolbar-hint hint">خروجی Excel/CSV و چاپ در صفحهٔ هر گزارش</p>
         </div>
-      </div>
+      </header>
 
       {dash.loading && !dash.data ? <DashSkeleton /> : null}
       {dash.error && !dash.data ? <ErrorBox message={dash.error} onRetry={dash.reload} /> : null}
 
       {dash.data ? (
         <>
+          <p className="rd-tier-label">شاخص‌های کلیدی عملکرد</p>
           <section className="rd-kpis" aria-label="شاخص‌های کلیدی">
             <KpiTile
+              index="۰۱"
               label="کل استعلام‌های ثبت‌شده"
               value={total}
               href={detail("G1")}
@@ -117,8 +120,9 @@ export default function ReportsHome() {
               sparkline={spark}
               delta={delta}
             />
-            <SlaRadial value={sla} href={detail("SLA")} />
+            <SlaRadial index="۰۲" value={sla} href={detail("SLA")} />
             <KpiTile
+              index="۰۳"
               label="میانگین زمان پاسخ‌گویی"
               value={avgDays}
               unit="روز"
@@ -126,6 +130,7 @@ export default function ReportsHome() {
               linkLabel="جزئیات G5"
             />
             <KpiTile
+              index="۰۴"
               label="در معرض نقض مهلت"
               value={atRisk}
               href={detail("G5B")}
@@ -134,8 +139,9 @@ export default function ReportsHome() {
             />
           </section>
 
+          <p className="rd-tier-label">روند و ترکیب وضعیت</p>
           <section className="rd-row rd-row-12" aria-label="جریان و وضعیت">
-            <article className="rd-card rd-span-7">
+            <article className="rd-card rd-card-accent rd-span-7">
               <div className="rd-card-head">
                 <div>
                   <h3>روند ثبت استعلام‌ها</h3>
@@ -165,6 +171,7 @@ export default function ReportsHome() {
             </article>
           </section>
 
+          <p className="rd-tier-label">علل رد و بار کارشناسان</p>
           <section className="rd-row rd-row-12" aria-label="علل و عملکرد">
             <article className="rd-card rd-span-6">
               <div className="rd-card-head">
@@ -209,6 +216,7 @@ export default function ReportsHome() {
 
           <section className="rd-catalog" aria-label="گزارش‌های تفصیلی">
             <div className="rd-catalog-head">
+              <p className="rd-tier-label">کاتالوگ گزارش‌ها</p>
               <h3>گزارش‌های تفصیلی و خروجی جدولی</h3>
               <p>دسترسی به همه گزارش‌های تخصصی؛ فیلتر کامل و خروجی در صفحهٔ هر گزارش</p>
             </div>

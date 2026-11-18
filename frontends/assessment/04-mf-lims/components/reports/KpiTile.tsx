@@ -14,9 +14,10 @@ type Props = {
   warn?: boolean;
   sparkline?: number[];
   delta?: KpiDelta | null;
+  index?: string;
 };
 
-export function KpiTile({ label, value, unit, href, linkLabel, warn, sparkline, delta }: Props) {
+export function KpiTile({ label, value, unit, href, linkLabel, warn, sparkline, delta, index }: Props) {
   const empty = value == null;
   const display = empty ? "—" : toFaDigits(value);
   const showSpark = Boolean(sparkline && sparkline.length >= 2 && !warn);
@@ -24,7 +25,10 @@ export function KpiTile({ label, value, unit, href, linkLabel, warn, sparkline, 
 
   return (
     <article className={`rd-kpi${warn ? " rd-kpi-warn" : ""}`}>
-      <span className="rd-kpi-label">{label}</span>
+      <div className="rd-kpi-top">
+        {index ? <span className="rd-kpi-index" aria-hidden>{index}</span> : null}
+        <span className="rd-kpi-label">{label}</span>
+      </div>
       <div className="rd-kpi-main">
         <strong className="rd-kpi-value tabular">
           {display}
@@ -41,14 +45,14 @@ export function KpiTile({ label, value, unit, href, linkLabel, warn, sparkline, 
         ) : null}
       </div>
       {showSpark && sparkline ? <Sparkline values={sparkline} /> : null}
-      <Link className="rd-kpi-link" href={href}>{linkLabel}</Link>
+      <Link className="rd-kpi-cta" href={href}>{linkLabel}</Link>
     </article>
   );
 }
 
 function Sparkline({ values }: { values: number[] }) {
-  const w = 120;
-  const h = 28;
+  const w = 140;
+  const h = 36;
   const max = Math.max(1, ...values);
   const min = Math.min(...values);
   const span = Math.max(1, max - min);
@@ -56,17 +60,19 @@ function Sparkline({ values }: { values: number[] }) {
   const pts = values
     .map((v, i) => {
       const x = values.length === 1 ? w / 2 : i * step;
-      const y = h - ((v - min) / span) * (h - 4) - 2;
+      const y = h - ((v - min) / span) * (h - 6) - 3;
       return `${x},${y}`;
     })
     .join(" ");
+  const area = `0,${h} ${pts} ${w},${h}`;
 
   return (
     <svg className="rd-kpi-spark" viewBox={`0 0 ${w} ${h}`} aria-hidden>
+      <polygon fill="currentColor" opacity="0.12" points={area} />
       <polyline
         fill="none"
         stroke="currentColor"
-        strokeWidth="1.75"
+        strokeWidth="2"
         strokeLinejoin="round"
         strokeLinecap="round"
         points={pts}
