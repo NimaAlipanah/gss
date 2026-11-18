@@ -13,6 +13,7 @@ import SuccessPage from "@/app/(panel)/inquiries/new/success/page";
 import MyInquiriesPage from "@/app/(panel)/my/inquiries/page";
 import MyInquiryPage from "@/app/(panel)/my/inquiries/[id]/page";
 import ExpertInboxPage from "@/app/(panel)/expert/inbox/page";
+import ExpertOutboxPage from "@/app/(panel)/expert/outbox/page";
 import ExpertNewPage from "@/app/(panel)/expert/inquiries/new/page";
 import ExpertInquiryPage from "@/app/(panel)/expert/inquiries/[id]/page";
 import ExpertCommentsPage from "@/app/(panel)/expert/comments/page";
@@ -54,6 +55,7 @@ export function App() {
               <Route path="/my/inquiries" element={<MyInquiriesPage />} />
               <Route path="/my/inquiries/:id" element={<MyInquiryPage />} />
               <Route path="/expert/inbox" element={<ExpertInboxPage />} />
+              <Route path="/expert/outbox" element={<ExpertOutboxPage />} />
               <Route path="/expert/inquiries/new" element={<ExpertNewPage />} />
               <Route path="/expert/inquiries/:id" element={<ExpertInquiryPage />} />
               <Route path="/expert/comments" element={<ExpertCommentsPage />} />

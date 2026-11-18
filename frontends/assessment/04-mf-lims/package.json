@@ -6,7 +6,7 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "test": "tsx --test src/legacy/legacyGateway.test.ts src/data/defaultFaqs.test.ts",
+    "test": "tsx --test src/legacy/legacyGateway.test.ts src/data/defaultFaqs.test.ts lib/committedSearch.test.ts lib/completedWordCount.test.ts lib/inflightGet.test.ts",
     "dev:next": "next dev -p 43123 -H 0.0.0.0",
     "build:next": "next build",
     "start": "next start -p 43123 -H 0.0.0.0"
@@ -14,6 +14,7 @@
   "dependencies": {
     "@fontsource/vazirmatn": "^5.2.8",
     "@lims/shared": "*",
+    "framer-motion": "^14.14.0",
     "next": "^15.1.6",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",

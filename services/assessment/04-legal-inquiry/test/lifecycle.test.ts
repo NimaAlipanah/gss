@@ -69,7 +69,7 @@ async function rowVersion(token: string, id: string): Promise<number> {
 
 describe("inquiry lifecycle", () => {
   it("runs registration, review, approval, publication and a comment", async () => {
-    const teacher = await login("teacher");
+    const teacher = await login("cultural");
     const expert = await login("expert");
     const director = await login("director");
     const admin = await login("admin");

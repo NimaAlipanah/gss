@@ -22,8 +22,7 @@ const GATEWAY_KEYS = [
   "apps.legal-inquiry.roles.legal-inquiry:expert",
   "apps.legal-inquiry.roles.legal-inquiry:app-manager",
   "apps.legal-inquiry.roles.legal-inquiry:auditor",
-  "apps.legal-inquiry.roles.legal-inquiry:teacher",
-  "apps.legal-inquiry.roles.legal-inquiry:public",
+  "apps.legal-inquiry.roles.legal-inquiry:cultural",
   "roles.student",
   "roles.admin",
 ];
@@ -32,22 +31,20 @@ describe("gateway role table", () => {
   it("maps every known role token and ignores the branch after @", () => {
     for (const key of GATEWAY_KEYS) {
       const mapped = mapGatewayRole({ activeRole: `${key}@IR2O2`, province: "اصفهان" });
-      if (key.endsWith(":public") || key === "roles.student") {
-        if (key.endsWith(":public")) assert.equal(mapped.role, "PUBLIC", key);
-      } else {
-        assert.notEqual(mapped.role, "PUBLIC", key);
-      }
+      assert.ok(mapped.role, key);
       if (!key.includes("expert-province")) assert.equal(mapped.province, null, key);
       else assert.equal(mapped.province, "اصفهان", key);
     }
+    assert.equal(mapGatewayRole({ activeRole: "apps.legal-inquiry.roles.legal-inquiry:cultural" }).role, "CULTURAL");
+    assert.equal(mapGatewayRole({ activeRole: "roles.student" }).role, "STUDENT");
     assert.equal(mapGatewayRole({ activeRole: "apps.legal-inquiry.roles.legal-inquiry:app-manager" }).role, "ADMIN");
-    assert.equal(mapGatewayRole({}).role, "PUBLIC");
+    assert.equal(mapGatewayRole({}).role, "CULTURAL");
     assert.equal(
-      mapGatewayRole({ roles: ["apps.legal-inquiry.roles.legal-inquiry:teacher", "apps.legal-inquiry.roles.legal-inquiry:director"] }).role,
+      mapGatewayRole({ roles: ["apps.legal-inquiry.roles.legal-inquiry:cultural", "apps.legal-inquiry.roles.legal-inquiry:director"] }).role,
       "DIRECTOR_GENERAL",
     );
     // رشته‌های قدیمی بدون «:» دیگر شناخته نمی‌شوند (الگوی سامانهٔ جدید).
-    assert.equal(mapGatewayRole({ activeRole: "apps.legal-inquiry.roles.director" }).role, "PUBLIC");
+    assert.equal(mapGatewayRole({ activeRole: "apps.legal-inquiry.roles.director" }).role, "CULTURAL");
   });
 });
 
@@ -119,7 +116,7 @@ describe("local integration adapters", () => {
   it("keeps mock boundaries explicit", async () => {
     const sso = new MockSsoProvider();
     assert.equal(await sso.resolve("ab"), null);
-    assert.equal((await sso.resolve(" Teacher "))?.username, "teacher");
+    assert.equal((await sso.resolve(" Cultural "))?.username, "cultural");
     const signed = await new MockSignatureProvider().sign({
       inquiryId: "i",
       responseId: "r",

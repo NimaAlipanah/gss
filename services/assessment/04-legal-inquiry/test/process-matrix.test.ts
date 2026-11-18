@@ -158,9 +158,9 @@ describe("process matrix over HTTP", { concurrency: 1 }, () => {
     assert.equal(unknown.status, 401);
     const missing = await call(null, "/api/auth/login", { method: "POST", body: JSON.stringify({ username: "ghostuser" }) });
     assert.equal(missing.status, 403);
-    const token = await login("teacher");
+    const token = await login("cultural");
     const me = await call(token, "/api/auth/me");
-    assert.equal(me.data.role, "TEACHER");
+    assert.equal(me.data.role, "CULTURAL");
     const bad = await captcha();
     const rejected = await call(token, "/api/inquiries", {
       method: "POST",
@@ -185,7 +185,7 @@ describe("process matrix over HTTP", { concurrency: 1 }, () => {
   });
 
   it("withdraws only before acceptance and keeps the case out of the bank", async () => {
-    const teacher = await login("teacher");
+    const teacher = await login("cultural");
     const expert = await login("expert");
     const inquiry = await createInquiry(teacher);
     const stranger = await call(await login("student"), `/api/inquiries/${inquiry.id}/withdraw`, {
@@ -223,7 +223,7 @@ describe("process matrix over HTTP", { concurrency: 1 }, () => {
   });
 
   it("rejects at intake, hides the draft from the auditor, and blocks another province", async () => {
-    const teacher = await login("teacher");
+    const teacher = await login("cultural");
     const expert = await login("expert");
     const auditor = await login("auditor");
     const expert2 = await login("expert2");
@@ -283,7 +283,7 @@ describe("process matrix over HTTP", { concurrency: 1 }, () => {
 
   it("registers F01, blocks a bad file, and reuses an idempotency key", async () => {
     const expert = await login("expert");
-    const teacher = await login("teacher");
+    const teacher = await login("cultural");
     const f01 = await call(expert, "/api/inquiries/f01", {
       method: "POST",
       body: JSON.stringify({
@@ -395,7 +395,7 @@ describe("process matrix over HTTP", { concurrency: 1 }, () => {
   });
 
   it("warns on a duplicate subject and a copied published question", async () => {
-    const teacher = await login("teacher");
+    const teacher = await login("cultural");
     const expert = await login("expert");
     const director = await login("director");
     const sameSubject = subject("تکرار هفت‌روزه");
@@ -445,7 +445,7 @@ describe("process matrix over HTTP", { concurrency: 1 }, () => {
 
   it("refers inside the flag, then unpublishes, republishes, and archives", async () => {
     const admin = await login("admin");
-    const teacher = await login("teacher");
+    const teacher = await login("cultural");
     const expert = await login("expert");
     const director = await login("director");
     const before = await call(admin, "/api/admin/settings");
@@ -569,7 +569,7 @@ describe("process matrix over HTTP", { concurrency: 1 }, () => {
 
   it("holds publication when the signature probe fails once", async () => {
     const admin = await login("admin");
-    const teacher = await login("teacher");
+    const teacher = await login("cultural");
     const expert = await login("expert");
     const director = await login("director");
     const inquiry = await createInquiry(teacher, { subject: subject("امضای ناموفق") });
@@ -630,7 +630,7 @@ describe("process matrix over HTTP", { concurrency: 1 }, () => {
       where: { userId: "user_citizen", createdAt: { gte: new Date(Date.now() - 24 * 3600_000) } },
       data: { createdAt: new Date(Date.now() - 48 * 3600_000) },
     });
-    const teacher = await login("teacher");
+    const teacher = await login("cultural");
     const citizen = await login("citizen");
     const student = await login("student");
     const expert = await login("expert");
@@ -733,7 +733,7 @@ describe("process matrix over HTTP", { concurrency: 1 }, () => {
   });
 
   it("serves the applicant dashboard, staff reports, categories, and the audit chain", async () => {
-    const teacher = await login("teacher");
+    const teacher = await login("cultural");
     const expert = await login("expert");
     const director = await login("director");
     const admin = await login("admin");

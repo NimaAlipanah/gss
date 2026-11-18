@@ -207,18 +207,18 @@ export class InquiryController {
   }
 
   @Post("categories")
-  createCategory(@CurrentUser() user: AuthUser, @Body() body: unknown) {
-    return this.categories.create(user, parse(categorySchema, body));
+  createCategory(@CurrentUser() user: AuthUser, @Body() body: unknown, @Req() req: Request) {
+    return this.categories.create(user, parse(categorySchema, body), metaOf(req));
   }
 
   @Put("categories/:id")
-  updateCategory(@CurrentUser() user: AuthUser, @Param("id") id: string, @Body() body: unknown) {
-    return this.categories.update(user, id, parse(categorySchema.partial(), body));
+  updateCategory(@CurrentUser() user: AuthUser, @Param("id") id: string, @Body() body: unknown, @Req() req: Request) {
+    return this.categories.update(user, id, parse(categorySchema.partial(), body), metaOf(req));
   }
 
   @Post("categories/:id/delete")
-  deleteCategory(@CurrentUser() user: AuthUser, @Param("id") id: string) {
-    return this.categories.remove(user, id);
+  deleteCategory(@CurrentUser() user: AuthUser, @Param("id") id: string, @Req() req: Request) {
+    return this.categories.remove(user, id, metaOf(req));
   }
 }
 

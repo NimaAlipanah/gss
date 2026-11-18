@@ -21,8 +21,7 @@ VALUES (
       "apps.legal-inquiry.roles.legal-inquiry:expert": { "legal-inquiry": "write" },
       "apps.legal-inquiry.roles.legal-inquiry:expert-province": { "legal-inquiry": "write" },
       "apps.legal-inquiry.roles.legal-inquiry:app-manager": { "legal-inquiry": "write" },
-      "apps.legal-inquiry.roles.legal-inquiry:teacher": { "legal-inquiry": "write" },
-      "apps.legal-inquiry.roles.legal-inquiry:public": { "legal-inquiry": "write" },
+      "apps.legal-inquiry.roles.legal-inquiry:cultural": { "legal-inquiry": "write" },
       "roles.student": { "legal-inquiry": "write" },
       "roles.admin": { "legal-inquiry": "write" }
     }

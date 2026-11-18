@@ -1,7 +1,6 @@
 import { Body, Controller, Get, Param, Post, Put, Query, Req, Res } from "@nestjs/common";
 import { Request, Response } from "express";
 import { createReadStream } from "fs";
-import { Role, ROLES, ROLE_LABELS } from "@lims/shared";
 import { PrismaService } from "../common/prisma.service";
 import { DomainError } from "../common/errors";
 import { AuthUser, CurrentUser, metaOf, Public, Roles } from "../common/request";
@@ -11,6 +10,7 @@ import { InquiryService } from "../inquiry/inquiry.service";
 import { SlaService } from "../sla/sla.service";
 import { FileService } from "../files/file.service";
 import { CryptoService } from "../common/crypto.service";
+import { RoleAssignService } from "./roleAssign.service";
 
 @Controller("api")
 export class AdminController {
@@ -22,6 +22,7 @@ export class AdminController {
     private readonly files: FileService,
     private readonly crypto: CryptoService,
     private readonly sla: SlaService,
+    private readonly roleAssign: RoleAssignService,
   ) {}
 
   @Public()
@@ -130,40 +131,55 @@ export class AdminController {
   }
 
   @Roles("ADMIN")
-  @Put("admin/users/:id")
-  async updateUser(
+  @Get("admin/roles/catalog")
+  roleCatalog() {
+    return this.roleAssign.catalog();
+  }
+
+  @Roles("ADMIN")
+  @Get("admin/roles/provinces")
+  roleProvinces() {
+    return this.roleAssign.provinces();
+  }
+
+  @Roles("ADMIN")
+  @Get("admin/roles/assignments")
+  roleAssignments() {
+    return this.roleAssign.listAssignments();
+  }
+
+  @Roles("ADMIN")
+  @Get("admin/roles/lookup")
+  roleLookup(@Query("nationalCode") nationalCode = "") {
+    return this.roleAssign.lookup(nationalCode);
+  }
+
+  @Roles("ADMIN")
+  @Post("admin/roles/assign")
+  async roleAssignPost(
     @CurrentUser() actor: AuthUser,
-    @Param("id") id: string,
-    @Body() body: { role?: Role; scope?: "NATIONAL" | "PROVINCE"; province?: string | null; active?: boolean },
+    @Body() body: { nationalCode?: string; roleKey?: string; orRandId?: string; orPath?: string },
     @Req() req: Request,
   ) {
-    if (!body.role || !ROLES.includes(body.role)) throw new DomainError("نقش معتبر نیست", 400, "VALIDATION");
-    if (id === actor.id && body.role !== "ADMIN") throw new DomainError("نقش مدیر فعلی را نمی‌توانید بردارید", 400, "ADMIN");
-    const admins = await this.prisma.user.count({ where: { role: "ADMIN", active: true, id: { not: id } } });
-    if (admins === 0 && (body.role !== "ADMIN" || body.active === false)) {
-      throw new DomainError("دست‌کم یک مدیر سیستم فعال باید بماند", 400, "ADMIN");
-    }
-    const user = await this.prisma.user.update({
-      where: { id },
-      data: {
-        role: body.role,
-        scope: body.scope ?? "NATIONAL",
-        province: body.province ?? null,
-        active: body.active ?? true,
-      },
+    if (!body.nationalCode || !body.roleKey) throw new DomainError("کد ملی و نقش الزامی است", 400, "VALIDATION");
+    const result = await this.roleAssign.assign({
+      nationalCode: body.nationalCode,
+      roleKey: body.roleKey,
+      orRandId: body.orRandId,
+      orPath: body.orPath,
     });
     await this.prisma.$transaction((tx) =>
       this.audit.record(tx, {
         actionType: "ROLE_CHANGE",
         userId: actor.id,
-        entity: "User",
-        entityId: id,
+        entity: "UproProfile",
+        entityId: result.person.randId,
         ip: metaOf(req).ip,
         correlationId: metaOf(req).correlationId,
-        payload: { role: user.role, active: user.active },
+        payload: { branch: result.role.branch, nationalCode: result.person.natcode },
       }),
     );
-    return { id: user.id, role: user.role, roleLabel: ROLE_LABELS[user.role as Role] };
+    return result;
   }
 
   @Roles("ADMIN")

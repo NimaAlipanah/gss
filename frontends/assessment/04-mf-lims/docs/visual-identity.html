@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>LIMS — هویت بصری (استاندارد پیشنهادی)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --navy: #0F3D3E;
+      --navy-2: #165253;
+      --ink: #1b2430;
+      --muted: #5d6b7c;
+      --line: #E2E8F0;
+      --paper: #F8FAFC;
+      --card: #FFFFFF;
+      --teal: #0F3D3E;
+      --teal-2: #165253;
+      --teal-soft: #e6f1f1;
+      --gold: #B48A3E;
+      --gold-soft: #f8f1de;
+      --gold-check: #E5C17B;
+      --danger: #8d2436;
+      --danger-soft: #f8e8eb;
+      --ok: #146b45;
+      --ok-soft: #e6f5ee;
+      --warn: #8a5a12;
+      --warn-soft: #fbf3e3;
+      --orange: #c45c26;
+      --orange-soft: #fff1e8;
+      --shadow: 0 10px 28px rgba(15, 61, 62, 0.07);
+      --shadow-pop: 0 12px 32px -8px rgba(15, 61, 62, 0.16);
+      --radius: 12px;
+      --radius-lg: 16px;
+      --focus-gold: 0 0 0 2px #fff, 0 0 0 4px var(--gold);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Vazirmatn, Tahoma, sans-serif;
+      background: var(--paper);
+      color: var(--ink);
+      line-height: 1.75;
+    }
+    .wrap { max-width: 980px; margin: 0 auto; padding: 32px 20px 64px; }
+    h1 { margin: 0 0 8px; font-size: 1.6rem; color: var(--navy); }
+    .lead { color: var(--muted); margin: 0 0 28px; max-width: 62ch; }
+    .banner {
+      display: flex; gap: 12px; align-items: flex-start;
+      padding: 14px 16px; border-radius: var(--radius);
+      background: var(--teal-soft); border: 1px solid color-mix(in srgb, var(--navy) 12%, transparent);
+      margin-bottom: 28px; font-size: 0.92rem;
+    }
+    .banner strong { color: var(--navy); }
+    section {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow);
+      padding: 22px 22px 18px;
+      margin-bottom: 18px;
+    }
+    section h2 {
+      margin: 0 0 6px;
+      font-size: 1.05rem;
+      color: var(--navy);
+    }
+    section p.hint { margin: 0 0 16px; color: var(--muted); font-size: 0.85rem; }
+    .grid { display: grid; gap: 12px; }
+    .grid.cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .grid.cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .grid.cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    @media (max-width: 720px) {
+      .grid.cols-4, .grid.cols-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    .swatch {
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      overflow: hidden;
+      background: #fff;
+    }
+    .swatch .chip { height: 64px; }
+    .swatch .meta { padding: 10px 12px; font-size: 0.78rem; }
+    .swatch .meta b { display: block; font-size: 0.86rem; color: var(--ink); }
+    .swatch code { color: var(--muted); font-family: ui-monospace, Consolas, monospace; font-size: 0.72rem; }
+    .type-row {
+      display: grid; grid-template-columns: 120px 1fr; gap: 12px;
+      align-items: baseline; padding: 10px 0; border-bottom: 1px solid #f1f5f9;
+    }
+    .type-row:last-child { border-bottom: 0; }
+    .type-row .tag { font-size: 0.72rem; color: var(--muted); font-weight: 600; }
+    .btn-row, .badge-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      height: 40px; padding: 0 16px; border-radius: 12px; border: 1px solid transparent;
+      font: inherit; font-size: 0.875rem; font-weight: 700; cursor: default;
+    }
+    .btn.primary { background: var(--navy); color: #fff; }
+    .btn.primary-hover { background: #155254; color: #fff; }
+    .btn.gold { background: var(--gold); color: #fff; }
+    .btn.secondary { background: #fff; border-color: var(--line); color: #334155; font-weight: 500; }
+    .btn.ghost { background: transparent; color: var(--navy); border-color: transparent; }
+    .btn.disabled { background: #cbd5e1; color: #64748b; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 600;
+      border: 1px solid transparent;
+    }
+    .pill.ok { background: #ecfdf5; color: #047857; border-color: #a7f3d0; }
+    .pill.active { background: color-mix(in srgb, var(--navy) 10%, transparent); color: var(--navy); }
+    .pill.gold { background: var(--gold-soft); color: var(--gold); }
+    .tone {
+      width: 40px; height: 40px; border-radius: 10px;
+      display: inline-flex; align-items: center; justify-content: center; font-size: 0.7rem; font-weight: 700;
+    }
+    .tone-plum { background: #f3e8ef; color: #8b4570; }
+    .tone-amber { background: #fef3e6; color: #b45309; }
+    .tone-gold { background: var(--gold-soft); color: var(--gold); }
+    .tone-emerald { background: #e6f1f1; color: #0F3D3E; }
+    .tone-sky { background: #e8f3fb; color: #1d6fa5; }
+    .tone-teal { background: #e4f4f1; color: #0f766e; }
+    .tone-slate { background: #eef2f6; color: #475569; }
+    .card-demo {
+      border: 1px solid var(--line); border-radius: 12px; padding: 14px;
+      background: #fff; max-width: 320px;
+    }
+    .card-demo.active {
+      background: color-mix(in srgb, var(--navy) 3%, #fff);
+      border-color: var(--navy);
+      box-shadow: 0 0 0 1px color-mix(in srgb, var(--navy) 15%, transparent);
+    }
+    .option-active {
+      background: var(--navy); color: #fff; border-radius: 12px; padding: 12px 14px;
+      display: flex; justify-content: space-between; align-items: center; max-width: 340px;
+    }
+    .option-active .check { color: var(--gold-check); font-weight: 700; }
+    .do-dont { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    @media (max-width: 720px) { .do-dont { grid-template-columns: 1fr; } }
+    .box { border-radius: 12px; padding: 14px; border: 1px solid var(--line); font-size: 0.86rem; }
+    .box.do { background: var(--ok-soft); border-color: color-mix(in srgb, var(--ok) 25%, transparent); }
+    .box.dont { background: var(--danger-soft); border-color: color-mix(in srgb, var(--danger) 25%, transparent); }
+    .box h3 { margin: 0 0 8px; font-size: 0.9rem; }
+    .space-scale { display: flex; gap: 8px; align-items: end; flex-wrap: wrap; }
+    .space-scale span {
+      display: flex; flex-direction: column; align-items: center; gap: 6px;
+      font-size: 0.7rem; color: var(--muted);
+    }
+    .space-scale i {
+      display: block; background: var(--navy); border-radius: 4px; width: 28px;
+    }
+    table.tokens { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+    table.tokens th, table.tokens td {
+      text-align: right; padding: 8px 10px; border-bottom: 1px solid #f1f5f9;
+    }
+    table.tokens th { color: var(--muted); font-weight: 600; font-size: 0.75rem; }
+    .src { font-size: 0.78rem; color: var(--muted); margin-top: 24px; }
+    .src code { background: #fff; border: 1px solid var(--line); padding: 1px 6px; border-radius: 6px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>هویت بصری LIMS</h1>
+    <p class="lead">
+      استاندارد پیشنهادی طراحی بصری «سامانه استعلامات حقوقی» — استخراج‌شده از توکن‌های واقعی
+      <code>app/globals.css</code> و الگوهای Role Switcher. برای تصمیم‌گیری: آیا همین را Design Standard رسمی می‌کنیم؟
+    </p>
+
+    <div class="banner">
+      <div>
+        <strong>حکم کوتاه:</strong>
+        بله — پایهٔ استاندارد قابل‌ست است. هستهٔ رنگ/فونت/شعاع/سایه از قبل در CSS یکدست است.
+        شکاف‌ها: نام‌گذاری دوگانه (<code>--navy</code> و <code>--teal</code> یک رنگ‌اند)، بعضی رنگ‌های نقش فقط در سوییچر آمده، و هنوز Design Token formal (JSON/Figma) جدا نداریم.
+      </div>
+    </div>
+
+    <section>
+      <h2>۱. برند و لحن</h2>
+      <p class="hint">نهادی، حقوقی، آرام — emerald عمیق + طلای خاموش. نه استارتاپ بنفش، نه دارک‌مود، نه نئون.</p>
+      <div class="grid cols-2">
+        <div class="box do">
+          <h3>انجام بده</h3>
+          <ul>
+            <li>RTL کامل، Vazirmatn</li>
+            <li>Hierarchy واضح: عنوان پررنگ، متادیتا muted</li>
+            <li>Primary = emerald، Accent = gold</li>
+            <li>آیکون duotone نرم داخل badge مربعی/دایره‌ای</li>
+          </ul>
+        </div>
+        <div class="box dont">
+          <h3>نکن</h3>
+          <ul>
+            <li>Inter / Roboto / سیستم پیش‌فرض لاتین</li>
+            <li>گرادیان بنفش-ایندیگو، glow، شیشه‌ای</li>
+            <li>جعبهٔ طلایی سنگین برای کد سیستمی</li>
+            <li>متن خطای خام SQL/API به کاربر</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2>۲. پالت اصلی (از :root)</h2>
+      <p class="hint">منبع حقیقت فعلی: متغیرهای CSS. برای استاندارد رسمی، همین‌ها را قفل کن.</p>
+      <div class="grid cols-4">
+        <div class="swatch"><div class="chip" style="background:#0F3D3E"></div><div class="meta"><b>Emerald / Navy</b><code>--navy / --teal #0F3D3E</code><br/>Primary surface, sidebar, active pill</div></div>
+        <div class="swatch"><div class="chip" style="background:#165253"></div><div class="meta"><b>Emerald Hover</b><code>--navy-2 / --teal-2 #165253</code><br/>Hover primary</div></div>
+        <div class="swatch"><div class="chip" style="background:#B48A3E"></div><div class="meta"><b>Muted Gold</b><code>--gold #B48A3E</code><br/>Accent, focus ring, CTA gold</div></div>
+        <div class="swatch"><div class="chip" style="background:#E5C17B"></div><div class="meta"><b>Gold Check</b><code>#E5C17B</code><br/>Checkmark روی active dark</div></div>
+        <div class="swatch"><div class="chip" style="background:#F8FAFC; border-bottom:1px solid #E2E8F0"></div><div class="meta"><b>Paper</b><code>--paper #F8FAFC</code><br/>Canvas صفحه</div></div>
+        <div class="swatch"><div class="chip" style="background:#FFFFFF; border-bottom:1px solid #E2E8F0"></div><div class="meta"><b>Card</b><code>--card #FFFFFF</code><br/>سطح کارت/مودال</div></div>
+        <div class="swatch"><div class="chip" style="background:#1b2430"></div><div class="meta"><b>Ink</b><code>--ink #1b2430</code><br/>متن اصلی</div></div>
+        <div class="swatch"><div class="chip" style="background:#5d6b7c"></div><div class="meta"><b>Muted</b><code>--muted #5d6b7c</code><br/>متن فرعی</div></div>
+        <div class="swatch"><div class="chip" style="background:#E2E8F0"></div><div class="meta"><b>Line</b><code>--line #E2E8F0</code><br/>بوردر</div></div>
+        <div class="swatch"><div class="chip" style="background:#e6f1f1"></div><div class="meta"><b>Teal Soft</b><code>--teal-soft #e6f1f1</code></div></div>
+        <div class="swatch"><div class="chip" style="background:#f8f1de"></div><div class="meta"><b>Gold Soft</b><code>--gold-soft #f8f1de</code></div></div>
+        <div class="swatch"><div class="chip" style="background:#0a2f30"></div><div class="meta"><b>Demo Strip</b><code>#0a2f30</code><br/>نوار نمایشی بالا</div></div>
+      </div>
+    </section>
+
+    <section>
+      <h2>۳. وضعیت‌ها (Semantic)</h2>
+      <div class="grid cols-4">
+        <div class="swatch"><div class="chip" style="background:#146b45"></div><div class="meta"><b>OK</b><code>--ok #146b45</code> / soft <code>#e6f5ee</code></div></div>
+        <div class="swatch"><div class="chip" style="background:#8a5a12"></div><div class="meta"><b>Warn</b><code>--warn #8a5a12</code> / soft <code>#fbf3e3</code></div></div>
+        <div class="swatch"><div class="chip" style="background:#c45c26"></div><div class="meta"><b>Orange</b><code>--orange #c45c26</code> / soft <code>#fff1e8</code></div></div>
+        <div class="swatch"><div class="chip" style="background:#8d2436"></div><div class="meta"><b>Danger</b><code>--danger #8d2436</code> / soft <code>#f8e8eb</code></div></div>
+      </div>
+    </section>
+
+    <section>
+      <h2>۴. Duotone نقش‌ها (Role Switcher)</h2>
+      <p class="hint">برای سوییچر/تخصیص نقش — هر نقش یک tone ثابت. نقش ناشناخته → slate.</p>
+      <div class="badge-row" style="gap:14px">
+        <div><span class="tone tone-plum">فر</span><div style="font-size:0.72rem;color:var(--muted);margin-top:4px">فرهنگی</div></div>
+        <div><span class="tone tone-amber">دا</span><div style="font-size:0.72rem;color:var(--muted);margin-top:4px">دانش‌آموز</div></div>
+        <div><span class="tone tone-gold">عم</span><div style="font-size:0.72rem;color:var(--muted);margin-top:4px">عموم</div></div>
+        <div><span class="tone tone-emerald">کا</span><div style="font-size:0.72rem;color:var(--muted);margin-top:4px">کارشناس</div></div>
+        <div><span class="tone tone-sky">مد</span><div style="font-size:0.72rem;color:var(--muted);margin-top:4px">مدیرکل</div></div>
+        <div><span class="tone tone-teal">سی</span><div style="font-size:0.72rem;color:var(--muted);margin-top:4px">مدیر سیستم</div></div>
+        <div><span class="tone tone-slate">نظ</span><div style="font-size:0.72rem;color:var(--muted);margin-top:4px">نظارتی</div></div>
+      </div>
+    </section>
+
+    <section>
+      <h2>۵. تایپوگرافی</h2>
+      <p class="hint">خانواده: Vazirmatn · وزن‌های ۴۰۰/۵۰۰/۶۰۰/۷۰۰ · line-height صفحه ≈ ۱.۸</p>
+      <div class="type-row"><span class="tag">H1 برند</span><span style="font-size:1.25rem;font-weight:700;color:var(--navy)">سامانه استعلامات حقوقی</span></div>
+      <div class="type-row"><span class="tag">H2 صفحه</span><span style="font-size:1.15rem;font-weight:700;color:var(--ink)">کارتابل کارشناس</span></div>
+      <div class="type-row"><span class="tag">عنوان کارت</span><span style="font-size:0.875rem;font-weight:700">کارشناس حقوقی ستاد</span></div>
+      <div class="type-row"><span class="tag">بدنه</span><span style="font-size:1rem;font-weight:400;color:var(--ink)">متن عادی فرم و توضیحات پرونده.</span></div>
+      <div class="type-row"><span class="tag">Muted / Caption</span><span style="font-size:0.75rem;font-weight:600;color:#94a3b8">نقش‌های سازمانی (اختصاصی)</span></div>
+      <div class="type-row"><span class="tag">Mono / کد</span><span style="font-size:11px;font-family:ui-monospace,Consolas,monospace;color:#94a3b8">CMPpr0001 · INQ-1405-000227</span></div>
+    </section>
+
+    <section>
+      <h2>۶. فاصله، شعاع، سایه، فوکوس</h2>
+      <table class="tokens">
+        <thead><tr><th>توکن</th><th>مقدار</th><th>کاربرد</th></tr></thead>
+        <tbody>
+          <tr><td><code>--radius</code></td><td>12px</td><td>دکمه، کارت، اینپوت</td></tr>
+          <tr><td>Popover / Modal</td><td>16px</td><td>rounded-2xl</td></tr>
+          <tr><td>Badge آیکون</td><td>8–10px</td><td>duotone container</td></tr>
+          <tr><td><code>--shadow</code></td><td>0 10px 28px rgba(15,61,62,.07)</td><td>کارت صفحه</td></tr>
+          <tr><td>Popover shadow</td><td>0 12px 32px -8px rgba(15,61,62,.16)</td><td>دراپ‌داون/مودال</td></tr>
+          <tr><td>Focus</td><td>ring طلایی روی سفید</td><td>WCAG focus-visible</td></tr>
+          <tr><td>Motion</td><td>150ms ease</td><td>hover / open</td></tr>
+          <tr><td><code>--side-w</code></td><td>260px</td><td>سایدبار</td></tr>
+          <tr><td><code>--top-h</code></td><td>64px</td><td>ارتفاع هدر</td></tr>
+        </tbody>
+      </table>
+      <div class="space-scale" style="margin-top:16px">
+        <span><i style="height:4px"></i>4</span>
+        <span><i style="height:8px"></i>8</span>
+        <span><i style="height:12px"></i>12</span>
+        <span><i style="height:16px"></i>16</span>
+        <span><i style="height:20px"></i>20</span>
+        <span><i style="height:24px"></i>24</span>
+        <span><i style="height:32px"></i>32</span>
+      </div>
+      <p class="hint" style="margin-top:10px;margin-bottom:0">مقیاس فاصله پیشنهادی برای استاندارد: ۴ / ۸ / ۱۲ / ۱۶ / ۲۰ / ۲۴ / ۳۲</p>
+    </section>
+
+    <section>
+      <h2>۷. کنترل‌ها</h2>
+      <p class="hint">Primary همیشه emerald. Gold فقط accent یا دکمهٔ ثانویهٔ ویژه (جستجوی topbar).</p>
+      <div class="btn-row" style="margin-bottom:14px">
+        <span class="btn primary">ثبت تخصیص نقش‌ها</span>
+        <span class="btn primary-hover">Hover</span>
+        <span class="btn gold">جستجو</span>
+        <span class="btn secondary">انصراف</span>
+        <span class="btn disabled">Disabled</span>
+      </div>
+      <div class="btn-row" style="margin-bottom:16px">
+        <span class="pill ok">هویت تأییدشده</span>
+        <span class="pill active">فعال</span>
+        <span class="pill gold">منتشرشده</span>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:14px">
+        <div class="card-demo">
+          <div style="font-size:0.875rem;font-weight:700">کارت نقش — عادی</div>
+          <div style="font-size:0.75rem;color:var(--muted);margin-top:4px">بررسی پرونده‌ها و تدوین پاسخ حقوقی</div>
+        </div>
+        <div class="card-demo active">
+          <div style="display:flex;justify-content:space-between;gap:8px;align-items:center">
+            <div>
+              <div style="font-size:0.875rem;font-weight:700">کارت نقش — انتخاب‌شده</div>
+              <div style="font-size:0.75rem;color:var(--muted);margin-top:4px">مرز emerald + fill خیلی کم‌رنگ</div>
+            </div>
+            <span class="pill active">فعال</span>
+          </div>
+        </div>
+        <div class="option-active">
+          <span style="font-size:0.875rem;font-weight:600">گزینهٔ سوییچر Active</span>
+          <span class="check">✓</span>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2>۸. قواعد تعامل مشترک</h2>
+      <ul style="margin:0;padding-inline-start:18px;font-size:0.9rem">
+        <li>جستجوی لیست: draft در input؛ Query فقط با submit / دکمه (نه هر کاراکتر).</li>
+        <li>دسته‌بندی نقش: عمومی vs سازمانی؛ سکشن خالی مخفی.</li>
+        <li>Active item جایش ثابت بماند؛ فقط highlight شود.</li>
+        <li>خطا به کاربر همیشه فارسیِ انسانی؛ بدون leak بک‌اند.</li>
+        <li>کنتراست متن سفید روی <code>#0F3D3E</code> برای primary OK (بالای AA).</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>۹. آیا می‌توانی استاندارد ست کنی؟</h2>
+      <div class="do-dont">
+        <div class="box do">
+          <h3>الان کافی است اگر…</h3>
+          <ul>
+            <li>همین پالت و Vazirmatn را «منبع حقیقت» اعلام کنی</li>
+            <li><code>--navy</code>/<code>--teal</code> را یکی کنی (alias)</li>
+            <li>tone نقش‌ها را به توکن رسمی اضافه کنی</li>
+            <li>هر UI جدید (مودال تخصیص نقش و …) از همین فایل تبعیت کند</li>
+          </ul>
+        </div>
+        <div class="box dont">
+          <h3>هنوز کامل استاندارد نیست اگر…</h3>
+          <ul>
+            <li>Figma/Token JSON جدا و sync با CSS نداری</li>
+            <li>کامپوننت‌های مشترک (Button/Modal) هنوز ad-hoc در صفحه‌ها تکرار می‌شوند</li>
+            <li>رنگ‌های hardcode خارج از :root در جاهای متفرقه باقی بمانند</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <p class="src">
+      منبع: <code>frontends/assessment/04-mf-lims/app/globals.css</code>
+      · الگوی سوییچر: <code>components/role-switcher.tsx</code>
+      · این فایل فقط مرجع بصری است؛ روی runtime اپ اثر ندارد.
+    </p>
+  </div>
+</body>
+</html>

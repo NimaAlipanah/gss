@@ -157,14 +157,14 @@ describe("field-level access", () => {
 
   it("hides the draft response from the applicant", () => {
     assert.equal(
-      fieldAccess({ role: "TEACHER", field: "responseText", status: "IN_REVIEW", ...base }),
+      fieldAccess({ role: "CULTURAL", field: "responseText", status: "IN_REVIEW", ...base }),
       "hidden",
     );
   });
 
   it("shows the published response to the applicant", () => {
     assert.equal(
-      fieldAccess({ role: "TEACHER", field: "responseText", status: "PUBLISHED", ...base, isAssignee: false }),
+      fieldAccess({ role: "CULTURAL", field: "responseText", status: "PUBLISHED", ...base, isAssignee: false }),
       "read",
     );
   });
@@ -175,7 +175,7 @@ describe("field-level access", () => {
   });
 
   it("hides the return note from the applicant", () => {
-    assert.equal(fieldAccess({ role: "TEACHER", field: "returnNote", status: "RETURNED", ...base, isAssignee: false }), "hidden");
+    assert.equal(fieldAccess({ role: "CULTURAL", field: "returnNote", status: "RETURNED", ...base, isAssignee: false }), "hidden");
   });
 
   it("lets the assignee edit the response only before referral", () => {
@@ -226,14 +226,14 @@ describe("field-level access", () => {
     for (const field of ["trackingCode", "status", "sla", "revisionCount"] as const) {
       assert.equal(fieldAccess({ role: "DIRECTOR_GENERAL", field, status: "PENDING_APPROVAL", ...base }), "read");
       assert.equal(fieldAccess({ role: "ADMIN", field, status: "SUBMITTED", ...base }), "read");
-      assert.equal(fieldAccess({ role: "TEACHER", field, status: "SUBMITTED", ...base }), field === "revisionCount" ? "hidden" : "read");
+      assert.equal(fieldAccess({ role: "CULTURAL", field, status: "SUBMITTED", ...base }), field === "revisionCount" ? "hidden" : "read");
     }
   });
 
   it("shows personnel data only to the expert and the signature action only to the director", () => {
     assert.equal(fieldAccess({ role: "LEGAL_EXPERT", field: "hrm", status: "IN_REVIEW", ...base }), "read");
     assert.equal(fieldAccess({ role: "DIRECTOR_GENERAL", field: "hrm", status: "PENDING_APPROVAL", ...base }), "read");
-    assert.equal(fieldAccess({ role: "TEACHER", field: "hrm", status: "PUBLISHED", ...base }), "hidden");
+    assert.equal(fieldAccess({ role: "CULTURAL", field: "hrm", status: "PUBLISHED", ...base }), "hidden");
     assert.equal(
       fieldAccess({ role: "DIRECTOR_GENERAL", field: "signature", status: "PENDING_APPROVAL", ...base }),
       "write",
@@ -280,9 +280,9 @@ describe("capabilities", () => {
   });
 
   it("allows comments and ratings only on published inquiries", () => {
-    assert.equal(capabilities({ role: "TEACHER", status: "PUBLISHED", ...base }).comment, true);
-    assert.equal(capabilities({ role: "TEACHER", status: "IN_REVIEW", ...base }).comment, false);
-    assert.equal(capabilities({ role: "PUBLIC", status: "PUBLISHED", ...base }).rate, true);
+    assert.equal(capabilities({ role: "CULTURAL", status: "PUBLISHED", ...base }).comment, true);
+    assert.equal(capabilities({ role: "CULTURAL", status: "IN_REVIEW", ...base }).comment, false);
+    assert.equal(capabilities({ role: "CULTURAL", status: "PUBLISHED", ...base }).rate, true);
     assert.equal(capabilities({ role: "ADMIN", status: "PUBLISHED", ...base }).comment, false);
   });
 });

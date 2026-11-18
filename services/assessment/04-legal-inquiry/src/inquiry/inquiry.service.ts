@@ -245,7 +245,7 @@ export class InquiryService {
       throw new DomainError("اطلاعات هویتی از سامانه سها کامل نیست", 400, "PROFILE");
     }
     const applicantType: ApplicantType =
-      user.role === "PUBLIC" && dto.applicantType === "HEIR" ? "HEIR" : roleApplicant(user.role);
+      user.role === "CULTURAL" && dto.applicantType === "HEIR" ? "HEIR" : roleApplicant(user.role);
     return this.createInquiry({
       user,
       meta,
@@ -951,7 +951,10 @@ export class InquiryService {
     } else if (APPLICANT_ROLES.includes(user.role)) {
       where.submitterId = user.id;
     }
-    if (query.status) where.status = query.status as InquiryStatus;
+    if (query.status) {
+      const statuses = query.status.split(",").map((s) => s.trim()).filter(Boolean) as InquiryStatus[];
+      where.status = statuses.length === 1 ? statuses[0] : { in: statuses };
+    }
     if (query.categoryId) where.categoryId = query.categoryId;
     if (query.province && (user.role === "DIRECTOR_GENERAL" || user.scope === "NATIONAL")) where.province = query.province;
     if (query.q) where.searchText = { contains: normalizePersian(query.q) };
@@ -1150,11 +1153,28 @@ export class InquiryService {
 
   async retryPargar(id: string, user: AuthUser) {
     const row = await this.prisma.pargarMessage.findUnique({ where: { id }, include: { inquiry: true } });
-    if (!row || row.status !== "FAILED") throw new DomainError("پیام قابل ارسال مجدد نیست", 400, "PARGAR");
+    if (!row) throw new DomainError("پیام قابل ارسال مجدد نیست", 400, "PARGAR");
     const assignee = row.inquiry?.assignedExpertId === user.id;
     if (user.role !== "ADMIN" && !assignee) throw new DomainError("شما مجوز انجام این اقدام را ندارید", 403, "FORBIDDEN");
-    await this.prisma.pargarMessage.update({ where: { id }, data: { status: "PENDING", lastError: null } });
-    return { id, status: "PENDING" };
+    return this.prisma.$transaction(async (tx) => {
+      const claimed = await tx.pargarMessage.updateMany({
+        where: { id, status: "FAILED" },
+        data: { status: "PENDING", lastError: null },
+      });
+      if (claimed.count !== 1) {
+        throw new DomainError("پیام قابل ارسال مجدد نیست", 409, "PARGAR");
+      }
+      await this.audit.record(tx, {
+        actionType: "PARGAR_RETRY",
+        userId: user.id,
+        entity: "PargarMessage",
+        entityId: id,
+        prevStatus: "FAILED",
+        nextStatus: "PENDING",
+        payload: { inquiryId: row.inquiryId },
+      });
+      return { id, status: "PENDING" as const };
+    });
   }
 
   async cancelPargar(id: string, user: AuthUser) {
@@ -1401,8 +1421,7 @@ function maskPhone(phone: string): string {
 
 function roleApplicant(role: Role): ApplicantType {
   if (role === "STUDENT") return "STUDENT";
-  if (role === "PUBLIC") return "PUBLIC";
-  return "TEACHER";
+  return "CULTURAL";
 }
 
 async function nextTrackingCode(tx: Prisma.TransactionClient): Promise<string> {

@@ -128,7 +128,7 @@ async function submitPublic(expert: string, id: string, pub: { publishProposed: 
 
 describe("priority fixes", { concurrency: 1 }, () => {
   it("records reassignment and release before the applicant withdraws", async () => {
-    const teacher = await login("teacher");
+    const teacher = await login("cultural");
     const student = await login("student");
     const expert = await login("expert");
     const director = await login("director");
@@ -169,7 +169,7 @@ describe("priority fixes", { concurrency: 1 }, () => {
   });
 
   it("preserves saved publication fields on partial edits and validates them before approval", async () => {
-    const teacher = await login("teacher");
+    const teacher = await login("cultural");
     const expert = await login("expert");
     const director = await login("director");
     const id = await openCase(teacher, expert, "آزمون ذخیره و اعتبارسنجی متن عمومی پاسخ");
@@ -214,7 +214,7 @@ describe("priority fixes", { concurrency: 1 }, () => {
   });
 
   it("publishes only when the director asks, and keeps S9 out of the FAQ", async () => {
-    const teacher = await login("teacher");
+    const teacher = await login("cultural");
     const expert = await login("expert");
     const director = await login("director");
 
@@ -356,7 +356,7 @@ describe("priority fixes", { concurrency: 1 }, () => {
   });
 
   it("expires and reminds without overwriting an approval", async () => {
-    const teacher = await login("teacher");
+    const teacher = await login("cultural");
     const expert = await login("expert");
     const director = await login("director");
     const admin = await login("admin");

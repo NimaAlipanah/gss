@@ -245,20 +245,20 @@ describe("field access and view matrix", () => {
 
   it("keeps delivered answers visible and drafts hidden", () => {
     for (const status of DELIVERED_STATUSES) {
-      assert.equal(fieldAccess({ role: "PUBLIC", field: "responseText", status, isAssignee: false, responseLocked: false }), "read");
-      assert.equal(fieldAccess({ role: "TEACHER", field: "signature", status, isAssignee: false, responseLocked: false }), "read");
+      assert.equal(fieldAccess({ role: "CULTURAL", field: "responseText", status, isAssignee: false, responseLocked: false }), "read");
+      assert.equal(fieldAccess({ role: "CULTURAL", field: "signature", status, isAssignee: false, responseLocked: false }), "read");
     }
-    assert.equal(fieldAccess({ role: "PUBLIC", field: "responseText", status: "SUBMITTED", isAssignee: false, responseLocked: false }), "hidden");
+    assert.equal(fieldAccess({ role: "CULTURAL", field: "responseText", status: "SUBMITTED", isAssignee: false, responseLocked: false }), "hidden");
     assert.equal(fieldAccess({ role: "AUDITOR", field: "responseText", status: "SUBMITTED", isAssignee: false, responseLocked: false }), "hidden");
     assert.equal(fieldAccess({ role: "AUDITOR", field: "responseText", status: "IN_REVIEW", isAssignee: false, responseLocked: false }), "read");
-    assert.equal(fieldAccess({ role: "PUBLIC", field: "applicantContact", status: "PUBLISHED", isAssignee: false, responseLocked: false }), "read");
+    assert.equal(fieldAccess({ role: "CULTURAL", field: "applicantContact", status: "PUBLISHED", isAssignee: false, responseLocked: false }), "read");
     assert.equal(fieldAccess({ role: "STUDENT", field: "applicantContact", status: "SUBMITTED", isAssignee: false, responseLocked: false }), "read");
     assert.equal(fieldAccess({ role: "LEGAL_EXPERT", field: "hrm", status: "IN_REVIEW", isAssignee: false, responseLocked: false }), "hidden");
     assert.equal(fieldAccess({ role: "DIRECTOR_GENERAL", field: "hrm", status: "PUBLISHED", isAssignee: false, responseLocked: false }), "hidden");
     assert.equal(fieldAccess({ role: "LEGAL_EXPERT", field: "rejectReason", status: "SUBMITTED", isAssignee: true, responseLocked: false }), "write");
     assert.equal(fieldAccess({ role: "DIRECTOR_GENERAL", field: "rejectReason", status: "PENDING_APPROVAL", isAssignee: false, responseLocked: false }), "write");
     assert.equal(fieldAccess({ role: "LEGAL_EXPERT", field: "returnNote", status: "RETURNED", isAssignee: true, responseLocked: false }), "read");
-    assert.equal(fieldAccess({ role: "TEACHER", field: "tags", status: "SUBMITTED", isAssignee: false, responseLocked: false }), "read");
+    assert.equal(fieldAccess({ role: "CULTURAL", field: "tags", status: "SUBMITTED", isAssignee: false, responseLocked: false }), "read");
   });
 
   it("limits who can open a case", () => {
@@ -285,7 +285,7 @@ describe("field access and view matrix", () => {
     assert.equal(canViewInquiry({ id: "other", role: "LEGAL_EXPERT", scope: "NATIONAL", province: null }, pool), true);
     assert.equal(canViewInquiry({ id: "other", role: "LEGAL_EXPERT", scope: "PROVINCE", province: "اصفهان" }, pool), true);
     assert.equal(canViewInquiry({ id: "other", role: "LEGAL_EXPERT", scope: "PROVINCE", province: "تهران" }, pool), false);
-    assert.equal(canViewInquiry({ id: "owner", role: "TEACHER", scope: "PROVINCE", province: "تهران" }, inquiry), true);
+    assert.equal(canViewInquiry({ id: "owner", role: "CULTURAL", scope: "PROVINCE", province: "تهران" }, inquiry), true);
     assert.equal(canViewInquiry({ id: "stranger", role: "STUDENT", scope: "PROVINCE", province: "تهران" }, inquiry), false);
   });
 });
@@ -305,7 +305,7 @@ describe("capability matrix", () => {
   it("opens each action only on its status and role", () => {
     const owner = capabilities({
       ...base,
-      role: "TEACHER",
+      role: "CULTURAL",
       status: "SUBMITTED",
       isOwner: true,
       source: "PORTAL",
@@ -314,14 +314,14 @@ describe("capability matrix", () => {
     assert.equal(owner.withdraw, true);
     assert.equal(owner.accept, false);
     assert.equal(
-      capabilities({ ...base, role: "TEACHER", status: "SUBMITTED", isOwner: true, source: "PORTAL", withdrawEnabled: false }).withdraw,
+      capabilities({ ...base, role: "CULTURAL", status: "SUBMITTED", isOwner: true, source: "PORTAL", withdrawEnabled: false }).withdraw,
       false,
     );
     assert.equal(
-      capabilities({ ...base, role: "TEACHER", status: "IN_REVIEW", isOwner: true, source: "PORTAL" }).withdraw,
+      capabilities({ ...base, role: "CULTURAL", status: "IN_REVIEW", isOwner: true, source: "PORTAL" }).withdraw,
       false,
     );
-    assert.equal(capabilities({ ...base, role: "PUBLIC", status: "SUBMITTED", isOwner: true, authenticated: false, source: "PORTAL" }).withdraw, false);
+    assert.equal(capabilities({ ...base, role: "CULTURAL", status: "SUBMITTED", isOwner: true, authenticated: false, source: "PORTAL" }).withdraw, false);
 
     const assignee = capabilities({
       ...base,
@@ -365,14 +365,14 @@ describe("capability matrix", () => {
     assert.equal(
       capabilities({
         ...base,
-        role: "TEACHER",
+        role: "CULTURAL",
         status: "CLOSED",
         isOwner: true,
         closeReason: "ANSWERED_NOT_PUBLISHED",
       }).rate,
       true,
     );
-    assert.equal(capabilities({ ...base, role: "TEACHER", status: "CLOSED", isOwner: true, closeReason: "WITHDRAWN" }).rate, false);
+    assert.equal(capabilities({ ...base, role: "CULTURAL", status: "CLOSED", isOwner: true, closeReason: "WITHDRAWN" }).rate, false);
     assert.equal(capabilities({ ...base, role: "STUDENT", status: "PUBLISHED" }).comment, true);
     assert.equal(capabilities({ ...base, role: "DIRECTOR_GENERAL", status: "PUBLISHED" }).comment, false);
   });
@@ -479,9 +479,9 @@ describe("files, calendar, identity, and form gates", () => {
     );
     assert.equal(reasonLabel("reject", "OUT_OF_SCOPE").length > 0, true);
     assert.equal(reasonLabel("return", "MISSING"), "MISSING");
-    assert.equal(actorKind("TEACHER"), "APPLICANT");
+    assert.equal(actorKind("CULTURAL"), "APPLICANT");
     assert.equal(actorKind("STUDENT"), "APPLICANT");
-    assert.equal(actorKind("PUBLIC"), "APPLICANT");
+    assert.equal(actorKind("CULTURAL"), "APPLICANT");
     assert.equal(actorKind("AUDITOR"), "AUDITOR");
     assert.equal(LIMITS.commentsPerDay, 3);
     assert.equal(LIMITS.totalDays, 30);

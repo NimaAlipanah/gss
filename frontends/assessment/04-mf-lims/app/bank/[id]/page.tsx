@@ -71,12 +71,18 @@ export default function BankDetail() {
       {detail.error ? <ErrorBox message={detail.error} /> : null}
       {detail.data ? (
         <article className="card faq-detail">
+          <div className="row-actions" style={{ marginBottom: 8 }}>
+            <span className="seal"><Icon name="shield" /> مهر تأیید حقوقی</span>
+            <span className="badge s-PUBLISHED"><Icon name="book" /> منتشرشده</span>
+          </div>
           <p className="hint">{detail.data.categoryName} · <FaDate value={detail.data.publishedAt} /></p>
           <h2>{detail.data.title}</h2>
           <p className="long-text">{detail.data.question}</p>
           <h3>پاسخ تأییدشده</h3>
           <p className="long-text">{detail.data.response}</p>
-          {detail.data.references.length ? <p>منابع: {detail.data.references.join("؛ ")}</p> : null}
+          {detail.data.references.length ? (
+            <div className="attach-pills">{detail.data.references.map((ref) => <span className="ref-pill" key={ref}>{ref}</span>)}</div>
+          ) : null}
           {canParticipate ? (
             <div className="row-actions">
               <button className="btn small secondary" disabled={busy} onClick={() => void rate(true)}>مفید بود ({toFaDigits(rating?.helpful ?? detail.data.helpful)})</button>

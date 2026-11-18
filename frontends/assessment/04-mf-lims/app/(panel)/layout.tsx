@@ -5,7 +5,7 @@ import { useEffect } from "react";
 import { useAuth } from "@/components/auth";
 import { env, loginHref } from "@/src/env";
 import { Shell } from "@/components/shell";
-import { Loading } from "@/components/ui";
+import { ShellSkeleton } from "@/components/ui";
 
 export default function PanelLayout({ children }: { children: React.ReactNode }) {
   const { user, ready } = useAuth();
@@ -19,7 +19,7 @@ export default function PanelLayout({ children }: { children: React.ReactNode })
     if (ready && !user && hadSession) router.replace("/");
   }, [ready, user, hadSession, router]);
 
-  if (!ready) return <Loading label="در حال بررسی نشست" />;
+  if (!ready) return <ShellSkeleton label="در حال بررسی نشست" />;
   if (!user) {
     return (
       <div className="state" role="status">

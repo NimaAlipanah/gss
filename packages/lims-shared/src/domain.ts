@@ -10,9 +10,8 @@ export const ROLES = [
   "ADMIN",
   "DIRECTOR_GENERAL",
   "LEGAL_EXPERT",
-  "TEACHER",
   "STUDENT",
-  "PUBLIC",
+  "CULTURAL",
   "AUDITOR",
 ] as const;
 export type Role = (typeof ROLES)[number];
@@ -37,7 +36,7 @@ export const DELIVERED_STATUSES: InquiryStatus[] = ["APPROVED", "PUBLISHED", "CL
 
 export const CLOSED_STATUSES: InquiryStatus[] = ["PUBLISHED", "REJECTED", "EXPIRED", "CLOSED", "UNPUBLISHED"];
 
-export const APPLICANT_ROLES: Role[] = ["TEACHER", "STUDENT", "PUBLIC"];
+export const APPLICANT_ROLES: Role[] = ["CULTURAL", "STUDENT"];
 
 export interface StatusMeta {
   code: string;
@@ -62,9 +61,8 @@ export const ROLE_LABELS: Record<Role, string> = {
   ADMIN: "مدیر سیستم",
   DIRECTOR_GENERAL: "مدیرکل حقوقی",
   LEGAL_EXPERT: "کارشناس حقوقی ستاد",
-  TEACHER: "فرهنگی",
   STUDENT: "دانش‌آموز",
-  PUBLIC: "عموم",
+  CULTURAL: "فرهنگی",
   AUDITOR: "واحد نظارتی",
 };
 
@@ -78,13 +76,14 @@ export const CATEGORY_LABELS: Record<CategoryCode, string> = {
   OTHER: "سایر موضوعات حقوقی",
 };
 
-export const APPLICANT_TYPES = ["TEACHER", "STUDENT", "PUBLIC", "HEIR", "STAFF"] as const;
+/** نوع متقاضی روی فرم — جدا از نقش IAM؛ TEACHER = فرهنگی. */
+export const APPLICANT_TYPES = ["TEACHER", "STUDENT", "CULTURAL", "HEIR", "STAFF"] as const;
 export type ApplicantType = (typeof APPLICANT_TYPES)[number];
 
 export const APPLICANT_TYPE_LABELS: Record<ApplicantType, string> = {
   TEACHER: "فرهنگی",
   STUDENT: "دانش‌آموز",
-  PUBLIC: "عموم",
+  CULTURAL: "فرهنگی / عموم",
   HEIR: "وراث",
   STAFF: "کارمند ستادی",
 };

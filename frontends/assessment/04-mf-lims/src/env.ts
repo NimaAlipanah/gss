@@ -6,7 +6,8 @@ export const env = {
   SHELL_ORIGIN:
     import.meta.env.VITE_SHELL_ORIGIN ||
     (import.meta.env.DEV ? "http://localhost:5173" : window.location.origin),
-  MOCK_LOGIN_ENABLED: false,
+  /** ورود/سوییچ آزمایشی فقط در DEV — نقش از سرور با username، نه از body کلاینت. */
+  MOCK_LOGIN_ENABLED: import.meta.env.DEV,
 };
 
 /** مسیر بازگشت پس از لاگین — همیشه origin جاری تا کوکی همان‌origin بماند (بدون loop). */

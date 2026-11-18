@@ -50,16 +50,17 @@ function ReportBody() {
 
   return (
     <>
-      <Link href="/reports" className="report-back no-print"><Icon name="chart" /> همه گزارش‌ها</Link>
+      <Link href="/reports" className="report-back no-print"><Icon name="arrow" /> بازگشت به داشبورد گزارش‌ها</Link>
       <div className="page-head report-head">
         <div>
+          <p className="report-code-pill" dir="ltr">{params.code}</p>
           <h2>{report.data?.title || "گزارش"}</h2>
           {report.data && <p>{toFaDigits(report.data.summary.count)} ردیف در گزارش · سال {toFaDigits(search.get("year") || currentJalaliYear())}</p>}
         </div>
         <div className="row-actions no-print">
           <button className="btn small secondary" onClick={() => download("csv")}>CSV</button>
           <button className="btn small secondary" onClick={() => download("xlsx")}>Excel</button>
-          <button className="btn small ghost" onClick={() => window.print()}>چاپ / PDF</button>
+          <button className="btn small" onClick={() => window.print()}>چاپ / PDF</button>
         </div>
       </div>
       <form className="card report-filter-card no-print" onSubmit={(event) => { event.preventDefault(); apply(); }}>

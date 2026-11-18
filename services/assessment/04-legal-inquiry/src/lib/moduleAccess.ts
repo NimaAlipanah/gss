@@ -14,8 +14,7 @@ const DEFAULT_ACCESS: Record<string, "read" | "write"> = {
   "apps.legal-inquiry.roles.legal-inquiry:expert": "write",
   "apps.legal-inquiry.roles.legal-inquiry:expert-province": "write",
   "apps.legal-inquiry.roles.legal-inquiry:app-manager": "write",
-  "apps.legal-inquiry.roles.legal-inquiry:teacher": "write",
-  "apps.legal-inquiry.roles.legal-inquiry:public": "write",
+  "apps.legal-inquiry.roles.legal-inquiry:cultural": "write",
   "roles.student": "write",
   "roles.admin": "write",
 };

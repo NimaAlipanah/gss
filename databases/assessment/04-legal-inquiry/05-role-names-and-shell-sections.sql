@@ -4,14 +4,13 @@
 --   psql -d sso -f databases/assessment/04-legal-inquiry/05-role-names-and-shell-sections.sql
 --
 -- نقش‌های سامانه (الگوی جدید UPRO):
---   کاربر عمومی        → apps.legal-inquiry.roles.legal-inquiry:public@IR2O2
---   معلم/مربی          → apps.legal-inquiry.roles.legal-inquiry:teacher@<مدرسه>
+--   فرهنگی             → apps.legal-inquiry.roles.legal-inquiry:cultural@IR2O2
 --   کارشناس حقوقی      → apps.legal-inquiry.roles.legal-inquiry:expert@IR2O2 (ستاد) یا @<استان>
 --   کارشناس استانی     → apps.legal-inquiry.roles.legal-inquiry:expert-province@<استان>
 --   مدیرکل             → apps.legal-inquiry.roles.legal-inquiry:director@IR2O2
 --   ممیز (فقط‌خواندنی) → apps.legal-inquiry.roles.legal-inquiry:auditor@IR2O2
 --   مدیر اپ            → apps.legal-inquiry.roles.legal-inquiry:app-manager@IR2O2
---   هنرجو              → roles.student (UPRO عمومی)
+--   هنرجو              → roles.student (UPRO عمومی — تعریف دوباره نشود)
 --   مدیر عمومی         → roles.admin (UPRO عمومی)
 
 BEGIN;
@@ -50,15 +49,9 @@ VALUES
     NOW(), NOW()
   ),
   (
-    'legal-inquiry:teacher',
-    'معلم — استعلامات حقوقی',
+    'legal-inquiry:cultural',
+    'فرهنگی — استعلامات حقوقی',
     'ثبت استعلام و پیگیری پاسخ',
-    NOW(), NOW()
-  ),
-  (
-    'legal-inquiry:public',
-    'کاربر عمومی — استعلامات حقوقی',
-    'ثبت استعلام عمومی و رهگیری',
     NOW(), NOW()
   )
 ON CONFLICT (name) DO UPDATE SET
@@ -78,8 +71,7 @@ VALUES
     'legal-inquiry', 'legal-inquiry.shell', '/legal-inquiry',
     'پوستهٔ سامانه استعلامات حقوقی', 10,
     '[
-      "apps.legal-inquiry.roles.legal-inquiry:public@*",
-      "apps.legal-inquiry.roles.legal-inquiry:teacher@*",
+      "apps.legal-inquiry.roles.legal-inquiry:cultural@*",
       "apps.legal-inquiry.roles.legal-inquiry:expert@*",
       "apps.legal-inquiry.roles.legal-inquiry:expert-province@*",
       "apps.legal-inquiry.roles.legal-inquiry:director@*",
@@ -90,35 +82,43 @@ VALUES
     ]'::jsonb
   ),
 
-  -- ── کاربر عمومی / معلم — ثبت و پیگیری ──
+  -- ── فرهنگی / دانش‌آموز — ثبت و پیگیری ──
   (
     'legal-inquiry', 'legal-inquiry.public.new', '/legal-inquiry/(panel)/inquiries/new',
     'ثبت استعلام جدید', 100,
-    '["apps.legal-inquiry.roles.legal-inquiry:public@*"]'::jsonb
+    '["apps.legal-inquiry.roles.legal-inquiry:cultural@*"]'::jsonb
   ),
   (
     'legal-inquiry', 'legal-inquiry.public.my', '/legal-inquiry/(panel)/my/inquiries',
     'استعلام‌های من', 110,
-    '["apps.legal-inquiry.roles.legal-inquiry:public@*"]'::jsonb
+    '["apps.legal-inquiry.roles.legal-inquiry:cultural@*"]'::jsonb
   ),
   (
     'legal-inquiry', 'legal-inquiry.public.track', '/legal-inquiry/track',
     'رهگیری استعلام', 120,
-    '["apps.legal-inquiry.roles.legal-inquiry:public@*"]'::jsonb
+    '["apps.legal-inquiry.roles.legal-inquiry:cultural@*"]'::jsonb
   ),
   (
     'legal-inquiry', 'legal-inquiry.public.bank', '/legal-inquiry/bank',
     'بانک پرسش‌ها', 130,
     '[
-      "apps.legal-inquiry.roles.legal-inquiry:public@*",
-      "apps.legal-inquiry.roles.legal-inquiry:teacher@*"
+      "apps.legal-inquiry.roles.legal-inquiry:cultural@*",
+      "roles.student@*"
     ]'::jsonb
   ),
 
   -- ── کارشناس حقوقی (ستاد / استان) ──
   (
     'legal-inquiry', 'legal-inquiry.expert.inbox', '/legal-inquiry/(panel)/expert/inbox',
-    'کارتابل کارشناس', 200,
+    'کارتابل وارده', 200,
+    '[
+      "apps.legal-inquiry.roles.legal-inquiry:expert@*",
+      "apps.legal-inquiry.roles.legal-inquiry:expert-province@*"
+    ]'::jsonb
+  ),
+  (
+    'legal-inquiry', 'legal-inquiry.expert.outbox', '/legal-inquiry/(panel)/expert/outbox',
+    'کارتابل صادره', 205,
     '[
       "apps.legal-inquiry.roles.legal-inquiry:expert@*",
       "apps.legal-inquiry.roles.legal-inquiry:expert-province@*"
@@ -170,7 +170,7 @@ VALUES
   ),
   (
     'legal-inquiry', 'legal-inquiry.admin.users', '/legal-inquiry/(panel)/admin/users',
-    'مدیریت کاربران', 410,
+    'مدیریت نقش کاربران', 410,
     '["apps.legal-inquiry.roles.legal-inquiry:app-manager@*"]'::jsonb
   ),
   (
@@ -205,8 +205,7 @@ VALUES
     'legal-inquiry', 'legal-inquiry.shared.notifications', '/legal-inquiry/(panel)/notifications',
     'اعلان‌ها', 800,
     '[
-      "apps.legal-inquiry.roles.legal-inquiry:public@*",
-      "apps.legal-inquiry.roles.legal-inquiry:teacher@*",
+      "apps.legal-inquiry.roles.legal-inquiry:cultural@*",
       "apps.legal-inquiry.roles.legal-inquiry:expert@*",
       "apps.legal-inquiry.roles.legal-inquiry:expert-province@*",
       "apps.legal-inquiry.roles.legal-inquiry:director@*",
@@ -220,12 +219,13 @@ VALUES
     'legal-inquiry', 'legal-inquiry.shared.dashboard', '/legal-inquiry/(panel)/dashboard',
     'داشبورد', 810,
     '[
-      "apps.legal-inquiry.roles.legal-inquiry:teacher@*",
+      "apps.legal-inquiry.roles.legal-inquiry:cultural@*",
       "apps.legal-inquiry.roles.legal-inquiry:expert@*",
       "apps.legal-inquiry.roles.legal-inquiry:expert-province@*",
       "apps.legal-inquiry.roles.legal-inquiry:director@*",
       "apps.legal-inquiry.roles.legal-inquiry:auditor@*",
       "apps.legal-inquiry.roles.legal-inquiry:app-manager@*",
+      "roles.student@*",
       "roles.admin@*"
     ]'::jsonb
   )

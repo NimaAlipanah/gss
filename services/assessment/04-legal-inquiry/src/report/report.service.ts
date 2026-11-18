@@ -32,21 +32,27 @@ export class ReportService {
   ) {}
 
   async dashboard(user: AuthUser) {
-    if (user.role === "TEACHER" || user.role === "STUDENT" || user.role === "PUBLIC") {
+    if (user.role === "CULTURAL" || user.role === "STUDENT") {
       const rows = await this.prisma.inquiry.findMany({
         where: { submitterId: user.id },
         orderBy: { createdAt: "desc" },
         take: 6,
         include: { category: true },
       });
-      const all = await this.prisma.inquiry.count({ where: { submitterId: user.id } });
-      const open = await this.prisma.inquiry.count({
-        where: { submitterId: user.id, status: { in: ["SUBMITTED", "IN_REVIEW", "PENDING_APPROVAL", "RETURNED"] } },
-      });
+      const [all, open, faq, unread] = await Promise.all([
+        this.prisma.inquiry.count({ where: { submitterId: user.id } }),
+        this.prisma.inquiry.count({
+          where: { submitterId: user.id, status: { in: ["SUBMITTED", "IN_REVIEW", "PENDING_APPROVAL", "RETURNED"] } },
+        }),
+        this.prisma.inquiry.count({ where: { status: "PUBLISHED", publicTitle: { not: null } } }),
+        this.prisma.notification.count({
+          where: { recipientId: user.id, channel: "IN_APP", readAt: null },
+        }),
+      ]);
       return {
         role: user.role,
         kpis: null,
-        mine: { total: all, open },
+        mine: { total: all, open, faq, unread },
         recent: rows.map((row) => ({
           id: row.id,
           trackingCode: row.trackingCode,
@@ -126,6 +132,8 @@ export class ReportService {
       mine: {
         total: rows.filter((row) => row.submitterId === user.id).length,
         open: rows.filter((row) => row.submitterId === user.id && !CLOSED_STATUSES.includes(row.status)).length,
+        faq: 0,
+        unread: 0,
       },
       inbox: {
         submitted: rows.filter((row) => row.status === "SUBMITTED").length,

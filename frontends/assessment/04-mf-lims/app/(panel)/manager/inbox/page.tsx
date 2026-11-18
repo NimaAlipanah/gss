@@ -2,10 +2,13 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { Badge, Empty, ErrorBox, Loading, Pagination, SlaBadge } from "@/components/ui";
+import { useRouter } from "next/navigation";
+import { Badge, Empty, ErrorBox, Loading, Pagination, SlaBar, TrackingCode } from "@/components/ui";
+import { rowNavHandlers } from "@/lib/rowNav";
 import { useApi } from "@/lib/use-api";
 
 export default function ManagerInbox() {
+  const router = useRouter();
   const [status, setStatus] = useState("PENDING_APPROVAL");
   const [page, setPage] = useState(1);
   const list = useApi<{ total: number; pageSize: number; items: { id: string; trackingCode: string; title: string | null; province: string | null; status: string; statusLabel: string; sla: { level: string; label: string; remainingDays: number } }[] }>(
@@ -33,15 +36,20 @@ export default function ManagerInbox() {
           <table className="responsive">
             <thead><tr><th>کد</th><th>موضوع</th><th>استان</th><th>وضعیت</th><th>مهلت</th></tr></thead>
             <tbody>
-              {list.data.items.map((item) => (
-                <tr key={item.id}>
-                  <td data-label="کد"><bdi className="tracking-id">{item.trackingCode}</bdi></td>
-                  <td data-label="موضوع" className="case-subject"><Link href={`/manager/inquiries/${item.id}`}>{item.title || "مشاهده پرونده"}</Link></td>
-                  <td data-label="استان">{item.province}</td>
-                  <td data-label="وضعیت"><Badge status={item.status} label={item.statusLabel} /></td>
-                  <td data-label="مهلت"><SlaBadge level={item.sla.level} label={item.sla.label} /></td>
-                </tr>
-              ))}
+              {list.data.items.map((item) => {
+                const href = `/manager/inquiries/${item.id}`;
+                return (
+                  <tr key={item.id} {...rowNavHandlers(href, (path) => router.push(path))}>
+                    <td data-label="کد"><TrackingCode value={item.trackingCode} /></td>
+                    <td data-label="موضوع" className="case-subject">
+                      <Link className="clamp-2" title={item.title || undefined} href={href}>{item.title || "مشاهده پرونده"}</Link>
+                    </td>
+                    <td data-label="استان">{item.province}</td>
+                    <td data-label="وضعیت"><Badge status={item.status} label={item.statusLabel} /></td>
+                    <td data-label="مهلت"><SlaBar level={item.sla.level} label={item.sla.label} remainingDays={item.sla.remainingDays} /></td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>

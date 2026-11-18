@@ -22,9 +22,9 @@ async function seed(prisma: PrismaClient, crypto: CryptoService): Promise<void> 
     person("user_director", "director", "رضا محمدی", "DIRECTOR_GENERAL", "NATIONAL", "تهران", "123450001"),
     person("user_expert", "expert", "سارا احمدی", "LEGAL_EXPERT", "NATIONAL", "تهران", "123450002"),
     person("user_expert2", "expert2", "حسین کریمی", "LEGAL_EXPERT", "PROVINCE", "اصفهان", "123450003"),
-    person("user_teacher", "teacher", "فاطمه نوری", "TEACHER", "PROVINCE", "تهران", "123450004"),
+    person("user_teacher", "cultural", "فاطمه نوری", "CULTURAL", "PROVINCE", "تهران", "123450004"),
     person("user_student", "student", "علی رضایی", "STUDENT", "PROVINCE", "تهران", "123450005"),
-    person("user_citizen", "citizen", "مریم حسینی", "PUBLIC", "PROVINCE", "فارس", "123450006"),
+    person("user_citizen", "citizen", "مریم حسینی", "CULTURAL", "PROVINCE", "فارس", "123450006"),
     person("user_auditor", "auditor", "واحد بازرسی", "AUDITOR", "NATIONAL", null, "123450007"),
   ];
   for (const item of people) {
@@ -238,7 +238,7 @@ async function seed(prisma: PrismaClient, crypto: CryptoService): Promise<void> 
       "بین مدرسه و مالک مجاور بر سر دیوار حیاط اختلاف است و خانواده دانش‌آموز خواسته این اختلاف در سامانه استعلامات حقوقی رسیدگی و رأی صادر شود.",
     categoryId: "cat_other",
     submitterId: "user_citizen",
-    applicantType: "PUBLIC",
+    applicantType: "CULTURAL",
     province: "فارس",
     status: "REJECTED",
     assignee: "user_expert",
@@ -564,7 +564,7 @@ function person(
   id: string,
   username: string,
   fullName: string,
-  role: "ADMIN" | "DIRECTOR_GENERAL" | "LEGAL_EXPERT" | "TEACHER" | "STUDENT" | "PUBLIC" | "AUDITOR",
+  role: "ADMIN" | "DIRECTOR_GENERAL" | "LEGAL_EXPERT" | "STUDENT" | "CULTURAL" | "AUDITOR",
   scope: "NATIONAL" | "PROVINCE",
   province: string | null,
   nine: string,
@@ -582,7 +582,7 @@ async function ensureCase(
     description: string;
     categoryId: string;
     submitterId: string;
-    applicantType: "TEACHER" | "STUDENT" | "PUBLIC" | "HEIR" | "STAFF";
+    applicantType: "TEACHER" | "STUDENT" | "CULTURAL" | "HEIR" | "STAFF";
     province: string;
     status: "SUBMITTED" | "IN_REVIEW" | "PENDING_APPROVAL" | "RETURNED" | "PUBLISHED" | "REJECTED" | "EXPIRED" | "CLOSED" | "UNPUBLISHED";
     publicTitle?: string;

@@ -11,9 +11,8 @@ enum Role {
   ADMIN
   DIRECTOR_GENERAL
   LEGAL_EXPERT
-  TEACHER
   STUDENT
-  PUBLIC
+  CULTURAL
   AUDITOR
 }
 
@@ -38,7 +37,7 @@ enum InquiryStatus {
 enum ApplicantType {
   TEACHER
   STUDENT
-  PUBLIC
+  CULTURAL
   HEIR
   STAFF
 }

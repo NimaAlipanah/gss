@@ -131,7 +131,7 @@ describe("RFP process over HTTP", () => {
   });
 
   it("returns a case for correction, then accepts the revised version", async () => {
-    const teacher = await login("teacher");
+    const teacher = await login("cultural");
     const expert = await login("expert");
     const director = await login("director");
     const id = await submittedInquiry(teacher, "بازگشت جهت اصلاح در آزمون فرآیند");
@@ -172,7 +172,7 @@ describe("RFP process over HTTP", () => {
   });
 
   it("keeps a final rejection out of the public bank", async () => {
-    const teacher = await login("teacher");
+    const teacher = await login("cultural");
     const expert = await login("expert");
     const director = await login("director");
     const id = await submittedInquiry(teacher, "رد نهایی نباید وارد بانک شود");
@@ -195,7 +195,7 @@ describe("RFP process over HTTP", () => {
   });
 
   it("delivers a private answer without publishing it", async () => {
-    const teacher = await login("teacher");
+    const teacher = await login("cultural");
     const expert = await login("expert");
     const director = await login("director");
     const id = await submittedInquiry(teacher, "ابلاغ خصوصی بدون انتشار در بانک");
@@ -230,7 +230,7 @@ describe("RFP process over HTTP", () => {
     assert.equal(me.status, 200, JSON.stringify(me.data));
     assert.equal(me.data.role, "LEGAL_EXPERT");
     const auditor = await login("auditor");
-    const teacher = await login("teacher");
+    const teacher = await login("cultural");
     const id = await submittedInquiry(teacher, "نقش نظارتی حق تغییر وضعیت ندارد");
     const blocked = await call(auditor, `/api/inquiries/${id}/accept`, {
       method: "POST",

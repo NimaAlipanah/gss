@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   APPLICANT_TYPE_LABELS,
@@ -14,6 +14,7 @@ import {
   validateFiles,
 } from "@lims/shared";
 import { ApiError, api } from "@/lib/api";
+import { completedWordCount } from "@/lib/completedWordCount";
 import { filesToJsonBase64 } from "@/lib/upload";
 import { useAuth } from "./auth";
 import { ErrorBox, Field } from "./ui";
@@ -28,7 +29,7 @@ export function InquiryForm({ mode }: { mode: Mode }) {
     categoryCode: "EMPLOYMENT",
     subject: "",
     description: "",
-    applicantType: user?.role === "STUDENT" ? "STUDENT" : user?.role === "PUBLIC" ? "PUBLIC" : "TEACHER",
+    applicantType: user?.role === "STUDENT" ? "STUDENT" : "CULTURAL",
     province: user?.province || "تهران",
     phone: "",
     nationalCode: "",
@@ -48,6 +49,8 @@ export function InquiryForm({ mode }: { mode: Mode }) {
   const [busy, setBusy] = useState(false);
   const [confirmDuplicate, setConfirmDuplicate] = useState(false);
   const [acknowledgeDifferent, setAcknowledgeDifferent] = useState(false);
+  const similarAbort = useRef<AbortController | null>(null);
+  const similarWords = useRef(0);
 
   async function refreshCaptcha() {
     setCaptcha(null);
@@ -63,19 +66,38 @@ export function InquiryForm({ mode }: { mode: Mode }) {
     if (mode === "applicant") void refreshCaptcha();
   }, [mode]);
 
-  useEffect(() => {
-    const text = `${values.subject} ${values.description}`.trim();
+  function runSimilarCheck(force = false) {
+    const combined = `${values.subject} ${values.description}`;
+    const text = combined.trim();
+    const words = completedWordCount(combined);
+    if (words < similarWords.current) similarWords.current = words;
+    if (!force && words <= similarWords.current) return;
+    // blur: کلمهٔ ناتمام آخر هم چک می‌شود تا دوباره با همان مرز تکرار نشود
+    similarWords.current = force
+      ? Math.max(words, text.split(/[\s\u200c]+/).filter(Boolean).length)
+      : words;
+    similarAbort.current?.abort();
     if (text.length < 12) {
       setSimilar([]);
       return;
     }
     const controller = new AbortController();
-    const handle = setTimeout(() => {
-      api<{ id: string; title: string; trackingCode?: string; score: number }[]>(`/api/faq/similar?text=${encodeURIComponent(text)}`, { signal: controller.signal })
-        .then((items) => { if (!controller.signal.aborted) setSimilar(items); })
-        .catch(() => { if (!controller.signal.aborted) setSimilar([]); });
-    }, 400);
-    return () => { clearTimeout(handle); controller.abort(); };
+    similarAbort.current = controller;
+    void api<{ id: string; title: string; trackingCode?: string; score: number }[]>(
+      `/api/faq/similar?text=${encodeURIComponent(text)}`,
+      { signal: controller.signal },
+    )
+      .then((items) => {
+        if (!controller.signal.aborted) setSimilar(items);
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setSimilar([]);
+      });
+  }
+
+  useEffect(() => {
+    runSimilarCheck(false);
+    return () => similarAbort.current?.abort();
   }, [values.subject, values.description]);
 
   const subjectCount = values.subject.trim().length;
@@ -171,8 +193,11 @@ export function InquiryForm({ mode }: { mode: Mode }) {
     }
   }
 
+  const step = mode === "f01" ? 4 : acknowledgeDifferent ? 4 : files.length || values.description.length > 40 ? 3 : values.subject.length >= 10 ? 2 : 1;
+  const highSimilar = similar.filter((item) => item.score > 0.9);
+
   return (
-    <div className="grid two">
+    <div className="form-layout">
       <form
         className="card form-sheet"
         onSubmit={(e) => {
@@ -186,10 +211,25 @@ export function InquiryForm({ mode }: { mode: Mode }) {
             <h2>{mode === "f01" ? "فرم ثبت استعلام F01" : "ثبت استعلام حقوقی"}</h2>
             <p>
               {mode === "f01"
-                ? "کارشناس حقوقی موضوع، شرح و در صورت آمادگی پاسخ را ثبت می‌کند."
+                ? "کارشناس حقوقی موضوع، شرح و در صورت آمادگی پاسخ را ثبت می‌کند. وضعیت اولیه ثبت‌شده (SUBMITTED) می‌ماند."
                 : "هویت شما از ورود آزمایشی خوانده می‌شود و پس از ثبت قفل می‌گردد."}
             </p>
           </div>
+        </div>
+        <div className="sso-lock" role="status">
+          <span aria-hidden>🔒</span>
+          <div>
+            <strong>هویت از سامانه ورود</strong>
+            <div className="hint">{user?.fullName || "کاربر"} · نقش نشست تأییدشده — قابل جعل از این فرم نیست.</div>
+          </div>
+        </div>
+        <div className="stepper" aria-label="مراحل ثبت">
+          {[1, 2, 3, 4].map((n) => (
+            <span key={n} style={{ display: "contents" }}>
+              {n > 1 ? <span className={`rail ${step >= n ? "on" : ""}`} /> : null}
+              <span className={`step ${step === n ? "on" : step > n ? "done" : ""}`}>{toFaDigits(n)}</span>
+            </span>
+          ))}
         </div>
         {banner ? <div className="banner bad">{banner}</div> : null}
         <div className="section-title"><span className="num">۱</span><strong>موضوع و دسته‌بندی</strong></div>
@@ -201,15 +241,30 @@ export function InquiryForm({ mode }: { mode: Mode }) {
           </select>
         </Field>
         <Field id="subject" label="موضوع استعلام" required error={errors.subject} hint={`${toFaDigits(subjectCount)} از ${toFaDigits(LIMITS.subjectMax)}`}>
-          <input id="subject" value={values.subject} maxLength={220} aria-invalid={!!errors.subject} aria-describedby={errors.subject ? "subject-err" : undefined} onChange={(e) => setValues({ ...values, subject: e.target.value })} />
+          <input
+            id="subject"
+            value={values.subject}
+            maxLength={220}
+            aria-invalid={!!errors.subject}
+            aria-describedby={errors.subject ? "subject-err" : undefined}
+            onChange={(e) => setValues({ ...values, subject: e.target.value })}
+            onBlur={() => runSimilarCheck(true)}
+          />
         </Field>
         <div className="section-title"><span className="num">۲</span><strong>شرح و هویت متقاضی</strong></div>
         <Field id="description" label="شرح کامل استعلام" required error={errors.description} hint={`${toFaDigits(descriptionCount)} از ${toFaDigits(LIMITS.bodyMax)}`}>
-          <textarea id="description" value={values.description} aria-invalid={!!errors.description} aria-describedby={errors.description ? "description-err" : undefined} onChange={(e) => setValues({ ...values, description: e.target.value })} />
+          <textarea
+            id="description"
+            value={values.description}
+            aria-invalid={!!errors.description}
+            aria-describedby={errors.description ? "description-err" : undefined}
+            onChange={(e) => setValues({ ...values, description: e.target.value })}
+            onBlur={() => runSimilarCheck(true)}
+          />
         </Field>
         <div className="grid three">
           <Field id="applicantType" label="نوع متقاضی" required error={errors.applicantType}>
-            <select id="applicantType" value={values.applicantType} disabled={mode === "applicant" && user?.role !== "PUBLIC"} onChange={(e) => setValues({ ...values, applicantType: e.target.value })}>
+            <select id="applicantType" value={values.applicantType} disabled={mode === "applicant" && user?.role !== "CULTURAL"} onChange={(e) => setValues({ ...values, applicantType: e.target.value })}>
               {Object.entries(APPLICANT_TYPE_LABELS).map(([code, label]) => (
                 <option key={code} value={code}>{label}</option>
               ))}
@@ -237,12 +292,14 @@ export function InquiryForm({ mode }: { mode: Mode }) {
           <p>PDF، JPG، PNG، DOC، DOCX یا ZIP · هر فایل تا ۱۰ مگابایت · حداکثر ۱۰ فایل</p>
           <input aria-label="پیوست" type="file" multiple accept=".pdf,.jpg,.jpeg,.png,.doc,.docx,.zip" onChange={(e) => { addFiles(e.target.files); e.target.value = ""; }} />
           {errors.files ? <div className="err">{errors.files}</div> : null}
-          {files.map((file) => (
-            <div className="file-row" key={file.name + file.size}>
-              <span>{file.name}</span>
-              <button type="button" className="btn small ghost" onClick={() => setFiles(files.filter((item) => item !== file))}>حذف</button>
-            </div>
-          ))}
+          <div>
+            {files.map((file) => (
+              <span className="file-chip" key={file.name + file.size}>
+                {file.name}
+                <button type="button" className="btn small ghost" aria-label={`حذف ${file.name}`} onClick={() => setFiles(files.filter((item) => item !== file))}>×</button>
+              </span>
+            ))}
+          </div>
         </div>
         {mode === "f01" ? (
           <>
@@ -268,7 +325,7 @@ export function InquiryForm({ mode }: { mode: Mode }) {
             >
               افزودن مرجع
             </button>
-            <ul>{refs.map((item) => <li key={item}>{item}</li>)}</ul>
+            <div className="attach-pills">{refs.map((item) => <span className="ref-pill" key={item}>{item}</span>)}</div>
           </>
         ) : null}
         {acknowledgeDifferent ? (
@@ -283,21 +340,29 @@ export function InquiryForm({ mode }: { mode: Mode }) {
         ) : null}
         {mode === "applicant" && !captcha ? <button type="button" className="btn secondary" disabled={busy} onClick={() => void refreshCaptcha()}>دریافت کد امنیتی تازه</button> : null}
         <div className="row-actions" style={{ marginTop: 12 }}>
-          <button className="btn" disabled={busy || (mode === "applicant" && !captcha)} type="submit">{busy ? "در حال ثبت" : mode === "f01" ? "ثبت" : "ثبت استعلام"}</button>
+          <button className="btn secondary" type="button" onClick={() => router.back()}>انصراف</button>
+          <button className="btn" disabled={busy || (mode === "applicant" && !captcha)} type="submit">{busy ? "در حال ثبت" : mode === "f01" ? "ثبت F01" : "ثبت استعلام"}</button>
         </div>
       </form>
-      <aside className="card">
-        <h3>پرسش‌های مشابه</h3>
+      <aside>
+        <h3 style={{ marginTop: 0, color: "var(--teal)" }}>پرسش‌های مشابه</h3>
         <p className="hint">پیشنهاد از بانک پرسش‌های منتشرشده، برای کاهش ثبت تکراری.</p>
+        {highSimilar.length ? (
+          <div className="similar-warn" role="alert">
+            شباهت بالای ۹۰٪ با پاسخ منتشرشده — پیش از ثبت، بانک را ببینید.
+          </div>
+        ) : null}
         {similar.length === 0 ? <p>مورد نزدیکی پیدا نشد.</p> : (
-          <ul className="similar-list">
-            {similar.map((item) => (
-              <li key={item.id}>
-                <Link href={`/bank/${item.id}`}>{item.title}</Link>
-                <div className="hint">{item.trackingCode ? <bdi>{item.trackingCode} · </bdi> : null}شباهت {toFaDigits(Math.round(item.score * 100))}٪</div>
-              </li>
-            ))}
-          </ul>
+          similar.map((item) => (
+            <Link key={item.id} href={`/bank/${item.id}`} className="similar-card">
+              <strong className="clamp-2">{item.title}</strong>
+              <div className="score">
+                {item.trackingCode ? <bdi className="tabular">{item.trackingCode} · </bdi> : null}
+                شباهت {toFaDigits(Math.round(item.score * 100))}٪
+                {item.score > 0.9 ? " · هشدار تکرار" : ""}
+              </div>
+            </Link>
+          ))
         )}
       </aside>
     </div>

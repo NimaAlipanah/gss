@@ -12,6 +12,9 @@ export interface SessionUser {
   scope: "NATIONAL" | "PROVINCE";
   province: string | null;
   orgUnit: string | null;
+  /** نوتیشن‌های IAM اپ از visible-sections — منبع دینامیک سوییچر */
+  roles?: string[];
+  activeRole?: string | null;
   unread?: number;
 }
 
@@ -36,13 +39,12 @@ const ROLE_TABLE: Record<string, { role: string; scope: GatewayScope }> = {
   "apps.legal-inquiry.roles.legal-inquiry:expert": { role: "LEGAL_EXPERT", scope: "NATIONAL" },
   "apps.legal-inquiry.roles.legal-inquiry:app-manager": { role: "ADMIN", scope: "NATIONAL" },
   "apps.legal-inquiry.roles.legal-inquiry:auditor": { role: "AUDITOR", scope: "NATIONAL" },
-  "apps.legal-inquiry.roles.legal-inquiry:teacher": { role: "TEACHER", scope: "NATIONAL" },
-  "apps.legal-inquiry.roles.legal-inquiry:public": { role: "PUBLIC", scope: "NATIONAL" },
+  "apps.legal-inquiry.roles.legal-inquiry:cultural": { role: "CULTURAL", scope: "NATIONAL" },
   "roles.student": { role: "STUDENT", scope: "NATIONAL" },
   "roles.admin": { role: "ADMIN", scope: "NATIONAL" },
 };
 
-const ROLE_RANK = ["DIRECTOR_GENERAL", "ADMIN", "AUDITOR", "LEGAL_EXPERT", "TEACHER", "STUDENT", "PUBLIC"];
+const ROLE_RANK = ["DIRECTOR_GENERAL", "ADMIN", "AUDITOR", "LEGAL_EXPERT", "STUDENT", "CULTURAL"];
 
 function lookup(raw: string): { role: string; scope: GatewayScope } | null {
   const key = raw.split("@")[0]?.trim().toLowerCase() ?? "";
@@ -54,7 +56,7 @@ function pickRole(roles: string[]): { role: string; scope: GatewayScope } {
     .map((entry) => lookup(entry))
     .filter((item): item is { role: string; scope: GatewayScope } => item !== null)
     .sort((a, b) => ROLE_RANK.indexOf(a.role) - ROLE_RANK.indexOf(b.role));
-  return mapped[0] ?? { role: "PUBLIC", scope: "NATIONAL" };
+  return mapped[0] ?? { role: "CULTURAL", scope: "NATIONAL" };
 }
 
 interface VisibleSectionsResponse {
@@ -65,21 +67,34 @@ interface VisibleSectionsResponse {
     username?: string;
     displayName?: string;
     roles?: string[];
+    activeRole?: string | null;
   };
+}
+
+/** نقش داخلی + scope از نوتیشن IAM (آینهٔ ROLE_TABLE). */
+export function mapNotation(raw: string): { role: string; scope: GatewayScope } | null {
+  return lookup(raw);
 }
 
 function mapSessionUser(payload: VisibleSectionsResponse | null): SessionUser | null {
   const raw = payload?.user;
   if (!raw?.id) return null;
-  const chosen = pickRole(raw.roles ?? []);
+  const roles = Array.isArray(raw.roles) ? raw.roles.filter((r) => typeof r === "string" && r.trim()) : [];
+  const activeRaw = typeof raw.activeRole === "string" ? raw.activeRole.trim() : "";
+  const activeRole = activeRaw && roles.includes(activeRaw) ? activeRaw : null;
+  const fromActive = activeRole ? lookup(activeRole) : null;
+  const chosen = fromActive ?? pickRole(roles);
+  const provincePart = activeRole?.includes("@") ? activeRole.split("@")[1]?.trim() || null : null;
   return {
-    id: raw.id,
-    username: raw.username ?? raw.id,
-    fullName: raw.displayName ?? raw.username ?? raw.id,
+    id: String(raw.id),
+    username: raw.username ?? String(raw.id),
+    fullName: raw.displayName ?? raw.username ?? String(raw.id),
     role: chosen.role,
     scope: chosen.scope,
-    province: chosen.scope === "PROVINCE" ? null : null,
+    province: chosen.scope === "PROVINCE" ? provincePart : null,
     orgUnit: null,
+    roles,
+    activeRole,
   };
 }
 
@@ -142,11 +157,28 @@ export const ROLE_FA: Record<string, string> = {
   ADMIN: "مدیر سیستم",
   DIRECTOR_GENERAL: "مدیرکل حقوقی",
   LEGAL_EXPERT: "کارشناس حقوقی ستاد",
-  TEACHER: "فرهنگی",
   STUDENT: "دانش‌آموز",
-  PUBLIC: "عموم",
+  CULTURAL: "فرهنگی",
   AUDITOR: "واحد نظارتی",
+  PUBLIC: "عموم",
+  TEACHER: "فرهنگی",
+  APPLICANT: "متقاضی",
 };
+
+/** نقش‌های عمومی — بقیه سازمانی/اختصاصی (شامل نقش ناشناختهٔ DB). */
+export const PUBLIC_ROLE_CODES = new Set(["STUDENT", "CULTURAL", "PUBLIC", "TEACHER", "APPLICANT"]);
+
+export function labelForNotation(notation: string): string {
+  const mapped = lookup(notation);
+  if (mapped?.role === "LEGAL_EXPERT" && mapped.scope === "PROVINCE") {
+    const organ = notation.split("@")[1]?.trim();
+    return organ ? `کارشناس استان` : "کارشناس استان";
+  }
+  if (mapped) return ROLE_FA[mapped.role] ?? mapped.role;
+  const branch = notation.split("@")[0] ?? notation;
+  const leaf = branch.split(/[:.]/).filter(Boolean).pop() ?? notation;
+  return leaf;
+}
 
 export function inquiryPath(role: string, id: string) {
   if (role === "DIRECTOR_GENERAL") return `/manager/inquiries/${id}`;

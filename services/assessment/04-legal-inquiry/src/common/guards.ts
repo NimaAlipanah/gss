@@ -4,6 +4,7 @@ import { AuthService } from "../auth/auth.service";
 import { IS_PUBLIC, ROLES_KEY } from "./request";
 import { DomainError } from "./errors";
 import { Role } from "@lims/shared";
+import { mockLoginAllowed } from "../config";
 
 @Injectable()
 export class AuthGuard implements CanActivate {
@@ -18,6 +19,18 @@ export class AuthGuard implements CanActivate {
       context.getClass(),
     ]);
     const req = context.switchToHttp().getRequest();
+    const header = req.headers.authorization as string | undefined;
+    // در AUTH_MODE=mock، JWT دمو بر کوکی SSO غالب است تا سوییچ نقش در هدر کار کند.
+    if (mockLoginAllowed() && header?.startsWith("Bearer ")) {
+      try {
+        req.user = await this.auth.verify(header.slice(7));
+        return true;
+      } catch (error) {
+        if (isPublic) return true;
+        if (error instanceof DomainError) throw new UnauthorizedException(error.message);
+        throw new UnauthorizedException("نشست کاربری معتبر نیست");
+      }
+    }
     const gatewayUserId = String(req.headers["x-user-id"] ?? "").trim();
     if (gatewayUserId) {
       try {
@@ -43,7 +56,6 @@ export class AuthGuard implements CanActivate {
         throw new UnauthorizedException("نشست کاربری معتبر نیست");
       }
     }
-    const header = req.headers.authorization as string | undefined;
     if (!header?.startsWith("Bearer ")) {
       if (isPublic) return true;
       throw new UnauthorizedException("برای ادامه، از پنجره خدمات وارد شوید");

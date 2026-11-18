@@ -68,14 +68,14 @@ describe("gateway module write access", () => {
     assert.equal(blocked.data.code, "MODULE_READ_ONLY");
   });
 
-  it("lets a teacher gateway role reach validation", async () => {
+  it("lets a cultural gateway role reach validation", async () => {
     const reached = await call(
       "/api/v1/legal-inquiry/inquiries",
       { method: "POST", body: JSON.stringify({}) },
       {
         "x-user-id": "9002",
-        "x-user-roles": "apps.legal-inquiry.roles.legal-inquiry:teacher",
-        "x-active-role": "apps.legal-inquiry.roles.legal-inquiry:teacher",
+        "x-user-roles": "apps.legal-inquiry.roles.legal-inquiry:cultural",
+        "x-active-role": "apps.legal-inquiry.roles.legal-inquiry:cultural",
       },
     );
     assert.notEqual(reached.data?.code, "MODULE_READ_ONLY");

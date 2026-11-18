@@ -7,24 +7,9 @@ import { formatJalali } from "@lims/shared";
 import { api } from "@/lib/api";
 import { env, loginHref as envLoginHref } from "@/src/env";
 import { ROLE_FA, SessionUser, useAuth } from "@/components/auth";
-import { Icon, type IconName } from "@/components/icon";
+import { DEMO_ACCOUNTS, DEMO_ACCOUNT_ICONS, demoRoleLabel } from "@/components/demo-accounts";
+import { Icon } from "@/components/icon";
 import { Emblem } from "@/components/ui";
-
-const ACCOUNTS = [
-  ["teacher", "فاطمه نوری", "TEACHER", "ثبت و پیگیری استعلام"],
-  ["student", "علی رضایی", "STUDENT", "دسترسی دانش‌آموز"],
-  ["citizen", "مریم حسینی", "PUBLIC", "نقش پیشنهادی عموم"],
-  ["expert", "سارا احمدی", "LEGAL_EXPERT", "کارتابل ستاد، دامنه ملی"],
-  ["expert2", "حسین کریمی", "LEGAL_EXPERT", "دامنه استانی"],
-  ["director", "رضا محمدی", "DIRECTOR_GENERAL", "تأیید، بازگشت یا رد"],
-  ["admin", "نگار سلیمانی", "ADMIN", "تنظیمات، بدون متن پرونده"],
-  ["auditor", "واحد بازرسی", "AUDITOR", "مشاهده ممیزی"],
-] as const;
-
-const ACCOUNT_ICONS: Record<(typeof ACCOUNTS)[number][2], IconName> = {
-  TEACHER: "book", STUDENT: "student", PUBLIC: "person", LEGAL_EXPERT: "inbox",
-  DIRECTOR_GENERAL: "check", ADMIN: "settings", AUDITOR: "shield",
-};
 
 export default function LoginPage() {
   const router = useRouter();
@@ -77,15 +62,24 @@ export default function LoginPage() {
             <p>برای ورود آزمایشی، یکی از حساب‌های زیر را انتخاب کنید.</p>
             {error ? <div className="banner bad" role="alert">{error}</div> : null}
             <div className="roles">
-              {ACCOUNTS.map(([username, name, role, hint]) => (
-                <button key={username} className="role" onClick={() => enter(username)} disabled={busy !== null}>
-                  <span className="icon-tile"><Icon name={ACCOUNT_ICONS[role]} /></span>
-                  <span className="role-copy">
-                    <b>{username === "expert2" ? "کارشناس استان اصفهان" : ROLE_FA[role]}</b>
-                    <span>{name}</span>
-                    <span>{busy === username ? "در حال ورود…" : hint}</span>
+              {DEMO_ACCOUNTS.map((account) => (
+                <button
+                  key={account.username}
+                  className="role"
+                  onClick={() => enter(account.username)}
+                  disabled={busy !== null}
+                >
+                  <span className="icon-tile">
+                    <Icon name={DEMO_ACCOUNT_ICONS[account.role]} />
                   </span>
-                  <span className="role-arrow"><Icon name="arrow" /></span>
+                  <span className="role-copy">
+                    <b>{demoRoleLabel(account, ROLE_FA)}</b>
+                    <span>{account.name}</span>
+                    <span>{busy === account.username ? "در حال ورود…" : account.hint}</span>
+                  </span>
+                  <span className="role-arrow">
+                    <Icon name="arrow" />
+                  </span>
                 </button>
               ))}
             </div>
@@ -96,19 +90,27 @@ export default function LoginPage() {
             <p>برای ثبت و پیگیری استعلام، از پنجره خدمات ملی وارد شوید.</p>
             {error ? <div className="banner bad" role="alert">{error}</div> : null}
             <a className="role" href={loginHref()}>
-              <span className="icon-tile"><Icon name="person" /></span>
+              <span className="icon-tile">
+                <Icon name="person" />
+              </span>
               <span className="role-copy">
                 <b>ورود از پنجره خدمات</b>
                 <span>احراز هویت یکپارچه وزارتی</span>
                 <span>نشست شما از طریق Gateway بررسی می‌شود</span>
               </span>
-              <span className="role-arrow"><Icon name="arrow" /></span>
+              <span className="role-arrow">
+                <Icon name="arrow" />
+              </span>
             </a>
           </>
         )}
         <nav className="login-links" aria-label="خدمات سامانه">
-          <Link href="/bank"><Icon name="book" /> بانک پرسش‌ها</Link>
-          <Link href="/track"><Icon name="search" /> پیگیری با کد</Link>
+          <Link href="/bank">
+            <Icon name="book" /> بانک پرسش‌ها
+          </Link>
+          <Link href="/track">
+            <Icon name="search" /> پیگیری با کد
+          </Link>
         </nav>
       </section>
     </div>

@@ -2,12 +2,21 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ApiError, api } from "./api";
+import { bustInflightGet, shareInflightGet } from "./inflightGet";
 import { defaultFaqDetail, defaultFaqList, type FaqDetail, type FaqListResponse } from "@/src/data/defaultFaqs";
 
 function shouldFallback(err: unknown): boolean {
   if (err instanceof ApiError) return err.status === 401 || err.status === 0;
-  // شبکه / abort نشده
   return err instanceof TypeError || (err instanceof Error && /failed to fetch|network/i.test(err.message));
+}
+
+function applyFaqListFallback(path: string): FaqListResponse {
+  const url = new URL(path, "http://local.invalid");
+  return defaultFaqList({
+    q: url.searchParams.get("q") ?? "",
+    categoryCode: url.searchParams.get("categoryCode") ?? "",
+    page: Number(url.searchParams.get("page") ?? 1) || 1,
+  });
 }
 
 /** لیست FAQ: اول API زنده؛ روی 401/شبکه → seed استاتیک. */
@@ -16,30 +25,22 @@ export function useFaqList(path: string) {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [fromFallback, setFromFallback] = useState(false);
-  const request = useRef<AbortController | null>(null);
+  const gen = useRef(0);
 
   const reload = useCallback(async () => {
-    request.current?.abort();
-    const controller = new AbortController();
-    request.current = controller;
+    const my = ++gen.current;
+    bustInflightGet(path);
     setLoading(true);
     setError(null);
     try {
-      const next = await api<FaqListResponse>(path, { signal: controller.signal });
-      if (controller.signal.aborted) return;
+      const next = await shareInflightGet(path, () => api<FaqListResponse>(path));
+      if (my !== gen.current) return;
       setData(next);
       setFromFallback(false);
     } catch (err) {
-      if (controller.signal.aborted) return;
+      if (my !== gen.current) return;
       if (shouldFallback(err)) {
-        const url = new URL(path, "http://local.invalid");
-        setData(
-          defaultFaqList({
-            q: url.searchParams.get("q") ?? "",
-            categoryCode: url.searchParams.get("categoryCode") ?? "",
-            page: Number(url.searchParams.get("page") ?? 1) || 1,
-          }),
-        );
+        setData(applyFaqListFallback(path));
         setFromFallback(true);
         setError(null);
       } else {
@@ -48,15 +49,39 @@ export function useFaqList(path: string) {
         setError(err instanceof Error ? err.message : "خطا در دریافت اطلاعات");
       }
     } finally {
-      if (!controller.signal.aborted) setLoading(false);
+      if (my === gen.current) setLoading(false);
     }
   }, [path]);
 
   useEffect(() => {
+    const my = ++gen.current;
     setData(null);
-    void reload();
-    return () => request.current?.abort();
-  }, [reload]);
+    setLoading(true);
+    setError(null);
+    void shareInflightGet(path, () => api<FaqListResponse>(path))
+      .then((next) => {
+        if (my !== gen.current) return;
+        setData(next);
+        setFromFallback(false);
+        setLoading(false);
+      })
+      .catch((err) => {
+        if (my !== gen.current) return;
+        if (shouldFallback(err)) {
+          setData(applyFaqListFallback(path));
+          setFromFallback(true);
+          setError(null);
+        } else {
+          setData(null);
+          setFromFallback(false);
+          setError(err instanceof Error ? err.message : "خطا در دریافت اطلاعات");
+        }
+        setLoading(false);
+      });
+    return () => {
+      gen.current += 1;
+    };
+  }, [path]);
 
   return { data, error, loading, reload, fromFallback };
 }
@@ -68,27 +93,26 @@ export function useFaqDetail(id: string | undefined) {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(Boolean(path));
   const [fromFallback, setFromFallback] = useState(false);
-  const request = useRef<AbortController | null>(null);
+  const gen = useRef(0);
 
   const reload = useCallback(async () => {
-    request.current?.abort();
+    const my = ++gen.current;
     if (!path || !id) {
       setData(null);
       setError(null);
       setLoading(false);
       return;
     }
-    const controller = new AbortController();
-    request.current = controller;
+    bustInflightGet(path);
     setLoading(true);
     setError(null);
     try {
-      const next = await api<FaqDetail>(path, { signal: controller.signal });
-      if (controller.signal.aborted) return;
+      const next = await shareInflightGet(path, () => api<FaqDetail>(path));
+      if (my !== gen.current) return;
       setData(next);
       setFromFallback(false);
     } catch (err) {
-      if (controller.signal.aborted) return;
+      if (my !== gen.current) return;
       if (shouldFallback(err)) {
         const local = defaultFaqDetail(id);
         if (local) {
@@ -106,15 +130,52 @@ export function useFaqDetail(id: string | undefined) {
         setError(err instanceof Error ? err.message : "خطا در دریافت اطلاعات");
       }
     } finally {
-      if (!controller.signal.aborted) setLoading(false);
+      if (my === gen.current) setLoading(false);
     }
   }, [path, id]);
 
   useEffect(() => {
+    const my = ++gen.current;
+    if (!path || !id) {
+      setData(null);
+      setError(null);
+      setLoading(false);
+      return;
+    }
     setData(null);
-    void reload();
-    return () => request.current?.abort();
-  }, [reload]);
+    setLoading(true);
+    setError(null);
+    void shareInflightGet(path, () => api<FaqDetail>(path))
+      .then((next) => {
+        if (my !== gen.current) return;
+        setData(next);
+        setFromFallback(false);
+        setLoading(false);
+      })
+      .catch((err) => {
+        if (my !== gen.current) return;
+        if (shouldFallback(err)) {
+          const local = defaultFaqDetail(id);
+          if (local) {
+            setData(local);
+            setFromFallback(true);
+            setError(null);
+          } else {
+            setData(null);
+            setFromFallback(false);
+            setError("پرسش منتشرشده‌ای با این شناسه نیست");
+          }
+        } else {
+          setData(null);
+          setFromFallback(false);
+          setError(err instanceof Error ? err.message : "خطا در دریافت اطلاعات");
+        }
+        setLoading(false);
+      });
+    return () => {
+      gen.current += 1;
+    };
+  }, [path, id]);
 
   return { data, error, loading, reload, fromFallback };
 }

@@ -29,7 +29,7 @@ test("a platform role that is not a LIMS role stays a public applicant", () => {
     activeRole: "roles.admin@school",
     roles: ["roles.admin@school"],
   });
-  // roles.admin عمومی UPRO به ADMIN نگاشت می‌شود؛ PUBLIC فقط برای نقش‌های ناشناخته است.
+  // roles.admin عمومی UPRO به ADMIN نگاشت می‌شود؛ CULTURAL فقط برای نقش‌های ناشناخته است.
   assert.equal(mapped.role, "ADMIN");
   assert.equal(mapped.scope, "NATIONAL");
 });
@@ -38,11 +38,11 @@ test("legacy role strings without the app segment are no longer recognized", () 
   const mapped = mapGatewayRole({
     activeRole: "apps.legal-inquiry.roles.director",
   });
-  assert.equal(mapped.role, "PUBLIC");
+  assert.equal(mapped.role, "CULTURAL");
 });
 
-test("unknown roles fall back to PUBLIC", () => {
+test("unknown roles fall back to CULTURAL", () => {
   const mapped = mapGatewayRole({ activeRole: "some.other.app.role" });
-  assert.equal(mapped.role, "PUBLIC");
+  assert.equal(mapped.role, "CULTURAL");
   assert.equal(mapped.scope, "NATIONAL");
 });
