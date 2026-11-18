@@ -24,6 +24,7 @@ import { CategoryService } from "./category.service";
 import { AuthUser, CurrentUser, metaOf, Public } from "../common/request";
 import { DomainError } from "../common/errors";
 import { Uploaded } from "../files/file.service";
+import { resolveUploads, stripUploadFields } from "../files/jsonUpload";
 
 @Controller("api")
 export class InquiryController {
@@ -74,15 +75,19 @@ export class InquiryController {
   @Post("inquiries")
   @UseInterceptors(FilesInterceptor("files", 10))
   create(@CurrentUser() user: AuthUser, @Body() body: Record<string, unknown>, @UploadedFiles() files: Uploaded[] = [], @Req() req: Request) {
-    const dto = parse(applicantInquirySchema, unwrap(body));
-    return this.inquiries.createApplicant(user, dto as ApplicantDto, files ?? [], metaOf(req, req.body as { rowVersion?: number }));
+    const raw = unwrap(body) as Record<string, unknown>;
+    const uploads = resolveUploads(files, raw);
+    const dto = parse(applicantInquirySchema, stripUploadFields(raw));
+    return this.inquiries.createApplicant(user, dto as ApplicantDto, uploads, metaOf(req, req.body as { rowVersion?: number }));
   }
 
   @Post("inquiries/f01")
   @UseInterceptors(FilesInterceptor("files", 10))
   f01(@CurrentUser() user: AuthUser, @Body() body: Record<string, unknown>, @UploadedFiles() files: Uploaded[] = [], @Req() req: Request) {
-    const dto = parse(f01Schema, unwrap(body));
-    return this.inquiries.createF01(user, dto as F01Dto, files ?? [], metaOf(req, req.body as { rowVersion?: number }));
+    const raw = unwrap(body) as Record<string, unknown>;
+    const uploads = resolveUploads(files, raw);
+    const dto = parse(f01Schema, stripUploadFields(raw));
+    return this.inquiries.createF01(user, dto as F01Dto, uploads, metaOf(req, req.body as { rowVersion?: number }));
   }
 
   @Post("inquiries/:id/accept")
@@ -107,8 +112,15 @@ export class InquiryController {
 
   @Post("inquiries/:id/files")
   @UseInterceptors(FilesInterceptor("files", 10))
-  addFiles(@CurrentUser() user: AuthUser, @Param("id") id: string, @UploadedFiles() files: Uploaded[] = [], @Req() req: Request) {
-    return this.inquiries.addResponseFiles(user, id, files ?? [], metaOf(req, req.body as { rowVersion?: number }));
+  addFiles(
+    @CurrentUser() user: AuthUser,
+    @Param("id") id: string,
+    @Body() body: Record<string, unknown>,
+    @UploadedFiles() files: Uploaded[] = [],
+    @Req() req: Request,
+  ) {
+    const uploads = resolveUploads(files, body);
+    return this.inquiries.addResponseFiles(user, id, uploads, metaOf(req, req.body as { rowVersion?: number }));
   }
 
   @Post("inquiries/:id/submit")
