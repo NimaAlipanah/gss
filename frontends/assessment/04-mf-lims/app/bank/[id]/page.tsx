@@ -10,12 +10,15 @@ import { Shell } from "@/components/shell";
 import { Icon } from "@/components/icon";
 import { Emblem, ErrorBox, FaDate, Loading } from "@/components/ui";
 import { useApi } from "@/lib/use-api";
+import { useFaqDetail } from "@/lib/use-faq";
 
 export default function BankDetail() {
   const params = useParams<{ id: string }>();
   const { user, ready } = useAuth();
-  const detail = useApi<{ title: string; question: string; response: string; references: string[]; publishedAt: string; helpful: number; unhelpful: number; categoryName: string }>(`/api/faq/${params.id}`);
-  const comments = useApi<{ id: string; text: string; author: string; typeLabel: string; expertReply?: string | null }[]>(`/api/faq/${params.id}/comments`);
+  const detail = useFaqDetail(params.id);
+  const comments = useApi<{ id: string; text: string; author: string; typeLabel: string; expertReply?: string | null }[]>(
+    user ? `/api/faq/${params.id}/comments` : null,
+  );
   const [text, setText] = useState("");
   const [type, setType] = useState("NORMAL");
   const [captcha, setCaptcha] = useState<{ id: string; question: string } | null>(null);

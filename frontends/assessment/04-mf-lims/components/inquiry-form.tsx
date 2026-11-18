@@ -14,6 +14,7 @@ import {
   validateFiles,
 } from "@lims/shared";
 import { ApiError, api } from "@/lib/api";
+import { filesToJsonBase64 } from "@/lib/upload";
 import { useAuth } from "./auth";
 import { ErrorBox, Field } from "./ui";
 import Link from "@/src/shims/link";
@@ -145,11 +146,13 @@ export function InquiryForm({ mode }: { mode: Mode }) {
     }
     setBusy(true);
     try {
-      const fd = new FormData();
-      fd.append("payload", JSON.stringify(parsed.data));
-      files.forEach((file) => fd.append("files", file));
+      // JSON+Base64 — Gateway stock multipart را خراب می‌کند؛ مسیر GREEN.
+      const encodedFiles = await filesToJsonBase64(files);
       const path = mode === "f01" ? "/api/inquiries/f01" : "/api/inquiries";
-      const result = await api<{ message: string; inquiry: { trackingCode: string } }>(path, { method: "POST", body: fd });
+      const result = await api<{ message: string; inquiry: { trackingCode: string } }>(path, {
+        method: "POST",
+        body: JSON.stringify({ ...parsed.data, files: encodedFiles }),
+      });
       router.push(`/inquiries/new/success?code=${encodeURIComponent(result.inquiry.trackingCode)}&message=${encodeURIComponent(result.message)}`);
     } catch (error) {
       if (mode === "applicant") await refreshCaptcha();

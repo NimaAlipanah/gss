@@ -4,6 +4,7 @@ import { useState } from "react";
 import { REJECT_REASONS, RETURN_REASONS, toFaDigits, validateFiles } from "@lims/shared";
 import { api, ApiError, downloadFile } from "@/lib/api";
 import { useApi } from "@/lib/use-api";
+import { filesToJsonBase64 } from "@/lib/upload";
 import { Badge, Dialog, Empty, ErrorBox, FaDate, Loading, SlaBadge } from "./ui";
 
 interface Version {
@@ -137,9 +138,12 @@ export function InquiryView({ id }: { id: string }) {
     setError(null);
     setMessage(null);
     try {
-      const form = new FormData();
-      for (const file of files) form.append("files", file);
-      await api(`/api/inquiries/${id}/files`, { method: "POST", headers: { "If-Match": String(inquiry.data?.rowVersion) }, body: form });
+      const encodedFiles = await filesToJsonBase64(files);
+      await api(`/api/inquiries/${id}/files`, {
+        method: "POST",
+        headers: { "If-Match": String(inquiry.data?.rowVersion) },
+        body: JSON.stringify({ files: encodedFiles }),
+      });
       setMessage("پیوست پاسخ ثبت شد.");
       await inquiry.reload();
     } catch (err) {

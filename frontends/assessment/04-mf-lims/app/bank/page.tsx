@@ -7,14 +7,14 @@ import { useAuth } from "@/components/auth";
 import { Icon } from "@/components/icon";
 import { Shell } from "@/components/shell";
 import { Emblem, Empty, ErrorBox, FaDate, FaNum, Loading, Pagination } from "@/components/ui";
-import { useApi } from "@/lib/use-api";
+import { useFaqList } from "@/lib/use-faq";
 
 export default function BankPage() {
   const { user, ready } = useAuth();
   const [page, setPage] = useState(1);
   const [q, setQ] = useState("");
   const [categoryCode, setCategoryCode] = useState("");
-  const data = useApi<{ pageSize: number; total: number; items: { id: string; title: string; excerpt: string; categoryName: string; publishedAt: string; viewCount: number }[] }>(
+  const data = useFaqList(
     `/api/faq?q=${encodeURIComponent(q)}&categoryCode=${categoryCode}&page=${page}`,
   );
   const body = (

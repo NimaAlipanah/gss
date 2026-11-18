@@ -53,7 +53,8 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
       data = { message: text };
     }
   }
-  if (res.status === 401 && token) {
+  // مسیرهای عمومی FAQ: 401 مهمان = بدون clearSession و بدون پرش لاگین
+  if (res.status === 401 && token && !isGuestReadableApiPath(path)) {
     clearSession();
     const BASE = "/legal-inquiry";
     if (typeof window !== "undefined" && !window.location.pathname.startsWith(BASE)) window.location.href = BASE + "/";
@@ -69,6 +70,12 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   return data as T;
 }
 
+
+/** FAQ/بانک عمومی — مهمان بدون سشن Gateway نباید به لاگین پرتاب شود. */
+export function isGuestReadableApiPath(path: string): boolean {
+  const p = path.split("?")[0] ?? "";
+  return p === "/api/faq" || p.startsWith("/api/faq/") || p.startsWith("/api/public/");
+}
 
 export async function downloadFile(path: string, filename: string) {
   const token = getToken();
