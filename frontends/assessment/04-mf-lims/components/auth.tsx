@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
-import { clearSession, getToken, readUser, saveActiveRole, saveSession } from "@/lib/api";
+import { clearMockSession, clearSession, getToken, readUser, saveActiveRole, saveSession } from "@/lib/api";
 import { env } from "@/src/env";
 import {
   resolveSessionUser,
@@ -142,8 +142,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         mockUser,
       });
       // leftover demo JWT بعد از SSO = mutation با کاربر اشتباه روی BE mock
-      if (shouldClearMockTokenAfterSso({ ssoOk: true, ssoUser }) || !next) clearSession();
-      else saveActiveRole(next.activeRole);
+      // clearMock فقط — activeRole را نگه دار / دوباره بنویس تا X-Active-Role برود
+      if (!next) clearSession();
+      else {
+        if (shouldClearMockTokenAfterSso({ ssoOk: true, ssoUser })) clearMockSession();
+        saveActiveRole(next.activeRole);
+      }
       setUserState(next);
     } catch {
       const next = resolveSessionUser({
@@ -191,14 +195,14 @@ export function useAuth() {
 }
 
 export const ROLE_FA: Record<string, string> = {
-  ADMIN: "مدیر سیستم",
+  ADMIN: "مدیر سامانه",
   DIRECTOR_GENERAL: "مدیرکل حقوقی",
   LEGAL_EXPERT: "کارشناس حقوقی ستاد",
   STUDENT: "دانش‌آموز",
-  CULTURAL: "فرهنگی",
+  CULTURAL: "متقاضی",
   AUDITOR: "واحد نظارتی",
   PUBLIC: "عموم",
-  TEACHER: "فرهنگی",
+  TEACHER: "متقاضی",
   APPLICANT: "متقاضی",
 };
 
@@ -207,7 +211,7 @@ export const PUBLIC_ROLE_CODES = new Set(["STUDENT", "CULTURAL", "PUBLIC", "TEAC
 
 export function labelForNotation(notation: string): string {
   const branch = (notation.split("@")[0] ?? "").trim().toLowerCase();
-  if (branch === "roles.admin") return "فرهنگی";
+  if (branch === "roles.admin") return "متقاضی";
   const mapped = lookup(notation);
   if (mapped?.role === "LEGAL_EXPERT" && mapped.scope === "PROVINCE") {
     return "کارشناس استان";

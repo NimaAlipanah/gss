@@ -107,7 +107,7 @@ export function NotificationBell() {
     <div className="notif-bell" ref={root}>
       <button
         type="button"
-        className="btn small ghost notif-bell-btn"
+        className="btn icon-ctrl ghost notif-bell-btn"
         aria-label="اعلان‌ها"
         aria-expanded={open}
         aria-haspopup="dialog"
@@ -116,8 +116,8 @@ export function NotificationBell() {
         <Icon name="bell" />
         {unread > 0 ? (
           <span className="notif-bell-count" aria-hidden>
-            {toFaDigits(Math.min(unread, 9))}
-            {unread > 9 ? "+" : ""}
+            {toFaDigits(unread > 99 ? 99 : unread)}
+            {unread > 99 ? "+" : ""}
           </span>
         ) : null}
       </button>

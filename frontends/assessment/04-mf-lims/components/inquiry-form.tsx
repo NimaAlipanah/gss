@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import {
   APPLICANT_TYPE_LABELS,
   CATEGORY_LABELS,
@@ -17,6 +17,7 @@ import { ApiError, api } from "@/lib/api";
 import { completedWordCount } from "@/lib/completedWordCount";
 import { filesToJsonBase64 } from "@/lib/upload";
 import { useAuth } from "./auth";
+import { Icon } from "./icon";
 import { ErrorBox, Field } from "./ui";
 import Link from "@/src/shims/link";
 
@@ -24,10 +25,12 @@ type Mode = "applicant" | "f01";
 
 export function InquiryForm({ mode }: { mode: Mode }) {
   const router = useRouter();
+  const params = useSearchParams();
   const { user } = useAuth();
+  const seedSubject = (params.get("subject") || params.get("q") || "").trim();
   const [values, setValues] = useState<Record<string, string>>({
     categoryCode: "EMPLOYMENT",
-    subject: "",
+    subject: seedSubject.slice(0, 220),
     description: "",
     applicantType: user?.role === "STUDENT" ? "STUDENT" : "CULTURAL",
     province: user?.province || "تهران",
@@ -229,20 +232,41 @@ export function InquiryForm({ mode }: { mode: Mode }) {
             </p>
           </div>
         </div>
-        <div className="sso-lock" role="status">
-          <span aria-hidden>🔒</span>
-          <div>
-            <strong>هویت از سامانه ورود</strong>
-            <div className="hint">{user?.fullName || "کاربر"} · نقش نشست تأییدشده — قابل جعل از این فرم نیست.</div>
+        {mode === "applicant" ? (
+          <div className="sso-lock identity-strip" role="status">
+            <span aria-hidden>🔒</span>
+            <div>
+              <strong>هویت تأییدشده (سها)</strong>
+              <div className="hint">
+                {user?.fullName || "کاربر"} · متقاضی · کد ملی و تماس از پرونده سازمانی
+              </div>
+            </div>
           </div>
-        </div>
-        <div className="stepper" aria-label="مراحل ثبت">
-          {[1, 2, 3, 4].map((n) => (
-            <span key={n} style={{ display: "contents" }}>
-              {n > 1 ? <span className={`rail ${step >= n ? "on" : ""}`} /> : null}
-              <span className={`step ${step === n ? "on" : step > n ? "done" : ""}`}>{toFaDigits(n)}</span>
-            </span>
-          ))}
+        ) : (
+          <div className="sso-lock" role="status">
+            <span aria-hidden>🔒</span>
+            <div>
+              <strong>هویت از سامانه ورود</strong>
+              <div className="hint">{user?.fullName || "کاربر"} · نقش نشست تأییدشده</div>
+            </div>
+          </div>
+        )}
+        <div className="stepper stepper-labeled" aria-label="مراحل ثبت">
+          {(mode === "f01"
+            ? ["موضوع", "شرح", "پیوست‌ها", "پاسخ"]
+            : ["موضوع", "شرح", "پیوست‌ها", "ثبت نهایی"]
+          ).map((label, idx) => {
+            const n = idx + 1;
+            return (
+              <span key={label} style={{ display: "contents" }}>
+                {n > 1 ? <span className={`rail ${step >= n ? "on" : ""}`} /> : null}
+                <span className={`step-wrap ${step === n ? "on" : step > n ? "done" : ""}`}>
+                  <span className={`step ${step === n ? "on" : step > n ? "done" : ""}`}>{toFaDigits(n)}</span>
+                  <span className="step-label">{label}</span>
+                </span>
+              </span>
+            );
+          })}
         </div>
         {banner ? <div className="banner bad">{banner}</div> : null}
         <div className="section-title"><span className="num">۱</span><strong>موضوع و دسته‌بندی</strong></div>
@@ -264,8 +288,14 @@ export function InquiryForm({ mode }: { mode: Mode }) {
             onBlur={() => runSimilarCheck(true)}
           />
         </Field>
-        <div className="section-title"><span className="num">۲</span><strong>شرح و هویت متقاضی</strong></div>
-        <Field id="description" label="شرح کامل استعلام" required error={errors.description} hint={`${toFaDigits(descriptionCount)} از ${toFaDigits(LIMITS.bodyMax)}`}>
+        <div className="section-title"><span className="num">۲</span><strong>شرح استعلام</strong></div>
+        <div className="field-label-row">
+          <label htmlFor="description">شرح کامل استعلام <span className="req">*</span></label>
+          <button type="button" className="btn small ghost" title="پایلوت صوتی">
+            <Icon name="comment" /> پایلوت صوتی
+          </button>
+        </div>
+        <Field id="description" label="" required error={errors.description} hint={`${toFaDigits(descriptionCount)} از ${toFaDigits(LIMITS.bodyMax)}`}>
           <textarea
             id="description"
             value={values.description}
@@ -275,34 +305,51 @@ export function InquiryForm({ mode }: { mode: Mode }) {
             onBlur={() => runSimilarCheck(true)}
           />
         </Field>
-        <div className="grid three">
-          <Field id="applicantType" label="نوع متقاضی" required error={errors.applicantType}>
-            <select id="applicantType" value={values.applicantType} disabled={mode === "applicant" && user?.role !== "CULTURAL"} onChange={(e) => setValues({ ...values, applicantType: e.target.value })}>
-              {Object.entries(APPLICANT_TYPE_LABELS).map(([code, label]) => (
-                <option key={code} value={code}>{label}</option>
-              ))}
-            </select>
-          </Field>
-          <Field id="province" label="استان" required error={errors.province}>
-            <select id="province" value={values.province} disabled={mode === "applicant"} onChange={(e) => setValues({ ...values, province: e.target.value })}>
-              {PROVINCES.map((name) => <option key={name}>{name}</option>)}
-            </select>
-          </Field>
-          <Field id="phone" label="شماره تماس" required error={errors.phone}>
-            <input id="phone" value={mode === "applicant" ? "از پرونده سها" : values.phone} disabled={mode === "applicant"} onChange={(e) => setValues({ ...values, phone: e.target.value })} />
-          </Field>
-        </div>
-        <div className="grid two">
-          <Field id="nationalCode" label="کد ملی" required error={errors.nationalCode}>
-            <input id="nationalCode" value={mode === "applicant" ? "از پرونده سها" : values.nationalCode} disabled={mode === "applicant"} onChange={(e) => setValues({ ...values, nationalCode: e.target.value })} />
-          </Field>
-          <Field id="contactEmail" label="ایمیل تماس" error={errors.contactEmail}>
-            <input id="contactEmail" value={values.contactEmail} onChange={(e) => setValues({ ...values, contactEmail: e.target.value })} />
-          </Field>
-        </div>
+        {mode === "applicant" ? (
+          <div className="grid two">
+            <Field id="province" label="استان" required error={errors.province}>
+              <select id="province" value={values.province} onChange={(e) => setValues({ ...values, province: e.target.value })}>
+                {PROVINCES.map((name) => <option key={name}>{name}</option>)}
+              </select>
+            </Field>
+            <Field id="contactEmail" label="ایمیل تماس (اختیاری)" error={errors.contactEmail}>
+              <input id="contactEmail" value={values.contactEmail} onChange={(e) => setValues({ ...values, contactEmail: e.target.value })} />
+            </Field>
+          </div>
+        ) : (
+          <>
+            <div className="grid three">
+              <Field id="applicantType" label="نوع متقاضی" required error={errors.applicantType}>
+                <select id="applicantType" value={values.applicantType} onChange={(e) => setValues({ ...values, applicantType: e.target.value })}>
+                  {Object.entries(APPLICANT_TYPE_LABELS).map(([code, label]) => (
+                    <option key={code} value={code}>{label}</option>
+                  ))}
+                </select>
+              </Field>
+              <Field id="province" label="استان" required error={errors.province}>
+                <select id="province" value={values.province} onChange={(e) => setValues({ ...values, province: e.target.value })}>
+                  {PROVINCES.map((name) => <option key={name}>{name}</option>)}
+                </select>
+              </Field>
+              <Field id="phone" label="شماره تماس" required error={errors.phone}>
+                <input id="phone" value={values.phone} onChange={(e) => setValues({ ...values, phone: e.target.value })} />
+              </Field>
+            </div>
+            <div className="grid two">
+              <Field id="nationalCode" label="کد ملی" required error={errors.nationalCode}>
+                <input id="nationalCode" value={values.nationalCode} onChange={(e) => setValues({ ...values, nationalCode: e.target.value })} />
+              </Field>
+              <Field id="contactEmail" label="ایمیل تماس" error={errors.contactEmail}>
+                <input id="contactEmail" value={values.contactEmail} onChange={(e) => setValues({ ...values, contactEmail: e.target.value })} />
+              </Field>
+            </div>
+          </>
+        )}
         <div className="section-title"><span className="num">۳</span><strong>مستندات و پیوست‌ها</strong></div>
-        <div className="drop">
-          <p>PDF، JPG، PNG، DOC، DOCX یا ZIP · هر فایل تا ۱۰ مگابایت · حداکثر ۱۰ فایل</p>
+        <div className="drop drop-zone">
+          <div className="drop-illus" aria-hidden>☁</div>
+          <p>فایل را بکشید و رها کنید یا انتخاب کنید</p>
+          <p className="hint">PDF، JPG، PNG، DOC، DOCX یا ZIP · هر فایل تا ۱۰ مگابایت · حداکثر ۱۰ فایل</p>
           <input aria-label="پیوست" type="file" multiple accept=".pdf,.jpg,.jpeg,.png,.doc,.docx,.zip" onChange={(e) => { addFiles(e.target.files); e.target.value = ""; }} />
           {errors.files ? <div className="err">{errors.files}</div> : null}
           <div>
@@ -346,20 +393,32 @@ export function InquiryForm({ mode }: { mode: Mode }) {
             <textarea id="differentReason" value={values.differentReason} onChange={(e) => setValues({ ...values, differentReason: e.target.value })} />
           </Field>
         ) : null}
-        {mode === "applicant" ? (
-          <Field id="captchaAnswer" label={captcha?.question || "کد امنیتی"} required error={errors.captchaAnswer}>
-            <input id="captchaAnswer" value={values.captchaAnswer} aria-invalid={!!errors.captchaAnswer} onChange={(e) => setValues({ ...values, captchaAnswer: e.target.value })} />
-          </Field>
-        ) : null}
-        {mode === "applicant" && !captcha ? <button type="button" className="btn secondary" disabled={busy} onClick={() => void refreshCaptcha()}>دریافت کد امنیتی تازه</button> : null}
-        <div className="row-actions" style={{ marginTop: 12 }}>
-          <button className="btn secondary" type="button" onClick={() => router.back()}>انصراف</button>
-          <button className="btn" disabled={busy || (mode === "applicant" && !captcha)} type="submit">{busy ? "در حال ثبت" : mode === "f01" ? "ثبت F01" : "ثبت استعلام"}</button>
+        <div className="form-footer-bar">
+          {mode === "applicant" ? (
+            <div className="captcha-inline">
+              <label htmlFor="captchaAnswer">{captcha?.question || "کد امنیتی"}</label>
+              <input
+                id="captchaAnswer"
+                className="captcha-input"
+                value={values.captchaAnswer}
+                aria-invalid={!!errors.captchaAnswer}
+                onChange={(e) => setValues({ ...values, captchaAnswer: e.target.value })}
+              />
+              {errors.captchaAnswer ? <span className="err">{errors.captchaAnswer}</span> : null}
+              {!captcha ? (
+                <button type="button" className="btn small secondary" disabled={busy} onClick={() => void refreshCaptcha()}>تازه</button>
+              ) : null}
+            </div>
+          ) : <span />}
+          <div className="row-actions">
+            <button className="btn secondary" type="button" onClick={() => router.back()}>انصراف</button>
+            <button className="btn" disabled={busy || (mode === "applicant" && !captcha)} type="submit">{busy ? "در حال ثبت" : mode === "f01" ? "ثبت F01" : "ثبت استعلام"}</button>
+          </div>
         </div>
       </form>
-      <aside>
-        <h3 style={{ marginTop: 0, color: "var(--teal)" }}>پرسش‌های مشابه</h3>
-        <p className="hint">پیشنهاد از بانک پرسش‌های منتشرشده، برای کاهش ثبت تکراری.</p>
+      <aside className="similar-rail card">
+        <h3>پرسش‌های مشابه در بانک</h3>
+        <p className="hint">با تایپ موضوع، موارد نزدیک نشان داده می‌شود.</p>
         {similarDegraded ? (
           <p className="hint" role="status">جستجوی تقریبی دیتابیس در دسترس نیست؛ مقایسهٔ متنی ساده فعال است.</p>
         ) : null}

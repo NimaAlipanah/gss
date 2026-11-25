@@ -19,6 +19,7 @@ import { PrismaService } from "../common/prisma.service";
 import { SettingsService } from "../settings/settings.service";
 import { DomainError } from "../common/errors";
 import { AuthUser } from "../common/request";
+import { buildProvinceMapPayload } from "./provinceMapStats";
 
 type Row = Prisma.InquiryGetPayload<{ include: { category: true; assignee: true; decisions: true; workflow: true; responses: true } }>;
 
@@ -156,6 +157,17 @@ export class ReportService {
       } },
     ] : [];
     return { code: code.toUpperCase(), filters: query, ...built, charts };
+  }
+
+  /** آمار نقشهٔ ایران — فقط مدیرکل حقوقی؛ داده از استعلام‌های سال شمسی. */
+  async provinceMap(user: AuthUser, yearRaw?: string) {
+    if (user.role !== "DIRECTOR_GENERAL") {
+      throw new DomainError("نقشهٔ استان‌ها فقط برای مدیرکل حقوقی است", 403, "FORBIDDEN");
+    }
+    const settings = await this.settings.get();
+    const year = Number(yearRaw || currentJalaliYear());
+    const rows = await this.load(user, { year: String(year) });
+    return buildProvinceMapPayload(rows, year, settings.totalDays);
   }
 
   async export(user: AuthUser, code: string, format: string, query: Record<string, string | undefined>) {

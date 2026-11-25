@@ -23,7 +23,6 @@ const LINKS: Record<string, NavItem[]> = {
     { href: "/bank", icon: "book", label: "بانک پرسش‌ها" },
     { href: "/inquiries/new", icon: "form", label: "ثبت استعلام" },
     { href: "/my/inquiries", icon: "folder", label: "استعلام‌های من" },
-    { href: "/track", icon: "search", label: "پیگیری با کد" },
     { href: "/notifications", icon: "bell", label: "اعلان‌ها" },
   ],
   LEGAL_EXPERT: [
@@ -97,6 +96,8 @@ export function Shell({ children }: { children: React.ReactNode }) {
   const role = user?.role === "STUDENT" ? "CULTURAL" : user?.role || "CULTURAL";
   const links = LINKS[role] ?? LINKS.CULTURAL;
   const dockLinks = useMemo(() => flattenDockLinks(links), [links]);
+  const isApplicantNav = role === "CULTURAL";
+  const hideTopSearch = isApplicantNav && (path === "/dashboard" || path === "/");
 
   useEffect(() => {
     if (isKartablPath(path)) setKartablOpen(true);
@@ -166,26 +167,28 @@ export function Shell({ children }: { children: React.ReactNode }) {
             <p>معاونت حقوقی و امور مجلس · اداره کل حقوقی</p>
           </div>
         </div>
-        <form className="topbar-search no-print" onSubmit={runSearch} role="search">
-          <input
-            aria-label="جستجو در بانک یا کد رهگیری"
-            placeholder="جستجو یا کد رهگیری…"
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-          />
-          <button className="btn gold small" type="submit" aria-label="اجرای جستجو">
-            <Icon name="search" />
-          </button>
-        </form>
+        {hideTopSearch ? (
+          <div className="topbar-search-spacer no-print" aria-hidden />
+        ) : (
+          <form className="topbar-search no-print" onSubmit={runSearch} role="search">
+            <span className="topbar-search-icon" aria-hidden><Icon name="search" /></span>
+            <input
+              aria-label="جستجو در بانک یا کد رهگیری"
+              placeholder="جستجو یا کد رهگیری…"
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+            />
+          </form>
+        )}
         <div className="mast-actions">
-          <button className="btn small secondary menu-btn" type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} aria-controls="side-nav">
-            <Icon name={open ? "close" : "menu"} /> {open ? "بستن منو" : "فهرست"}
+          <button className="btn icon-ctrl secondary menu-btn" type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} aria-controls="side-nav" aria-label={open ? "بستن منو" : "فهرست"}>
+            <Icon name={open ? "close" : "menu"} />
           </button>
           {user ? (
             <>
               <NotificationBell />
               <RoleSwitcher />
-              <button className="btn small exit-btn" type="button" onClick={signOut}>
+              <button className="btn exit-btn danger-outline" type="button" onClick={signOut}>
                 <Icon name="exit" /> خروج
               </button>
             </>

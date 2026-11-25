@@ -36,7 +36,7 @@ const ADMIN_SWITCH_CATALOG: {
     // فرهنگی فعلاً = roles.admin (نقش :cultural از upro برداشته شده)
     branch: "roles.admin",
     notation: "roles.admin@IR2O2O9zOq1Ot1",
-    label: "فرهنگی",
+    label: "متقاضی",
     roleCode: "CULTURAL",
     scope: "NATIONAL",
   },
@@ -84,12 +84,10 @@ const ADMIN_SWITCH_CATALOG: {
   },
 ];
 
-/** برچسب نقش از نقش محصولی session (نه عنوان SSO که ممکن است با نقش فعال قاطی شود). */
+/** خط ۱ سوییچر: فقط نام نقش فارسی. */
 function roleLine(user: SessionUser): string {
-  if (user.role === "LEGAL_EXPERT" && user.scope === "PROVINCE") {
-    return `کارشناس استان ${user.province ?? ""}`.trim();
-  }
-  return ROLE_FA[user.role] ?? user.role;
+  if (user.role === "LEGAL_EXPERT" && user.scope === "PROVINCE") return "کارشناس استان";
+  return ROLE_FA[user.role] ?? "نقش";
 }
 
 function roleIcon(roleCode: string, scope: "NATIONAL" | "PROVINCE"): IconName {
@@ -221,16 +219,17 @@ export function RoleSwitcher() {
         : item.key === user.username,
     )?.key ?? items[0]?.key;
 
-  const triggerLabel = `${user.fullName} — ${roleLine(user)}`;
+  const triggerRole = roleLine(user);
+  const triggerName = user.fullName || "کاربر";
   const triggerCode = user.role;
   const triggerScope = user.scope;
 
   if (items.length <= 1 && !canDemoSwitch) {
     return (
-      <div className="userchip">
+      <div className="userchip rs-duotone">
         <div>
-          <strong>{user.fullName}</strong>
-          <small>{roleLine(user)}</small>
+          <strong>{triggerRole}</strong>
+          <small>{triggerName}</small>
         </div>
       </div>
     );
@@ -372,14 +371,17 @@ export function RoleSwitcher() {
         aria-expanded={open}
         aria-controls={listId}
         disabled={pending}
-        title={triggerLabel}
+        title={`${triggerRole} — ${triggerName}`}
         onClick={() => setOpen((v) => !v)}
         onKeyDown={onTriggerKey}
       >
         <span className={`rs-badge ${roleTone(triggerCode, triggerScope)}`} aria-hidden>
           <Icon name={roleIcon(triggerCode, triggerScope)} />
         </span>
-        <span className="rs-trigger-label">{triggerLabel}</span>
+        <span className="rs-trigger-text">
+          <strong className="rs-trigger-role">{triggerRole}</strong>
+          <small className="rs-trigger-name">{triggerName}</small>
+        </span>
         <span className={`rs-chevron${open ? " is-open" : ""}`} aria-hidden>
           <svg viewBox="0 0 24 24" fill="none">
             <path d="M6 9l6 6 6-6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />

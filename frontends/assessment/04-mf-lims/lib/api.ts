@@ -43,9 +43,14 @@ export function getActiveRole(): string | null {
   return sessionStorage.getItem(ACTIVE_ROLE);
 }
 
-export function clearSession() {
+/** فقط JWT دمو — نقش فعال SSO را پاک نکن (وگرنه X-Active-Role بعد از SSO از دست می‌رود). */
+export function clearMockSession() {
   sessionStorage.removeItem(TOKEN);
   sessionStorage.removeItem(USER);
+}
+
+export function clearSession() {
+  clearMockSession();
   sessionStorage.removeItem(ACTIVE_ROLE);
 }
 

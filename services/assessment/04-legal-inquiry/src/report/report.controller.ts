@@ -12,6 +12,12 @@ export class ReportController {
     return this.reports.dashboard(user);
   }
 
+  /** نقشهٔ استان‌ها — فقط مدیرکل؛ قبل از :code تا Nest اشتباه نگیرد. */
+  @Get("reports/province-map")
+  provinceMap(@CurrentUser() user: AuthUser, @Query("year") year?: string) {
+    return this.reports.provinceMap(user, year);
+  }
+
   @Get("reports/:code")
   run(@CurrentUser() user: AuthUser, @Param("code") code: string, @Query() query: Record<string, string>) {
     return this.reports.run(user, code, query);

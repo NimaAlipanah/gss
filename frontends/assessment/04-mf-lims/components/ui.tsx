@@ -222,9 +222,11 @@ export function Field({
 }) {
   return (
     <div className={`field ${error ? "invalid" : ""}`}>
-      <label htmlFor={id}>
-        {label} {required ? <span className="req">*</span> : null}
-      </label>
+      {label ? (
+        <label htmlFor={id}>
+          {label} {required ? <span className="req">*</span> : null}
+        </label>
+      ) : null}
       {children}
       <div className="hint">
         <span>{hint}</span>
@@ -300,8 +302,8 @@ export function Dialog({
 }
 
 export function Emblem({ light = false }: { light?: boolean }) {
-  const ink = light ? "#f4efe4" : "#0F3D3E";
-  const gold = "#B48A3E";
+  const ink = light ? "#f4efe4" : "#103B3A";
+  const gold = "#C29346";
   return (
     <svg className="emblem" viewBox="0 0 64 64" role="img" aria-label="نماد نمایشی سامانه، نه نشان رسمی">
       <circle cx="32" cy="32" r="30" fill={light ? "none" : "#f8f1de"} stroke={gold} strokeWidth="2" />
@@ -315,16 +317,41 @@ export function Pagination({ page, pageSize, total, busy, onPage }: {
   page: number; pageSize: number; total: number; busy?: boolean; onPage: (page: number) => void;
 }) {
   const last = Math.max(1, Math.ceil(total / pageSize));
-  if (page === 1 && last === 1) return null;
+  const from = total === 0 ? 0 : (page - 1) * pageSize + 1;
+  const to = Math.min(page * pageSize, total);
+  if (total === 0) return null;
+  const pages = Array.from({ length: last }, (_, i) => i + 1)
+    .filter((n) => n === 1 || n === last || Math.abs(n - page) <= 1);
   return (
     <nav className="pagination" aria-label="صفحه‌بندی">
-      <button className="btn small secondary" disabled={busy || page <= 1} onClick={() => onPage(page - 1)}>
-        <span className="previous-icon"><Icon name="arrow" /></span> قبلی
-      </button>
-      <span aria-live="polite">صفحه {toFaDigits(page)} از {toFaDigits(last)}</span>
-      <button className="btn small secondary" disabled={busy || page >= last} onClick={() => onPage(page + 1)}>
-        بعدی <Icon name="arrow" />
-      </button>
+      <span className="pagination-range" aria-live="polite">
+        نمایش {toFaDigits(from)} تا {toFaDigits(to)} از {toFaDigits(total)}
+      </span>
+      <div className="pagination-controls">
+        <button className="btn small secondary" type="button" disabled={busy || page <= 1} onClick={() => onPage(page - 1)}>
+          <span className="previous-icon"><Icon name="arrow" /></span> قبلی
+        </button>
+        {pages.map((n, idx) => {
+          const prev = pages[idx - 1];
+          return (
+            <span key={n} className="pagination-pages">
+              {prev != null && n - prev > 1 ? <span className="pagination-gap">…</span> : null}
+              <button
+                type="button"
+                className={`btn small ${n === page ? "" : "secondary"}`}
+                aria-current={n === page ? "page" : undefined}
+                disabled={busy}
+                onClick={() => onPage(n)}
+              >
+                {toFaDigits(n)}
+              </button>
+            </span>
+          );
+        })}
+        <button className="btn small secondary" type="button" disabled={busy || page >= last} onClick={() => onPage(page + 1)}>
+          بعدی <Icon name="arrow" />
+        </button>
+      </div>
     </nav>
   );
 }

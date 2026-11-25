@@ -1,3 +1,13 @@
 "use client";
+
+import { Suspense } from "react";
 import { InquiryForm } from "@/components/inquiry-form";
-export default function NewInquiry() { return <InquiryForm mode="applicant" />; }
+import { Loading } from "@/components/ui";
+
+export default function NewInquiry() {
+  return (
+    <Suspense fallback={<Loading />}>
+      <InquiryForm mode="applicant" />
+    </Suspense>
+  );
+}

@@ -3,9 +3,11 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { currentJalaliYear, toEnDigits, toFaDigits } from "@lims/shared";
+import { useAuth } from "@/components/auth";
 import { ChartView } from "@/components/charts";
 import { Icon, type IconName } from "@/components/icon";
 import { DashSkeleton } from "@/components/reports/DashSkeleton";
+import { IranProvinceMap } from "@/components/reports/IranProvinceMap";
 import { KpiTile } from "@/components/reports/KpiTile";
 import { RankBars } from "@/components/reports/RankBars";
 import { SlaRadial } from "@/components/reports/SlaRadial";
@@ -62,6 +64,8 @@ const CATALOG: CatalogGroup[] = [
 ];
 
 export default function ReportsHome() {
+  const { user } = useAuth();
+  const showProvinceMap = user?.role === "DIRECTOR_GENERAL";
   const [year, setYear] = useState(String(currentJalaliYear()));
   const yearQuery = useMemo(() => {
     const next = toEnDigits(year).trim();
@@ -109,6 +113,8 @@ export default function ReportsHome() {
       {dash.authDenied && dash.data ? (
         <ErrorBox message={dash.error || "برخی گزارش‌ها برای نقش شما مجاز نیست."} onRetry={dash.reload} />
       ) : null}
+
+      {showProvinceMap ? <IranProvinceMap year={yearQuery} /> : null}
 
       {dash.data ? (
         <>
