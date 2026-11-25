@@ -4,7 +4,9 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { formatJalali, toEnDigits } from "@lims/shared";
-import { getToken } from "@/lib/api";
+import { clearSession, getToken } from "@/lib/api";
+import { logoutSession } from "@/lib/logoutSession";
+import { env } from "@/src/env";
 import { useAuth } from "./auth";
 import { Icon, type IconName } from "./icon";
 import { NotificationBell } from "./notification-bell";
@@ -112,16 +114,15 @@ export function Shell({ children }: { children: React.ReactNode }) {
   }
 
   function signOut() {
-    const token = getToken();
-    if (token) {
-      void fetch("/api/auth/logout", {
-        method: "POST",
-        headers: { Authorization: `Bearer ${token}` },
-        keepalive: true,
-      }).catch(() => {});
-    }
-    logout();
-    router.replace("/");
+    void logoutSession({
+      getToken,
+      clearSession,
+      ssoLogoutUrl: env.AUTH_LOGOUT_URL,
+      localLogoutUrl: "/api/auth/logout",
+    }).finally(() => {
+      logout();
+      router.replace("/");
+    });
   }
 
   const activeHref = path.startsWith("/expert/inquiries/") && path !== "/expert/inquiries/new"

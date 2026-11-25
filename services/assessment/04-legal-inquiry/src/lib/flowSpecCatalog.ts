@@ -1,7 +1,13 @@
 /**
  * کاتالوگ فلو منتشرشدهٔ LIMS از flow-runtime — الگو: flowSpecCatalog.ts کارورزی.
  * فقط از API موتور می‌خواند (منبع حقیقت = seed در flow_orchestrator).
+ * iamRoleBindings: کلیدهای UPRO/FE (`legal-inquiry:<leaf>`) — کوتاه‌شده‌ها canonicalize می‌شوند.
  */
+import {
+  mergeCanonicalIamRoleBindings,
+  resolveIamRoleToFlowRole,
+} from "./limsIamRoleBindings";
+
 const FLOW_RUNTIME_BASE = (process.env.FLOW_RUNTIME_URL || "http://127.0.0.1:4021").replace(/\/+$/, "");
 const FLOW_BUSINESS = `${FLOW_RUNTIME_BASE}/api/v1/flow-runtime/business`;
 
@@ -77,7 +83,7 @@ function parsePublishedFlowCatalog(payload: {
   const meta = (root.meta && typeof root.meta === "object" ? root.meta : {}) as FlowMeta;
   const nodes = (root.nodes && typeof root.nodes === "object" ? root.nodes : {}) as Record<string, FlowNode>;
 
-  const iamRoleBindings = { ...(meta.iamRoleBindings || {}) };
+  const iamRoleBindings = mergeCanonicalIamRoleBindings(meta.iamRoleBindings);
   const roleLabels = { ...(meta.roles || {}) };
 
   const reviewStages: LimsFlowCatalogDto["reviewStages"] = [];
@@ -156,21 +162,20 @@ export function resolveReviewStage(
   );
 }
 
-/** نگاشت رشتهٔ نقش IAM (مثل apps.legal-inquiry.roles.expert) به نقش فلو (LEGAL_EXPERT) */
+/** نگاشت رشتهٔ نقش IAM (UPRO/FE: apps.legal-inquiry.roles.legal-inquiry:expert) به نقش فلو */
 export function iamRoleToFlowRoleFromCatalog(
   catalog: LimsFlowCatalogDto,
   roleNotation: string | null | undefined,
 ): string | undefined {
-  if (!roleNotation || !String(roleNotation).trim()) return undefined;
-  const spec = String(roleNotation).split("@")[0]?.trim().toLowerCase() ?? "";
-  if (catalog.iamRoleBindings[spec]) return catalog.iamRoleBindings[spec];
-  if (spec.startsWith("apps.legal-inquiry.roles.")) {
-    const leaf = spec.split(".").filter(Boolean).pop() || "";
-    if (leaf === "expert-province") return "LEGAL_EXPERT";
-    if (leaf) return leaf.replace(/-/g, "_").toUpperCase();
-  }
-  return undefined;
+  return resolveIamRoleToFlowRole(catalog.iamRoleBindings, roleNotation);
 }
+
+export {
+  CANONICAL_LIMS_IAM_FLOW_BINDINGS,
+  canonicalizeLimsIamRoleKey,
+  isShortenedLimsIamRoleKey,
+  mergeCanonicalIamRoleBindings,
+} from "./limsIamRoleBindings";
 
 export function reviewStagesForFlowRole(
   catalog: LimsFlowCatalogDto,

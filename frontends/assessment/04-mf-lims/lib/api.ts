@@ -12,6 +12,8 @@ export class ApiError extends Error {
 
 const TOKEN = "lims_token";
 const USER = "lims_user";
+/** نقش فعال SSO — Gateway برای legal-inquiry X-Active-Role نمی‌گذارد؛ FE می‌فرستد. */
+const ACTIVE_ROLE = "lims_active_role";
 
 export function getToken(): string | null {
   if (typeof window === "undefined") return null;
@@ -29,15 +31,34 @@ export function readUser<T>(): T | null {
   return raw ? (JSON.parse(raw) as T) : null;
 }
 
+export function saveActiveRole(notation: string | null | undefined) {
+  if (typeof window === "undefined") return;
+  const value = typeof notation === "string" ? notation.trim() : "";
+  if (value) sessionStorage.setItem(ACTIVE_ROLE, value);
+  else sessionStorage.removeItem(ACTIVE_ROLE);
+}
+
+export function getActiveRole(): string | null {
+  if (typeof window === "undefined") return null;
+  return sessionStorage.getItem(ACTIVE_ROLE);
+}
+
 export function clearSession() {
   sessionStorage.removeItem(TOKEN);
   sessionStorage.removeItem(USER);
+  sessionStorage.removeItem(ACTIVE_ROLE);
+}
+
+function withActiveRoleHeader(headers: Headers) {
+  const active = getActiveRole();
+  if (active && !headers.has("X-Active-Role")) headers.set("X-Active-Role", active);
 }
 
 export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   const headers = new Headers(init.headers);
   const token = getToken();
   if (token) headers.set("Authorization", `Bearer ${token}`);
+  withActiveRoleHeader(headers);
   if (init.body && !(init.body instanceof FormData) && !headers.has("Content-Type")) {
     headers.set("Content-Type", "application/json");
   }
@@ -79,10 +100,12 @@ export function isGuestReadableApiPath(path: string): boolean {
 
 export async function downloadFile(path: string, filename: string) {
   const token = getToken();
+  const headers = new Headers(token ? { Authorization: `Bearer ${token}` } : {});
+  withActiveRoleHeader(headers);
   // همان سیاست api(): مسیر `/api/...` + cookie session از طریق Vite → Gateway.
   const response = await fetch(path, {
     credentials: "include",
-    headers: token ? { Authorization: `Bearer ${token}` } : {},
+    headers,
   });
   if (!response.ok) {
     const body = await response.json().catch(() => null);

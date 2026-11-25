@@ -106,6 +106,9 @@ export default function ReportsHome() {
 
       {dash.loading && !dash.data ? <DashSkeleton /> : null}
       {dash.error && !dash.data ? <ErrorBox message={dash.error} onRetry={dash.reload} /> : null}
+      {dash.authDenied && dash.data ? (
+        <ErrorBox message={dash.error || "برخی گزارش‌ها برای نقش شما مجاز نیست."} onRetry={dash.reload} />
+      ) : null}
 
       {dash.data ? (
         <>
@@ -149,7 +152,9 @@ export default function ReportsHome() {
                 </div>
                 <Link className="btn small secondary" href={detail("TREND")}>جدول تفصیلی</Link>
               </div>
-              {dash.data.TREND?.chart?.type === "line" && dash.data.TREND.chart.series?.[0]?.points?.length ? (
+              {dash.denials.TREND ? (
+                <Empty title="دسترسی مجاز نیست" text={dash.denials.TREND} />
+              ) : dash.data.TREND?.chart?.type === "line" && dash.data.TREND.chart.series?.[0]?.points?.length ? (
                 <TrendLineChart chart={dash.data.TREND.chart} />
               ) : (
                 <Empty title="روند در دسترس نیست" text="برای این سال دادهٔ TREND یافت نشد." />
@@ -163,7 +168,9 @@ export default function ReportsHome() {
                 </div>
                 <Link className="btn small secondary" href={detail("G1")}>جدول تفصیلی</Link>
               </div>
-              {dash.data.G1?.chart ? (
+              {dash.denials.G1 ? (
+                <Empty title="دسترسی مجاز نیست" text={dash.denials.G1} />
+              ) : dash.data.G1?.chart ? (
                 <ChartView chart={dash.data.G1.chart} />
               ) : (
                 <Empty title="توزیع در دسترس نیست" text="گزارش G1 برای این سال بارگذاری نشد." />
@@ -181,7 +188,9 @@ export default function ReportsHome() {
                 </div>
                 <Link className="btn small secondary" href={detail("PARETO")}>جدول تفصیلی</Link>
               </div>
-              {dash.data.PARETO?.chart ? (
+              {dash.denials.PARETO ? (
+                <Empty title="دسترسی مجاز نیست" text={dash.denials.PARETO} />
+              ) : dash.data.PARETO?.chart ? (
                 <ChartView chart={dash.data.PARETO.chart} />
               ) : (
                 <Empty title="پارتو در دسترس نیست" text="گزارش PARETO برای این سال بارگذاری نشد." />
@@ -205,7 +214,9 @@ export default function ReportsHome() {
                     <strong className="tabular">{toFaDigits(faqCount)}</strong>
                   </div>
                 ) : null}
-                {experts.length ? (
+                {dash.denials.EXPERTS ? (
+                  <Empty title="دسترسی مجاز نیست" text={dash.denials.EXPERTS} />
+                ) : experts.length ? (
                   <RankBars items={experts} />
                 ) : (
                   <Empty title="عملکرد کارشناس نیست" text="گزارش EXPERTS برای این سال خالی است." />

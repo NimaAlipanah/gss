@@ -1,6 +1,7 @@
 /**
  * آینهٔ فقط-عمومی از seed سرویس (`inq_published`, `inq_published_isf`, `inq_loop`).
- * بدون PII / کدپیگیری / استان — برای مهمان وقتی Gateway روی FAQ → 401 می‌دهد.
+ * بدون PII / کدپیگیری / استان.
+ * فقط وقتی `VITE_FAQ_DEMO_SEED=1` — هرگز جایگزین خاموش 401 در استک یکپارچه نیست.
  */
 
 export type FaqListItem = {

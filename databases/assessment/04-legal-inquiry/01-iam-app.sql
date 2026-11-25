@@ -16,7 +16,6 @@ VALUES (
     "apps.legal-inquiry.roles.legal-inquiry:expert",
     "apps.legal-inquiry.roles.legal-inquiry:expert-province",
     "apps.legal-inquiry.roles.legal-inquiry:auditor",
-    "apps.legal-inquiry.roles.legal-inquiry:cultural",
     "roles.student",
     "roles.admin"
   ]'::jsonb,

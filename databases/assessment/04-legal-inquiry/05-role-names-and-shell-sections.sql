@@ -4,12 +4,12 @@
 --   psql -d sso -f databases/assessment/04-legal-inquiry/05-role-names-and-shell-sections.sql
 --
 -- نقش‌های سامانه (الگوی جدید UPRO):
---   فرهنگی             → apps.legal-inquiry.roles.legal-inquiry:cultural@IR2O2
---   کارشناس حقوقی      → apps.legal-inquiry.roles.legal-inquiry:expert@IR2O2 (ستاد) یا @<استان>
+--   فرهنگی (فعلاً)     → roles.admin (بدون cultural)
+--   کارشناس حقوقی ستاد → apps.legal-inquiry.roles.legal-inquiry:expert@IR2O2
 --   کارشناس استانی     → apps.legal-inquiry.roles.legal-inquiry:expert-province@<استان>
---   مدیرکل             → apps.legal-inquiry.roles.legal-inquiry:director@IR2O2
---   ممیز (فقط‌خواندنی) → apps.legal-inquiry.roles.legal-inquiry:auditor@IR2O2
---   مدیر اپ            → apps.legal-inquiry.roles.legal-inquiry:app-manager@IR2O2
+--   مدیرکل حقوقی       → apps.legal-inquiry.roles.legal-inquiry:director@IR2O2
+--   واحد نظارتی        → apps.legal-inquiry.roles.legal-inquiry:auditor@IR2O2
+--   مدیر سامانه        → apps.legal-inquiry.roles.legal-inquiry:app-manager@IR2O2
 --   هنرجو              → roles.student (UPRO عمومی — تعریف دوباره نشود)
 --   مدیر عمومی         → roles.admin (UPRO عمومی)
 
@@ -20,19 +20,19 @@ INSERT INTO public.iam_role_names (name, title, description, created_at, updated
 VALUES
   (
     'legal-inquiry:app-manager',
-    'مدیر اپ — استعلامات حقوقی',
+    'مدیر سامانه',
     'مدیریت سامانه، تنظیمات، دسترسی نقش‌ها و گزارش‌های ستاد',
     NOW(), NOW()
   ),
   (
     'legal-inquiry:director',
-    'مدیرکل — استعلامات حقوقی',
+    'مدیرکل حقوقی',
     'تصمیم نهایی استعلام، امضای پاسخ، انتخاب انتشار در بانک پرسش‌ها (ستاد)',
     NOW(), NOW()
   ),
   (
     'legal-inquiry:expert',
-    'کارشناس حقوقی — استعلامات حقوقی',
+    'کارشناس حقوقی ستاد',
     'بررسی و پاسخ استعلام — سطح ستاد یا استان (orgPath)',
     NOW(), NOW()
   ),
@@ -44,14 +44,8 @@ VALUES
   ),
   (
     'legal-inquiry:auditor',
-    'ممیز — استعلامات حقوقی',
+    'واحد نظارتی',
     'دسترسی فقط‌خواندنی برای ممیزی و پایش',
-    NOW(), NOW()
-  ),
-  (
-    'legal-inquiry:cultural',
-    'فرهنگی — استعلامات حقوقی',
-    'ثبت استعلام و پیگیری پاسخ',
     NOW(), NOW()
   )
 ON CONFLICT (name) DO UPDATE SET
@@ -71,7 +65,6 @@ VALUES
     'legal-inquiry', 'legal-inquiry.shell', '/legal-inquiry',
     'پوستهٔ سامانه استعلامات حقوقی', 10,
     '[
-      "apps.legal-inquiry.roles.legal-inquiry:cultural@*",
       "apps.legal-inquiry.roles.legal-inquiry:expert@*",
       "apps.legal-inquiry.roles.legal-inquiry:expert-province@*",
       "apps.legal-inquiry.roles.legal-inquiry:director@*",
@@ -82,27 +75,27 @@ VALUES
     ]'::jsonb
   ),
 
-  -- ── فرهنگی / دانش‌آموز — ثبت و پیگیری ──
+  -- ── ثبت‌کننده (فعلاً roles.admin به‌جای cultural) ──
   (
     'legal-inquiry', 'legal-inquiry.public.new', '/legal-inquiry/(panel)/inquiries/new',
     'ثبت استعلام جدید', 100,
-    '["apps.legal-inquiry.roles.legal-inquiry:cultural@*"]'::jsonb
+    '["roles.admin@*"]'::jsonb
   ),
   (
     'legal-inquiry', 'legal-inquiry.public.my', '/legal-inquiry/(panel)/my/inquiries',
     'استعلام‌های من', 110,
-    '["apps.legal-inquiry.roles.legal-inquiry:cultural@*"]'::jsonb
+    '["roles.admin@*"]'::jsonb
   ),
   (
     'legal-inquiry', 'legal-inquiry.public.track', '/legal-inquiry/track',
     'رهگیری استعلام', 120,
-    '["apps.legal-inquiry.roles.legal-inquiry:cultural@*"]'::jsonb
+    '["roles.admin@*"]'::jsonb
   ),
   (
     'legal-inquiry', 'legal-inquiry.public.bank', '/legal-inquiry/bank',
     'بانک پرسش‌ها', 130,
     '[
-      "apps.legal-inquiry.roles.legal-inquiry:cultural@*",
+      "roles.admin@*",
       "roles.student@*"
     ]'::jsonb
   ),
@@ -205,7 +198,6 @@ VALUES
     'legal-inquiry', 'legal-inquiry.shared.notifications', '/legal-inquiry/(panel)/notifications',
     'اعلان‌ها', 800,
     '[
-      "apps.legal-inquiry.roles.legal-inquiry:cultural@*",
       "apps.legal-inquiry.roles.legal-inquiry:expert@*",
       "apps.legal-inquiry.roles.legal-inquiry:expert-province@*",
       "apps.legal-inquiry.roles.legal-inquiry:director@*",
@@ -219,7 +211,6 @@ VALUES
     'legal-inquiry', 'legal-inquiry.shared.dashboard', '/legal-inquiry/(panel)/dashboard',
     'داشبورد', 810,
     '[
-      "apps.legal-inquiry.roles.legal-inquiry:cultural@*",
       "apps.legal-inquiry.roles.legal-inquiry:expert@*",
       "apps.legal-inquiry.roles.legal-inquiry:expert-province@*",
       "apps.legal-inquiry.roles.legal-inquiry:director@*",

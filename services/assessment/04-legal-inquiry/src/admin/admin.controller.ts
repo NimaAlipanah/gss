@@ -11,6 +11,7 @@ import { SlaService } from "../sla/sla.service";
 import { FileService } from "../files/file.service";
 import { CryptoService } from "../common/crypto.service";
 import { RoleAssignService } from "./roleAssign.service";
+import { ReconcileService } from "./reconcile.service";
 
 @Controller("api")
 export class AdminController {
@@ -23,6 +24,7 @@ export class AdminController {
     private readonly crypto: CryptoService,
     private readonly sla: SlaService,
     private readonly roleAssign: RoleAssignService,
+    private readonly reconcile: ReconcileService,
   ) {}
 
   @Public()
@@ -36,7 +38,18 @@ export class AdminController {
   async ready() {
     await this.prisma.$queryRaw`SELECT 1`;
     await this.files.ensureDir();
-    return { status: "ok", database: "up", uploads: "up" };
+    const trgmIndex = this.prisma.isTrgmReady() ? "ready" : "missing";
+    return {
+      status: "ok",
+      database: "up",
+      uploads: "up",
+      trgmIndex,
+      search: {
+        similarEngine: "jaccard",
+        trgmIndex,
+        degraded: trgmIndex === "missing",
+      },
+    };
   }
 
   @Get("notifications")
@@ -252,6 +265,29 @@ export class AdminController {
   tick(@Body() body: { now?: string }) {
     if (process.env.NODE_ENV === "production") throw new DomainError("این مسیر در محیط تولید نیست", 404, "DISABLED");
     return this.sla.tick(body?.now ? new Date(body.now) : new Date());
+  }
+
+  /** Read-only DB↔Flow diagnose. Safe in all envs (ADMIN). */
+  @Roles("ADMIN")
+  @Get("admin/reconcile/inquiries/:id")
+  reconcileDiagnose(@CurrentUser() user: AuthUser, @Param("id") id: string) {
+    return this.reconcile.diagnose(user, id);
+  }
+
+  /**
+   * Optional ACCEPT flow-ahead heal. Non-prod default; prod needs LIMS_RECONCILE_HEAL=1.
+   * Default dry-run. Apply only with `{ "apply": true, "dryRun": false }`.
+   */
+  @Roles("ADMIN")
+  @Post("admin/reconcile/inquiries/:id")
+  reconcileHeal(
+    @CurrentUser() user: AuthUser,
+    @Param("id") id: string,
+    @Body() body: { dryRun?: boolean; apply?: boolean },
+    @Req() req: Request,
+  ) {
+    const dryRun = !(body?.apply === true && body?.dryRun === false);
+    return this.reconcile.heal(user, id, { dryRun }, metaOf(req));
   }
 
   @Roles("ADMIN")

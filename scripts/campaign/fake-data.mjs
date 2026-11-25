@@ -68,6 +68,22 @@ export function buildPeople(year) {
     staff(6, 'مربی', 'ناظر', [['apps.internship.roles.supervisor', SCHOOL_MAIN]]),
     staff(7, 'کارشناس', 'کارگاه', [['apps.internship.roles.workshop-expert', SCHOOL_MAIN]]),
     staff(8, 'مدیر', 'هنرستان منطقه دو', [['roles.admin', SCHOOL_OTHER_REGION, principalMeta(year)]]),
+    // ای‌پی — سوپر‌یوزر LIMS؛ همه نقش‌های استعلامات؛ ورود مدو با موبایل اختصاصی
+    {
+      n: 20,
+      fname: 'ای‌پی',
+      lname: '',
+      phone: '09190236445',
+      roles: [
+        ['apps.legal-inquiry.roles.legal-inquiry:app-manager', HQ],
+        ['apps.legal-inquiry.roles.legal-inquiry:director', HQ],
+        ['apps.legal-inquiry.roles.legal-inquiry:expert', SCHOOL_MAIN],
+        ['apps.legal-inquiry.roles.legal-inquiry:expert-province', PROVINCE_A],
+        ['apps.legal-inquiry.roles.legal-inquiry:auditor', SCHOOL_MAIN],
+        ['apps.legal-inquiry.roles.legal-inquiry:cultural', SCHOOL_MAIN],
+        ['roles.student', SCHOOL_MAIN, studentMeta(year, 12)],
+      ],
+    },
   ];
   for (let i = 0; i < 6; i += 1) {
     const grade = i < 3 ? 11 : 12;
@@ -76,9 +92,9 @@ export function buildPeople(year) {
   return people.map((p) => ({
     ...p,
     randId: `CMPpr${String(p.n).padStart(4, '0')}`,
-    phone: `0912000${String(p.n).padStart(4, '0')}`,
+    phone: p.phone || `0912000${String(p.n).padStart(4, '0')}`,
     natcode: fakeNatcode(p.n),
-    displayName: `${p.fname} ${p.lname}`,
+    displayName: [p.fname, p.lname].filter(Boolean).join(' '),
   }));
 }
 

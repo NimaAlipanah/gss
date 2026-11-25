@@ -1,9 +1,15 @@
 import { Injectable, Logger, OnModuleInit } from "@nestjs/common";
 import { PrismaClient } from "@prisma/client";
+import { ensurePgTrgmIndex } from "../lib/trgmIndex";
 
 @Injectable()
 export class PrismaService extends PrismaClient implements OnModuleInit {
   private readonly logger = new Logger(PrismaService.name);
+  private trgmReady = false;
+
+  isTrgmReady(): boolean {
+    return this.trgmReady;
+  }
 
   async onModuleInit(): Promise<void> {
     await this.$connect();
@@ -21,14 +27,18 @@ export class PrismaService extends PrismaClient implements OnModuleInit {
       BEFORE UPDATE OR DELETE ON audit_logs
       FOR EACH ROW EXECUTE FUNCTION lims_forbid_audit_change()
     `);
-    try {
-      await this.$executeRawUnsafe(`CREATE EXTENSION IF NOT EXISTS pg_trgm`);
-      await this.$executeRawUnsafe(`
-        CREATE INDEX IF NOT EXISTS inquiries_search_trgm
-        ON inquiries USING gin ("searchText" gin_trgm_ops)
-      `);
-    } catch (error) {
-      this.logger.warn(`ایندکس جستجوی فارسی نصب نشد: ${(error as Error).message}`);
+    const trgm = await ensurePgTrgmIndex((sql) => this.$executeRawUnsafe(sql));
+    if (trgm.ok) {
+      this.trgmReady = true;
+      this.logger.log("pg_trgm GIN index ready (inquiries_search_trgm)");
+      return;
     }
+    this.trgmReady = false;
+    // Do not crash Nest — similar/search fall back to non-trgm paths with meta.degraded.
+    this.logger.error(
+      `pg_trgm unavailable stage=${trgm.stage} code=${trgm.code ?? "n/a"}: ${trgm.message}. ` +
+        `FAQ similar stays in-memory Jaccard; list q uses Prisma contains (no GIN). ` +
+        `Ops: psql -d campaign_lims -f databases/assessment/04-legal-inquiry/08-pg-trgm.sql`,
+    );
   }
 }

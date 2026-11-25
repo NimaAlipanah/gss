@@ -13,7 +13,8 @@ const TABLE: Record<string, { role: Role; scope: "NATIONAL" | "PROVINCE" }> = {
   "apps.legal-inquiry.roles.legal-inquiry:auditor": { role: "AUDITOR", scope: "NATIONAL" },
   "apps.legal-inquiry.roles.legal-inquiry:cultural": { role: "CULTURAL", scope: "NATIONAL" },
   "roles.student": { role: "STUDENT", scope: "NATIONAL" },
-  "roles.admin": { role: "ADMIN", scope: "NATIONAL" },
+  // shortcut: فرهنگی فعلاً با roles.admin؛ وقتی نقش :cultural برگردد، این را به ADMIN برگردان
+  "roles.admin": { role: "CULTURAL", scope: "NATIONAL" },
 };
 
 const RANK: Role[] = ["DIRECTOR_GENERAL", "ADMIN", "AUDITOR", "LEGAL_EXPERT", "STUDENT", "CULTURAL"];
@@ -35,14 +36,36 @@ function lookup(raw: string): { role: Role; scope: "NATIONAL" | "PROVINCE" } | n
   return TABLE[key] ?? null;
 }
 
-/** Active role wins. Otherwise the highest LIMS role in the header list. Unknown → CULTURAL. */
+/** active فقط اگر در لیست نقش‌های سشن باشد (جلوگیری از جعل X-Active-Role). لیست خالی = فقط active معتبر است. */
+export function activeRoleAllowed(activeRole: string | null | undefined, roles: string[] | null | undefined): boolean {
+  const active = String(activeRole ?? "").trim();
+  if (!active) return false;
+  const list = (roles ?? []).map((r) => String(r ?? "").trim()).filter(Boolean);
+  if (!list.length) return true;
+  if (list.includes(active)) return true;
+  const key = active.split("@")[0]?.trim().toLowerCase() ?? "";
+  return list.some((r) => (r.split("@")[0]?.trim().toLowerCase() ?? "") === key);
+}
+
+/**
+ * Active role wins فقط وقتی در roles باشد.
+ * بدون active معتبر: اگر cultural در لیست باشد همان (ورود پیش‌فرض کاربر عادی)،
+ * وگرنه بالاترین نقش LIMS. ناشناخته → CULTURAL.
+ *
+ * shortcut: Gateway مسیر legal-inquiry را برای X-Active-Role resolve نمی‌کند؛
+ * FE باید X-Active-Role بفرستد تا سوییچ نقش چندنقشی کار کند. وقتی Gateway اپ را شناخت، ارتقا بده.
+ */
 export function mapGatewayRole(input: GatewayRoleInput): MappedGatewayRole {
-  const active = lookup(input.activeRole ?? "");
-  const fromList = (input.roles ?? [])
+  const roles = input.roles ?? [];
+  const active =
+    activeRoleAllowed(input.activeRole, roles) ? lookup(input.activeRole ?? "") : null;
+  const fromList = roles
     .map((role) => lookup(role))
     .filter((item): item is { role: Role; scope: "NATIONAL" | "PROVINCE" } => item !== null)
     .sort((a, b) => RANK.indexOf(a.role) - RANK.indexOf(b.role));
-  const chosen = active ?? fromList[0] ?? { role: "CULTURAL" as Role, scope: "NATIONAL" as const };
+  const culturalDefault = fromList.find((item) => item.role === "CULTURAL");
+  const chosen =
+    active ?? culturalDefault ?? fromList[0] ?? { role: "CULTURAL" as Role, scope: "NATIONAL" as const };
   const province = chosen.scope === "PROVINCE" ? input.province?.trim() || null : null;
   return { role: chosen.role, scope: chosen.scope, province };
 }

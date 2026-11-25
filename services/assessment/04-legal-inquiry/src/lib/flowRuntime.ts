@@ -315,3 +315,36 @@ export async function getTasksForFlowRole(
   if (!ok || !(json as { ok?: boolean })?.ok) return [];
   return (json as { data?: RuntimeTask[] }).data ?? [];
 }
+
+/** نمونهٔ فعال (یا آخرین) برای subject — بدون ستون mirror در DB محصول. */
+export async function findInstanceIdBySubject(
+  user: FlowIdentity,
+  subjectId: string,
+): Promise<string | null> {
+  const { ok, json } = await flowCall<{
+    ok?: boolean;
+    data?: Array<{ id?: string; status?: string; flowKey?: string }>;
+  }>(
+    user,
+    "GET",
+    `/instances/by-subject/${encodeURIComponent(LIMS_SUBJECT_TYPE)}/${encodeURIComponent(subjectId)}?flowKey=${encodeURIComponent(LIMS_FLOW_KEY)}`,
+  );
+  if (!ok || !(json as { ok?: boolean })?.ok) return null;
+  const rows = (json as { data?: Array<{ id?: string; status?: string }> }).data ?? [];
+  const active = rows.find((row) => row.status === "ACTIVE" && row.id);
+  if (active?.id) return String(active.id);
+  const any = rows.find((row) => row.id);
+  return any?.id ? String(any.id) : null;
+}
+
+export async function assertFlowRuntimeReachable(user: FlowIdentity): Promise<{ ok: true } | { ok: false; message: string }> {
+  const catalog = await getLimsFlowCatalog().catch(() => null);
+  if (!catalog) {
+    return {
+      ok: false,
+      message: "موتور گردش‌کار در دسترس نیست یا فلو LIMS منتشر نشده. flow-runtime و seed را بررسی کنید.",
+    };
+  }
+  void user;
+  return { ok: true };
+}

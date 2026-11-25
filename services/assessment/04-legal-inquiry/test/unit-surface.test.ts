@@ -39,9 +39,10 @@ describe("gateway role table", () => {
     assert.equal(mapGatewayRole({ activeRole: "roles.student" }).role, "STUDENT");
     assert.equal(mapGatewayRole({ activeRole: "apps.legal-inquiry.roles.legal-inquiry:app-manager" }).role, "ADMIN");
     assert.equal(mapGatewayRole({}).role, "CULTURAL");
+    // بدون activeRole: cultural بر نقش بالاتر مقدم است (ورود پیش‌فرض کاربر عادی / ای‌پی)
     assert.equal(
       mapGatewayRole({ roles: ["apps.legal-inquiry.roles.legal-inquiry:cultural", "apps.legal-inquiry.roles.legal-inquiry:director"] }).role,
-      "DIRECTOR_GENERAL",
+      "CULTURAL",
     );
     // رشته‌های قدیمی بدون «:» دیگر شناخته نمی‌شوند (الگوی سامانهٔ جدید).
     assert.equal(mapGatewayRole({ activeRole: "apps.legal-inquiry.roles.director" }).role, "CULTURAL");

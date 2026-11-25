@@ -45,6 +45,7 @@ export function InquiryForm({ mode }: { mode: Mode }) {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [banner, setBanner] = useState<string | null>(null);
   const [similar, setSimilar] = useState<{ id: string; title: string; trackingCode?: string; score: number }[]>([]);
+  const [similarDegraded, setSimilarDegraded] = useState(false);
   const [captcha, setCaptcha] = useState<{ id: string; question: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [confirmDuplicate, setConfirmDuplicate] = useState(false);
@@ -79,19 +80,31 @@ export function InquiryForm({ mode }: { mode: Mode }) {
     similarAbort.current?.abort();
     if (text.length < 12) {
       setSimilar([]);
+      setSimilarDegraded(false);
       return;
     }
     const controller = new AbortController();
     similarAbort.current = controller;
-    void api<{ id: string; title: string; trackingCode?: string; score: number }[]>(
+    type SimilarItem = { id: string; title: string; trackingCode?: string; score: number };
+    type SimilarPayload =
+      | SimilarItem[]
+      | { items: SimilarItem[]; meta?: { degraded?: boolean } };
+    void api<SimilarPayload>(
       `/api/faq/similar?text=${encodeURIComponent(text)}`,
       { signal: controller.signal },
     )
-      .then((items) => {
-        if (!controller.signal.aborted) setSimilar(items);
+      .then((payload) => {
+        if (controller.signal.aborted) return;
+        const items = Array.isArray(payload) ? payload : payload.items ?? [];
+        const degraded = !Array.isArray(payload) && Boolean(payload.meta?.degraded);
+        setSimilar(items);
+        setSimilarDegraded(degraded);
       })
       .catch(() => {
-        if (!controller.signal.aborted) setSimilar([]);
+        if (!controller.signal.aborted) {
+          setSimilar([]);
+          setSimilarDegraded(false);
+        }
       });
   }
 
@@ -347,12 +360,17 @@ export function InquiryForm({ mode }: { mode: Mode }) {
       <aside>
         <h3 style={{ marginTop: 0, color: "var(--teal)" }}>پرسش‌های مشابه</h3>
         <p className="hint">پیشنهاد از بانک پرسش‌های منتشرشده، برای کاهش ثبت تکراری.</p>
+        {similarDegraded ? (
+          <p className="hint" role="status">جستجوی تقریبی دیتابیس در دسترس نیست؛ مقایسهٔ متنی ساده فعال است.</p>
+        ) : null}
         {highSimilar.length ? (
           <div className="similar-warn" role="alert">
             شباهت بالای ۹۰٪ با پاسخ منتشرشده — پیش از ثبت، بانک را ببینید.
           </div>
         ) : null}
-        {similar.length === 0 ? <p>مورد نزدیکی پیدا نشد.</p> : (
+        {similar.length === 0 ? (
+          <p>{similarDegraded ? "مورد نزدیکی با مقایسهٔ متنی ساده پیدا نشد." : "مورد نزدیکی پیدا نشد."}</p>
+        ) : (
           similar.map((item) => (
             <Link key={item.id} href={`/bank/${item.id}`} className="similar-card">
               <strong className="clamp-2">{item.title}</strong>

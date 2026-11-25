@@ -26,6 +26,11 @@ export default function LoginPage() {
   }
 
   async function enter(username: string) {
+    // بدون سشن مدو/شل — کارت دمو فقط راهنماست؛ ورود از پنجرهٔ خدمات
+    if (!user) {
+      setError("سشن یافت نشد. وارد شوید.");
+      return;
+    }
     setBusy(username);
     setError(null);
     try {
@@ -59,8 +64,13 @@ export default function LoginPage() {
         {showMockLogin ? (
           <>
             <h2>انتخاب نقش برای ورود</h2>
-            <p>برای ورود آزمایشی، یکی از حساب‌های زیر را انتخاب کنید.</p>
-            {error ? <div className="banner bad" role="alert">{error}</div> : null}
+            <p>بدون ورود مدو، انتخاب نقش کار نمی‌کند. اول از پنجرهٔ خدمات وارد شوید.</p>
+            {error ? (
+              <div className="banner bad" role="alert">
+                {error}{" "}
+                <a href={loginHref()}>ورود</a>
+              </div>
+            ) : null}
             <div className="roles">
               {DEMO_ACCOUNTS.map((account) => (
                 <button

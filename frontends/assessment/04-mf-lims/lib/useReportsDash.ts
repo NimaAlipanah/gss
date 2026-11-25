@@ -3,14 +3,16 @@
 import { useCallback, useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import type { Chart } from "@/components/charts";
+import {
+  cellFromReportError,
+  REPORT_DASH_CODES,
+  summarizeReportDashCells,
+  type ReportDashCell,
+  type ReportDashCode,
+  type ReportPayload as BaseReportPayload,
+} from "./reportsDashFetch";
 
-export type ReportPayload = {
-  title: string;
-  chart: Chart | null;
-  columns: { key: string; label: string }[];
-  rows: Record<string, string | number | null>[];
-  summary: { count: number };
-};
+export type ReportPayload = Omit<BaseReportPayload, "chart"> & { chart: Chart | null };
 
 export type DashBundle = {
   G1: ReportPayload | null;
@@ -23,35 +25,60 @@ export type DashBundle = {
   G6: ReportPayload | null;
 };
 
-const CODES = ["G1", "SLA", "G5", "G5B", "TREND", "PARETO", "EXPERTS", "G6"] as const;
+export type DashDenials = Partial<Record<ReportDashCode, string>>;
 
-type Code = (typeof CODES)[number];
-
-async function fetchOne(code: Code, year: string): Promise<ReportPayload | null> {
+async function fetchOne(code: ReportDashCode, year: string): Promise<ReportDashCell> {
   try {
-    return await api<ReportPayload>(`/api/reports/${code}?year=${encodeURIComponent(year)}`);
-  } catch {
-    return null;
+    const report = await api<ReportPayload>(`/api/reports/${code}?year=${encodeURIComponent(year)}`);
+    return { kind: "data", report };
+  } catch (err) {
+    return cellFromReportError(err);
   }
+}
+
+function bundleFromCells(cells: ReportDashCell[]): { data: DashBundle; denials: DashDenials } {
+  const data = {} as DashBundle;
+  const denials: DashDenials = {};
+  REPORT_DASH_CODES.forEach((code, i) => {
+    const cell = cells[i]!;
+    if (cell.kind === "data") {
+      data[code] = cell.report;
+    } else {
+      data[code] = null;
+      if (cell.kind === "forbidden") denials[code] = cell.message;
+    }
+  });
+  return { data, denials };
 }
 
 export function useReportsDash(year: string) {
   const [data, setData] = useState<DashBundle | null>(null);
+  const [denials, setDenials] = useState<DashDenials>({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [authDenied, setAuthDenied] = useState(false);
 
   const reload = useCallback(async () => {
     setLoading(true);
     setError(null);
+    setAuthDenied(false);
     try {
-      const results = await Promise.all(CODES.map((code) => fetchOne(code, year)));
-      const next = Object.fromEntries(CODES.map((code, i) => [code, results[i]])) as DashBundle;
-      setData(next);
-      if (results.every((item) => item === null)) {
-        setError("دریافت گزارش‌ها انجام نشد.");
+      const cells = await Promise.all(REPORT_DASH_CODES.map((code) => fetchOne(code, year)));
+      const summary = summarizeReportDashCells(cells);
+      const { data: next, denials: nextDenials } = bundleFromCells(cells);
+      setDenials(nextDenials);
+      setAuthDenied(summary.authDenied);
+      if (summary.allForbidden) {
+        setData(null);
+        setError(summary.banner);
+      } else {
+        setData(next);
+        setError(summary.banner);
       }
     } catch (err) {
       setData(null);
+      setDenials({});
+      setAuthDenied(false);
       setError(err instanceof Error ? err.message : "خطا در دریافت داشبورد گزارش‌ها");
     } finally {
       setLoading(false);
@@ -62,7 +89,7 @@ export function useReportsDash(year: string) {
     void reload();
   }, [reload]);
 
-  return { data, loading, error, reload };
+  return { data, denials, authDenied, loading, error, reload };
 }
 
 export function avgDaysFromG5(rows: ReportPayload["rows"] | undefined): number | null {

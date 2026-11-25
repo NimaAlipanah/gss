@@ -52,6 +52,7 @@ export class InquiryController {
     return this.inquiries.faqDetail(id);
   }
 
+  /** Owner-only: login required; non-owner → 404. Not @Public (ACL: 07-track-owner-only-acl.sql). */
   @Get("track/:code")
   track(@CurrentUser() user: AuthUser, @Param("code") code: string) {
     return this.inquiries.track(code, user);

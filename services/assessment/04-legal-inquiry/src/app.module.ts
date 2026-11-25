@@ -19,6 +19,7 @@ import { ReportService } from "./report/report.service";
 import { ReportController } from "./report/report.controller";
 import { AdminController } from "./admin/admin.controller";
 import { RoleAssignService } from "./admin/roleAssign.service";
+import { ReconcileService } from "./admin/reconcile.service";
 import { SlaService } from "./sla/sla.service";
 import { FlowCallbacksController } from "./flow/flow-callbacks.controller";
 import { FlowCatalogController } from "./flow/flow-catalog.controller";
@@ -47,6 +48,7 @@ import { FlowCallbackGate } from "./lib/flowCallbackGate";
     ReportService,
     SlaService,
     RoleAssignService,
+    ReconcileService,
     FlowCallbackGate,
     { provide: APP_GUARD, useClass: AuthGuard },
     { provide: APP_GUARD, useClass: RolesGuard },

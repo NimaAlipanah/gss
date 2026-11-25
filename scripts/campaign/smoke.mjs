@@ -26,6 +26,17 @@ for (const p of buildPeople(cfg.CAMPAIGN_META_YEAR)) {
     body: JSON.stringify({ cellphone: p.phone, password: cfg.CAMPAIGN_DEMO_PASSWORD }),
   });
   const cookie = (login.headers.getSetCookie?.() ?? []).map((c) => c.split(';')[0]).join('; ');
+  // ای‌پی: نقش‌های LIMS را از visible-sections استعلامات چک کن، نه کارورزی
+  if (p.n === 20) {
+    const me = await fetch(`${GATEWAY}/api/v1/sso/me/legal-inquiry/visible-sections`, { headers: { cookie } });
+    const body = await me.json().catch(() => ({}));
+    const roles = body?.user?.roles ?? body?.roles ?? [];
+    const need = 'apps.legal-inquiry.roles.legal-inquiry:cultural';
+    const ok = login.ok && me.ok && roles.some((r) => String(r).startsWith(need));
+    if (!ok) failed += 1;
+    console.log(`${ok ? '✓' : '✗'} ${p.phone} ${p.displayName}: login=${login.status} me=${me.status} limsRoles=${JSON.stringify(roles)}`);
+    continue;
+  }
   const me = await fetch(`${GATEWAY}/api/v1/sso/me/internship`, { headers: { cookie } });
   const body = await me.json().catch(() => ({}));
   const roles = body?.roles ?? body?.user?.roles ?? [];

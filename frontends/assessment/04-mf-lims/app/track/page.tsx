@@ -66,7 +66,7 @@ export default function TrackPage() {
   ) : (
     <section className="card tracking-card">
       <h2>پیگیری با کد رهگیری</h2>
-      <p>برای پیگیری، با همان حسابی وارد شوید که استعلام را ثبت کرده است.</p>
+      <p>پیگیری فقط برای مالک استعلام است. با همان حسابی وارد شوید که پرونده را ثبت کرده است.</p>
       <Link className="btn" href="/">ورود به سامانه</Link>
     </section>
   );

@@ -1,22 +1,16 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
-import { clearSession, readUser, saveSession } from "@/lib/api";
+import { clearSession, getToken, readUser, saveActiveRole, saveSession } from "@/lib/api";
 import { env } from "@/src/env";
+import {
+  resolveSessionUser,
+  shouldClearMockTokenAfterSso,
+  type SessionUserLite,
+} from "./authSessionResolve";
 
-export interface SessionUser {
-  id: string;
-  username: string;
-  fullName: string;
-  role: string;
-  scope: "NATIONAL" | "PROVINCE";
-  province: string | null;
-  orgUnit: string | null;
-  /** نوتیشن‌های IAM اپ از visible-sections — منبع دینامیک سوییچر */
-  roles?: string[];
-  activeRole?: string | null;
-  unread?: number;
-}
+export type SessionUser = SessionUserLite;
+export { resolveSessionUser, shouldClearMockTokenAfterSso };
 
 const Ctx = createContext<{
   user: SessionUser | null;
@@ -41,7 +35,8 @@ const ROLE_TABLE: Record<string, { role: string; scope: GatewayScope }> = {
   "apps.legal-inquiry.roles.legal-inquiry:auditor": { role: "AUDITOR", scope: "NATIONAL" },
   "apps.legal-inquiry.roles.legal-inquiry:cultural": { role: "CULTURAL", scope: "NATIONAL" },
   "roles.student": { role: "STUDENT", scope: "NATIONAL" },
-  "roles.admin": { role: "ADMIN", scope: "NATIONAL" },
+  // shortcut: فرهنگی فعلاً با roles.admin؛ وقتی نقش :cultural برگردد، این را به ADMIN برگردان
+  "roles.admin": { role: "CULTURAL", scope: "NATIONAL" },
 };
 
 const ROLE_RANK = ["DIRECTOR_GENERAL", "ADMIN", "AUDITOR", "LEGAL_EXPERT", "STUDENT", "CULTURAL"];
@@ -51,12 +46,20 @@ function lookup(raw: string): { role: string; scope: GatewayScope } | null {
   return ROLE_TABLE[key] ?? null;
 }
 
-function pickRole(roles: string[]): { role: string; scope: GatewayScope } {
-  const mapped = (roles ?? [])
-    .map((entry) => lookup(entry))
-    .filter((item): item is { role: string; scope: GatewayScope } => item !== null)
+function pickRole(roles: string[]): { role: string; scope: GatewayScope; notation: string | null } {
+  const pairs = (roles ?? [])
+    .map((entry) => {
+      const mapped = lookup(entry);
+      return mapped ? { ...mapped, notation: entry } : null;
+    })
+    .filter((item): item is { role: string; scope: GatewayScope; notation: string } => item !== null)
     .sort((a, b) => ROLE_RANK.indexOf(a.role) - ROLE_RANK.indexOf(b.role));
-  return mapped[0] ?? { role: "CULTURAL", scope: "NATIONAL" };
+  // آینهٔ mapGatewayRole: بدون activeRole، cultural = ورود پیش‌فرض کاربر عادی
+  const cultural = pairs.find((item) => item.role === "CULTURAL");
+  const chosen = cultural ?? pairs[0];
+  return chosen
+    ? { role: chosen.role, scope: chosen.scope, notation: chosen.notation }
+    : { role: "CULTURAL", scope: "NATIONAL", notation: null };
 }
 
 interface VisibleSectionsResponse {
@@ -83,8 +86,14 @@ function mapSessionUser(payload: VisibleSectionsResponse | null): SessionUser | 
   const activeRaw = typeof raw.activeRole === "string" ? raw.activeRole.trim() : "";
   const activeRole = activeRaw && roles.includes(activeRaw) ? activeRaw : null;
   const fromActive = activeRole ? lookup(activeRole) : null;
-  const chosen = fromActive ?? pickRole(roles);
-  const provincePart = activeRole?.includes("@") ? activeRole.split("@")[1]?.trim() || null : null;
+  const fallback = pickRole(roles);
+  const chosen = fromActive
+    ? { role: fromActive.role, scope: fromActive.scope, notation: activeRole }
+    : fallback;
+  const effectiveActive = activeRole ?? chosen.notation;
+  const provincePart = effectiveActive?.includes("@")
+    ? effectiveActive.split("@")[1]?.trim() || null
+    : null;
   return {
     id: String(raw.id),
     username: raw.username ?? String(raw.id),
@@ -94,7 +103,7 @@ function mapSessionUser(payload: VisibleSectionsResponse | null): SessionUser | 
     province: chosen.scope === "PROVINCE" ? provincePart : null,
     orgUnit: null,
     roles,
-    activeRole,
+    activeRole: effectiveActive,
   };
 }
 
@@ -103,36 +112,64 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [ready, setReady] = useState(false);
 
   const fetchSession = useCallback(async () => {
+    const mockUser = readUser<SessionUser>();
+    const mockToken = getToken();
     try {
       const res = await fetch(`${env.API_SSO}/me/legal-inquiry/visible-sections`, {
         credentials: "include",
       });
       if (!res.ok) {
-        setUserState((current) => (current && readUser<SessionUser>() ? current : null));
+        const next = resolveSessionUser({
+          ssoUser: null,
+          ssoOk: false,
+          mockEnabled: env.MOCK_LOGIN_ENABLED,
+          mockToken,
+          mockUser,
+        });
+        if (!next) clearSession();
+        else saveActiveRole(next.activeRole);
+        setUserState(next);
         return;
       }
       const data = (await res.json().catch(() => null)) as VisibleSectionsResponse | null;
-      const next = mapSessionUser(data);
-      // در حالت cookie-session چیزی در sessionStorage ذخیره نمی‌کنیم (بدون token ساختگی)
+      const ssoUser = mapSessionUser(data);
+      // cookie-session: چیزی در sessionStorage ذخیره نمی‌کنیم (بدون token ساختگی)
+      const next = resolveSessionUser({
+        ssoUser,
+        ssoOk: true,
+        mockEnabled: env.MOCK_LOGIN_ENABLED,
+        mockToken,
+        mockUser,
+      });
+      // leftover demo JWT بعد از SSO = mutation با کاربر اشتباه روی BE mock
+      if (shouldClearMockTokenAfterSso({ ssoOk: true, ssoUser }) || !next) clearSession();
+      else saveActiveRole(next.activeRole);
       setUserState(next);
     } catch {
-      setUserState((current) => (current && readUser<SessionUser>() ? current : null));
+      const next = resolveSessionUser({
+        ssoUser: null,
+        ssoOk: false,
+        mockEnabled: env.MOCK_LOGIN_ENABLED,
+        mockToken,
+        mockUser,
+      });
+      if (!next) clearSession();
+      else saveActiveRole(next.activeRole);
+      setUserState(next);
     }
   }, []);
 
   useEffect(() => {
+    // optimistic mock فقط تا جواب SSO بیاید — دیگر ready زود بدون validate نمی‌شود
     const local = readUser<SessionUser>();
-    if (local) {
-      setUserState(local);
-      setReady(true);
-      return;
-    }
+    if (local && env.MOCK_LOGIN_ENABLED && getToken()) setUserState(local);
     void fetchSession().finally(() => setReady(true));
   }, [fetchSession]);
 
   function setUser(next: SessionUser | null, token?: string) {
     if (next && token) saveSession(token, next);
     if (!next) clearSession();
+    else saveActiveRole(next.activeRole);
     setUserState(next);
   }
 
@@ -169,13 +206,13 @@ export const ROLE_FA: Record<string, string> = {
 export const PUBLIC_ROLE_CODES = new Set(["STUDENT", "CULTURAL", "PUBLIC", "TEACHER", "APPLICANT"]);
 
 export function labelForNotation(notation: string): string {
+  const branch = (notation.split("@")[0] ?? "").trim().toLowerCase();
+  if (branch === "roles.admin") return "فرهنگی";
   const mapped = lookup(notation);
   if (mapped?.role === "LEGAL_EXPERT" && mapped.scope === "PROVINCE") {
-    const organ = notation.split("@")[1]?.trim();
-    return organ ? `کارشناس استان` : "کارشناس استان";
+    return "کارشناس استان";
   }
   if (mapped) return ROLE_FA[mapped.role] ?? mapped.role;
-  const branch = notation.split("@")[0] ?? notation;
   const leaf = branch.split(/[:.]/).filter(Boolean).pop() ?? notation;
   return leaf;
 }

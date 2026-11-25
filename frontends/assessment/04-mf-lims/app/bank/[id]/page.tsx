@@ -69,6 +69,12 @@ export default function BankDetail() {
       <Link className="btn small ghost" href="/bank"><Icon name="book" /> بانک پرسش‌ها</Link>
       {detail.loading ? <Loading /> : null}
       {detail.error ? <ErrorBox message={detail.error} /> : null}
+      {detail.authDenied && !user ? (
+        <p className="hint"><Link href="/">ورود به سامانه</Link> برای مشاهدهٔ پرسش.</p>
+      ) : null}
+      {detail.fromFallback ? (
+        <p className="hint" role="status">نمایش آزمایشی (DEMO seed) — محتوای زنده نیست.</p>
+      ) : null}
       {detail.data ? (
         <article className="card faq-detail">
           <div className="row-actions" style={{ marginBottom: 8 }}>

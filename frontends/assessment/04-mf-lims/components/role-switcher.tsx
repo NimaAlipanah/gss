@@ -24,14 +24,68 @@ type SwitchItem = {
   scope: "NATIONAL" | "PROVINCE";
 };
 
+/** کاتالوگ سوییچ مدیر سیستم — نوتیشن‌های UPRO استاندارد پایلوت */
+const ADMIN_SWITCH_CATALOG: {
+  branch: string;
+  notation: string;
+  label: string;
+  roleCode: string;
+  scope: "NATIONAL" | "PROVINCE";
+}[] = [
+  {
+    // فرهنگی فعلاً = roles.admin (نقش :cultural از upro برداشته شده)
+    branch: "roles.admin",
+    notation: "roles.admin@IR2O2O9zOq1Ot1",
+    label: "فرهنگی",
+    roleCode: "CULTURAL",
+    scope: "NATIONAL",
+  },
+  {
+    branch: "roles.student",
+    notation: "roles.student@IR2O2O9zOq1Ot1",
+    label: "دانش‌آموز",
+    roleCode: "STUDENT",
+    scope: "NATIONAL",
+  },
+  {
+    branch: "apps.legal-inquiry.roles.legal-inquiry:expert",
+    notation: "apps.legal-inquiry.roles.legal-inquiry:expert@IR2O2O9zOq1Ot1",
+    label: "کارشناس حقوقی ستاد",
+    roleCode: "LEGAL_EXPERT",
+    scope: "NATIONAL",
+  },
+  {
+    branch: "apps.legal-inquiry.roles.legal-inquiry:expert-province",
+    notation: "apps.legal-inquiry.roles.legal-inquiry:expert-province@IR2O2O9z",
+    label: "کارشناس استان",
+    roleCode: "LEGAL_EXPERT",
+    scope: "PROVINCE",
+  },
+  {
+    branch: "apps.legal-inquiry.roles.legal-inquiry:director",
+    notation: "apps.legal-inquiry.roles.legal-inquiry:director@IR2O2",
+    label: "مدیرکل حقوقی",
+    roleCode: "DIRECTOR_GENERAL",
+    scope: "NATIONAL",
+  },
+  {
+    branch: "apps.legal-inquiry.roles.legal-inquiry:auditor",
+    notation: "apps.legal-inquiry.roles.legal-inquiry:auditor@IR2O2O9zOq1Ot1",
+    label: "واحد نظارتی",
+    roleCode: "AUDITOR",
+    scope: "NATIONAL",
+  },
+  {
+    branch: "apps.legal-inquiry.roles.legal-inquiry:app-manager",
+    notation: "apps.legal-inquiry.roles.legal-inquiry:app-manager@IR2O2",
+    label: "مدیر سیستم",
+    roleCode: "ADMIN",
+    scope: "NATIONAL",
+  },
+];
+
+/** برچسب نقش از نقش محصولی session (نه عنوان SSO که ممکن است با نقش فعال قاطی شود). */
 function roleLine(user: SessionUser): string {
-  if (user.activeRole) {
-    const mapped = mapNotation(user.activeRole);
-    if (mapped?.role === "LEGAL_EXPERT" && mapped.scope === "PROVINCE") {
-      return `کارشناس استان ${user.province ?? ""}`.trim();
-    }
-    return labelForNotation(user.activeRole);
-  }
   if (user.role === "LEGAL_EXPERT" && user.scope === "PROVINCE") {
     return `کارشناس استان ${user.province ?? ""}`.trim();
   }
@@ -97,8 +151,12 @@ export function RoleSwitcher() {
   const items = useMemo((): SwitchItem[] => {
     if (!user) return [];
     const sessionRoles = Array.isArray(user.roles) ? user.roles : [];
+    const isAppManager = sessionRoles.some((r) =>
+      (r.split("@")[0] ?? "").toLowerCase().includes("legal-inquiry:app-manager"),
+    ) || user.role === "ADMIN";
+
     if (sessionRoles.length > 0) {
-      return sessionRoles.map((notation) => {
+      const fromSession = sessionRoles.map((notation) => {
         const mapped = mapNotation(notation);
         const roleCode = mapped?.role ?? "UNKNOWN";
         const scope = mapped?.scope ?? "NATIONAL";
@@ -111,6 +169,18 @@ export function RoleSwitcher() {
           scope,
         };
       });
+      // مدیر سیستم: اگر هنوز همه نقش‌ها در سشن نیست، کاتالوگ کامل را هم نشان بده (سوییچ SSO)
+      if (!isAppManager) return fromSession;
+      const have = new Set(fromSession.map((i) => (i.key.split("@")[0] ?? "").toLowerCase()));
+      const extras: SwitchItem[] = ADMIN_SWITCH_CATALOG.filter((n) => !have.has(n.branch)).map((n) => ({
+        key: n.notation,
+        kind: "sso" as const,
+        label: n.label,
+        name: user.fullName,
+        roleCode: n.roleCode,
+        scope: n.scope,
+      }));
+      return [...fromSession, ...extras];
     }
     if (!canDemoSwitch) return [];
     return DEMO_ACCOUNTS.map((account) => ({
@@ -151,10 +221,9 @@ export function RoleSwitcher() {
         : item.key === user.username,
     )?.key ?? items[0]?.key;
 
-  const triggerLabel = `${roleLine(user)} — ${user.fullName}`;
-  const triggerMapped = user.activeRole ? mapNotation(user.activeRole) : null;
-  const triggerCode = triggerMapped?.role ?? user.role;
-  const triggerScope = triggerMapped?.scope ?? user.scope;
+  const triggerLabel = `${user.fullName} — ${roleLine(user)}`;
+  const triggerCode = user.role;
+  const triggerScope = user.scope;
 
   if (items.length <= 1 && !canDemoSwitch) {
     return (

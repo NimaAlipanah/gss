@@ -3,7 +3,7 @@
   "name": "چرخه استعلام حقوقی",
   "description": "ثبت متقاضی یا F01 کارشناس، پذیرش، پاسخ، تأیید مدیرکل، ابلاغ با یا بدون انتشار، بازگشت، رد، انقضا، خروج از انتشار. ارجاع بین کارشناسان وضعیت را عوض نمی‌کند. منبع اجرا domain.transition است.",
   "domain": "lims",
-  "version": 2,
+  "version": 3,
   "initialNode": "start",
   "terminalNodes": ["end_rejected", "end_expired", "end_closed"],
   "meta": {
@@ -25,14 +25,14 @@
     "publishIsDirectorChoice": true,
     "iamApp": "legal-inquiry",
     "iamRoleBindings": {
-      "apps.legal-inquiry.roles.director": "DIRECTOR_GENERAL",
-      "apps.legal-inquiry.roles.expert": "LEGAL_EXPERT",
-      "apps.legal-inquiry.roles.expert-province": "LEGAL_EXPERT",
-      "apps.legal-inquiry.roles.app-manager": "ADMIN",
-      "apps.legal-inquiry.roles.auditor": "AUDITOR",
-      "apps.legal-inquiry.roles.teacher": "TEACHER",
-      "apps.legal-inquiry.roles.public": "PUBLIC",
-      "roles.student": "STUDENT"
+      "apps.legal-inquiry.roles.legal-inquiry:director": "DIRECTOR_GENERAL",
+      "apps.legal-inquiry.roles.legal-inquiry:expert": "LEGAL_EXPERT",
+      "apps.legal-inquiry.roles.legal-inquiry:expert-province": "LEGAL_EXPERT",
+      "apps.legal-inquiry.roles.legal-inquiry:app-manager": "ADMIN",
+      "apps.legal-inquiry.roles.legal-inquiry:auditor": "AUDITOR",
+      "apps.legal-inquiry.roles.legal-inquiry:cultural": "APPLICANT",
+      "roles.student": "APPLICANT",
+      "roles.admin": "ADMIN"
     },
     "sla": {
       "stepHours": 48,

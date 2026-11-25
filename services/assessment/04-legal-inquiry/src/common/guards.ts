@@ -20,7 +20,11 @@ export class AuthGuard implements CanActivate {
     ]);
     const req = context.switchToHttp().getRequest();
     const header = req.headers.authorization as string | undefined;
-    // در AUTH_MODE=mock، JWT دمو بر کوکی SSO غالب است تا سوییچ نقش در هدر کار کند.
+    // Identity precedence (product contract):
+    // - production / AUTH_MODE!=mock: Gateway x-user-id → Bearer → 401
+    // - AUTH_MODE=mock (!production): intentional demo Bearer → Gateway → Bearer → 401
+    // FE MUST clear leftover lims_token after SSO win (auth.tsx); otherwise mock JWT
+    // silently beats Gateway headers and mutations run as the wrong actor.
     if (mockLoginAllowed() && header?.startsWith("Bearer ")) {
       try {
         req.user = await this.auth.verify(header.slice(7));

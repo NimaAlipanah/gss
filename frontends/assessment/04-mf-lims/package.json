@@ -6,7 +6,7 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "test": "tsx --test src/legacy/legacyGateway.test.ts src/data/defaultFaqs.test.ts lib/committedSearch.test.ts lib/completedWordCount.test.ts lib/inflightGet.test.ts",
+    "test": "tsx --test src/legacy/legacyGateway.test.ts src/data/defaultFaqs.test.ts lib/committedSearch.test.ts lib/completedWordCount.test.ts lib/inflightGet.test.ts lib/faqFetchPolicy.test.ts lib/expertInboxQuery.test.ts lib/logoutSession.test.ts lib/reportsDashFetch.test.ts components/authSessionResolve.test.ts",
     "dev:next": "next dev -p 43123 -H 0.0.0.0",
     "build:next": "next build",
     "start": "next start -p 43123 -H 0.0.0.0"

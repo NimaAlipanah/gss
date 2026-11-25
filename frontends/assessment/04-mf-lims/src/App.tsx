@@ -1,4 +1,4 @@
-import { Outlet, Route, BrowserRouter, Routes } from "react-router-dom";
+import { Navigate, Outlet, Route, BrowserRouter, Routes } from "react-router-dom";
 import { ProductAccessShell } from "@integrated-systems/shared-ui";
 import { env } from "@/src/env";
 import { AuthProvider } from "@/components/auth";
@@ -45,6 +45,7 @@ export function App() {
         <BrowserRouter basename="/legal-inquiry">
           <Routes>
             <Route path="/" element={<LoginPage />} />
+            <Route path="/new" element={<Navigate to="/inquiries/new" replace />} />
             <Route path="/bank" element={<BankPage />} />
             <Route path="/bank/:id" element={<BankDetailPage />} />
             <Route path="/track" element={<TrackPage />} />

@@ -5,7 +5,11 @@ import { mapGatewayRole } from "../src/auth/gateway-role";
 test("active legal-inquiry role wins over a broader role in the list", () => {
   const mapped = mapGatewayRole({
     activeRole: "apps.legal-inquiry.roles.legal-inquiry:expert-province@IR2O2",
-    roles: ["apps.legal-inquiry.roles.legal-inquiry:director", "roles.student"],
+    roles: [
+      "apps.legal-inquiry.roles.legal-inquiry:director",
+      "apps.legal-inquiry.roles.legal-inquiry:expert-province@IR2O2",
+      "roles.student",
+    ],
     province: "اصفهان",
   });
   assert.equal(mapped.role, "LEGAL_EXPERT");
@@ -24,13 +28,44 @@ test("without an active LIMS role, the highest listed role is used", () => {
   assert.equal(mapped.province, null);
 });
 
-test("a platform role that is not a LIMS role stays a public applicant", () => {
+test("without activeRole, cultural wins over higher roles (default applicant)", () => {
+  const mapped = mapGatewayRole({
+    activeRole: null,
+    roles: [
+      "apps.legal-inquiry.roles.legal-inquiry:director",
+      "apps.legal-inquiry.roles.legal-inquiry:cultural",
+      "apps.legal-inquiry.roles.legal-inquiry:expert",
+    ],
+  });
+  assert.equal(mapped.role, "CULTURAL");
+  assert.equal(mapped.scope, "NATIONAL");
+});
+
+test("forged activeRole not in session roles is ignored", () => {
+  const mapped = mapGatewayRole({
+    activeRole: "apps.legal-inquiry.roles.legal-inquiry:app-manager@IR2O2",
+    roles: ["apps.legal-inquiry.roles.legal-inquiry:cultural@IR2O2O9zOq1Ot1"],
+  });
+  assert.equal(mapped.role, "CULTURAL");
+});
+
+test("active app-manager in roles list yields ADMIN", () => {
+  const mapped = mapGatewayRole({
+    activeRole: "apps.legal-inquiry.roles.legal-inquiry:app-manager@IR2O2",
+    roles: [
+      "apps.legal-inquiry.roles.legal-inquiry:cultural@IR2O2O9zOq1Ot1",
+      "apps.legal-inquiry.roles.legal-inquiry:app-manager@IR2O2",
+    ],
+  });
+  assert.equal(mapped.role, "ADMIN");
+});
+
+test("roles.admin maps to CULTURAL (temporary cultural stand-in)", () => {
   const mapped = mapGatewayRole({
     activeRole: "roles.admin@school",
     roles: ["roles.admin@school"],
   });
-  // roles.admin عمومی UPRO به ADMIN نگاشت می‌شود؛ CULTURAL فقط برای نقش‌های ناشناخته است.
-  assert.equal(mapped.role, "ADMIN");
+  assert.equal(mapped.role, "CULTURAL");
   assert.equal(mapped.scope, "NATIONAL");
 });
 

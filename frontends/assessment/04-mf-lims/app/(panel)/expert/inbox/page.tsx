@@ -6,34 +6,42 @@ import { useRouter } from "next/navigation";
 import { useAuth } from "@/components/auth";
 import { Badge, Empty, ErrorBox, FaDate, Loading, Pagination, SlaBar, TrackingCode } from "@/components/ui";
 import { applyCommittedSearch } from "@/lib/committedSearch";
+import {
+  buildExpertInboxQuery,
+  EXPERT_INBOX_TABS,
+  type ExpertInboxTab,
+} from "@/lib/expertInboxQuery";
 import { rowNavHandlers } from "@/lib/rowNav";
 import { useApi } from "@/lib/use-api";
 
-const INBOX_ALL = "SUBMITTED,IN_REVIEW,RETURNED";
-
-const TABS = [
-  [INBOX_ALL, "همه"],
-  ["SUBMITTED", "جدید"],
-  ["IN_REVIEW", "در حال بررسی"],
-  ["RETURNED", "بازگشتی"],
-] as const;
-
 export default function ExpertInbox() {
   const router = useRouter();
-  const [status, setStatus] = useState<string>(INBOX_ALL);
+  const [tab, setTab] = useState<ExpertInboxTab>("all");
   const [page, setPage] = useState(1);
   const [inputQ, setInputQ] = useState("");
   const [q, setQ] = useState("");
   const { user } = useAuth();
-  const list = useApi<{ items: Item[]; pageSize: number; total: number }>(`/api/inquiries?${new URLSearchParams({ status, q, sort: "sla", page: String(page) })}`);
+  const list = useApi<{ items: Item[]; pageSize: number; total: number }>(
+    `/api/inquiries?${buildExpertInboxQuery({ tab, q, page })}`,
+  );
   if (!user) return null;
 
   return (
     <>
       <div className="page-head"><div><h2>کارتابل وارده</h2><p>پذیرش، رد اولیه، ارجاع و تنظیم پاسخ.</p></div></div>
       <div className="tabs">
-        {TABS.map(([value, label]) => (
-          <button key={label} className={status === value ? "on" : ""} aria-pressed={status === value} onClick={() => { setStatus(value); setPage(1); }}>{label}</button>
+        {EXPERT_INBOX_TABS.map(({ key, label }) => (
+          <button
+            key={key}
+            className={tab === key ? "on" : ""}
+            aria-pressed={tab === key}
+            onClick={() => {
+              setTab(key);
+              setPage(1);
+            }}
+          >
+            {label}
+          </button>
         ))}
       </div>
       <form

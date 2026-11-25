@@ -33,11 +33,26 @@ import { CryptoService } from "../common/crypto.service";
 import { AuditService } from "../common/audit.service";
 import { DomainError } from "../common/errors";
 import { AuthUser, RequestMeta } from "../common/request";
+import { similarSearchMeta } from "../lib/trgmIndex";
 import { SettingsService } from "../settings/settings.service";
 import { NotificationService } from "../notification/notification.service";
 import { FileService, Uploaded } from "../files/file.service";
 import { AuthService } from "../auth/auth.service";
 import { MockHrmClient, MockPargarClient, MockSignatureProvider } from "../integration/adapters";
+import {
+  advanceLifecycleDecision,
+  ensureLifecycleInstance,
+  startLifecycleAfterCreate,
+} from "../lib/inquiryFlowOrchestration";
+import { runPargarInboundLifecycle } from "../lib/pargarInboundLifecycle";
+import {
+  approveAlreadyTerminal,
+  finishApproveAfterDomain,
+  isApproveFlowSyncPending,
+} from "../lib/approveFlowSync";
+import { runClaimedFlowDecision } from "../lib/claimedFlowDecision";
+import { claimInquiryForFlowDecision } from "../lib/lifecycleFlowGate";
+import { prepareReleaseFlowSync, REASSIGN_FLOW } from "../lib/assignmentFlowSync";
 
 const detailInclude = {
   category: true,
@@ -127,7 +142,16 @@ export class InquiryService {
     };
   }
 
+  /**
+   * FAQ similar: in-memory Jaccard (not SQL % / gin_trgm).
+   * trgm GIN only speeds inquiry list `searchText contains`; missing index → meta.degraded, not silent empty.
+   */
   async similar(text: string) {
+    const items = await this.similarItems(text);
+    return { items, meta: similarSearchMeta(this.prisma.isTrgmReady()) };
+  }
+
+  private async similarItems(text: string) {
     const rows = await this.prisma.inquiry.findMany({
       where: { status: "PUBLISHED", publicTitle: { not: null } },
       orderBy: { usageCount: "desc" },
@@ -218,6 +242,11 @@ export class InquiryService {
       });
   }
 
+  /**
+   * Owner-only track-by-code (product contract).
+   * Fields: statusLabel + timestamps only — no phone/national/title PII.
+   * Guest → 401; non-owner / missing → 404 (no IDOR).
+   */
   async track(code: string, user: AuthUser | null) {
     if (!user) throw new DomainError("برای پیگیری باید وارد شوید", 401, "AUTH");
     const row = await this.prisma.inquiry.findUnique({ where: { trackingCode: code.trim().toUpperCase() } });
@@ -277,86 +306,107 @@ export class InquiryService {
   }
 
   async accept(user: AuthUser, id: string, meta: RequestMeta) {
-    return this.mutate(user, id, meta, async (tx, row) => {
-      await this.ensureCap(user, row, "accept");
-      const next = this.move(row.status, { type: "ACCEPT" }, user);
-      await this.applyStatus(tx, row, next, user, "ACCEPT", null, meta);
+    const row = await this.load(id);
+    await this.ensureCap(user, row, "accept");
+    return this.flowThenMutate(user, id, meta, row, "ACCEPT", {}, undefined, async (tx, current) => {
+      const next = "IN_REVIEW" as InquiryStatus;
+      await this.applyStatus(tx, current, next, user, "ACCEPT", null, meta);
       await tx.inquiry.update({ where: { id }, data: { assignedExpertId: user.id } });
       return { id, status: next };
     });
   }
 
   async rejectInitial(user: AuthUser, id: string, input: { reasonCode: string; note: string }, meta: RequestMeta) {
-    return this.mutate(user, id, meta, async (tx, row) => {
-      await this.ensureCap(user, row, "rejectInitial");
-      const next = this.move(row.status, { type: "REJECT_INITIAL", reasonCode: input.reasonCode, note: input.note }, user);
-      await this.applyStatus(tx, row, next, user, "REJECT_INITIAL", input.note, meta, {
-        rejectReason: input.reasonCode,
-        rejectNote: input.note,
-        rejectedByRole: user.role as PrismaRole,
-        closedAt: new Date(),
-      });
-      await this.notifications.fanout(tx, {
-        recipientIds: [row.submitterId],
-        eventCode: "INQUIRY_REJECTED",
-        title: "رد استعلام",
-        body: `استعلام ${row.trackingCode} پذیرفته نشد. علت: ${REJECT_REASONS[input.reasonCode as keyof typeof REJECT_REASONS] ?? input.reasonCode}. ${input.note}`,
-        inquiryId: id,
-      });
-      return { id, status: next };
-    });
+    const row = await this.load(id);
+    await this.ensureCap(user, row, "rejectInitial");
+    return this.flowThenMutate(
+      user,
+      id,
+      meta,
+      row,
+      "REJECT_INITIAL",
+      { reasonCode: input.reasonCode },
+      input.note,
+      async (tx, current) => {
+        const next = "REJECTED" as InquiryStatus;
+        await this.applyStatus(tx, current, next, user, "REJECT_INITIAL", input.note, meta, {
+          rejectReason: input.reasonCode,
+          rejectNote: input.note,
+          rejectedByRole: user.role as PrismaRole,
+          closedAt: new Date(),
+        });
+        await this.notifications.fanout(tx, {
+          recipientIds: [current.submitterId],
+          eventCode: "INQUIRY_REJECTED",
+          title: "رد استعلام",
+          body: `استعلام ${current.trackingCode} پذیرفته نشد. علت: ${REJECT_REASONS[input.reasonCode as keyof typeof REJECT_REASONS] ?? input.reasonCode}. ${input.note}`,
+          inquiryId: id,
+        });
+        return { id, status: next };
+      },
+    );
   }
 
   async refer(user: AuthUser, id: string, input: { toExpertId: string; note: string }, meta: RequestMeta) {
-    return this.mutate(user, id, meta, async (tx, row) => {
-      await this.ensureCap(user, row, "refer");
-      const target = await tx.user.findUnique({ where: { id: input.toExpertId } });
-      if (!target || !target.active || target.role !== "LEGAL_EXPERT") {
-        throw new DomainError("کارشناس مقصد معتبر نیست", 400, "REFERRAL");
-      }
-      if (target.id === row.assignedExpertId) throw new DomainError("پرونده هم‌اکنون نزد همین کارشناس است", 400, "REFERRAL");
-      if (target.scope === "PROVINCE" && target.province !== row.province) {
-        throw new DomainError("کارشناس مقصد در حوزه این پرونده نیست", 400, "SCOPE");
-      }
-      const history = Array.isArray(row.referralHistory) ? [...(row.referralHistory as unknown[])] : [];
-      history.push({ from: row.assignedExpertId, to: target.id, reason: input.note, at: new Date().toISOString(), by: user.id });
-      const settings = await this.settings.get();
-      const windowMs = row.status === "PENDING_APPROVAL" ? settings.dgHours * 3600_000 : row.status === "IN_REVIEW" ? settings.draftingDays * 86_400_000 : row.status === "RETURNED" ? settings.revisionDays * 86_400_000 : settings.screeningHours * 3600_000;
-      await tx.inquiry.update({
-        where: { id },
-        data: {
-          assignedExpertId: target.id,
-          referralCount: { increment: 1 },
-          rowVersion: { increment: 1 },
-          referralHistory: history as Prisma.InputJsonValue,
-          stepStartedAt: new Date(),
-          stepDueAt: new Date(Date.now() + windowMs),
-          remindersSent: 0,
-        },
-      });
-      await tx.workflowLog.create({
-        data: { inquiryId: id, action: "REFER", fromStatus: row.status, toStatus: row.status, actorId: user.id, note: input.note || null },
-      });
-      await this.audit.record(tx, {
-        actionType: "REFER",
-        userId: user.id,
-        prevStatus: row.status,
-        nextStatus: row.status,
-        entity: "Inquiry",
-        entityId: id,
-        ip: meta.ip,
-        correlationId: meta.correlationId,
-        payload: { trackingCode: row.trackingCode, toExpertId: target.id },
-      });
-      await this.notifications.fanout(tx, {
-        recipientIds: [target.id, row.assignedExpertId].filter((value): value is string => !!value),
-        eventCode: "INQUIRY_REFERRED",
-        title: "ارجاع استعلام",
-        body: `پرونده ${row.trackingCode} ارجاع شد.`,
-        inquiryId: id,
-      });
-      return { id, status: row.status, assignedExpertId: target.id };
-    });
+    const row = await this.load(id);
+    await this.ensureCap(user, row, "refer");
+    const target = await this.prisma.user.findUnique({ where: { id: input.toExpertId } });
+    if (!target || !target.active || target.role !== "LEGAL_EXPERT") {
+      throw new DomainError("کارشناس مقصد معتبر نیست", 400, "REFERRAL");
+    }
+    if (target.id === row.assignedExpertId) throw new DomainError("پرونده هم‌اکنون نزد همین کارشناس است", 400, "REFERRAL");
+    if (target.scope === "PROVINCE" && target.province !== row.province) {
+      throw new DomainError("کارشناس مقصد در حوزه این پرونده نیست", 400, "SCOPE");
+    }
+    return this.flowThenMutate(
+      user,
+      id,
+      meta,
+      row,
+      "REFER",
+      { toExpertId: target.id },
+      input.note,
+      async (tx, current) => {
+        const history = Array.isArray(current.referralHistory) ? [...(current.referralHistory as unknown[])] : [];
+        history.push({ from: current.assignedExpertId, to: target.id, reason: input.note, at: new Date().toISOString(), by: user.id });
+        const settings = await this.settings.get();
+        const windowMs = current.status === "PENDING_APPROVAL" ? settings.dgHours * 3600_000 : current.status === "IN_REVIEW" ? settings.draftingDays * 86_400_000 : current.status === "RETURNED" ? settings.revisionDays * 86_400_000 : settings.screeningHours * 3600_000;
+        await tx.inquiry.update({
+          where: { id },
+          data: {
+            assignedExpertId: target.id,
+            referralCount: { increment: 1 },
+            rowVersion: { increment: 1 },
+            referralHistory: history as Prisma.InputJsonValue,
+            stepStartedAt: new Date(),
+            stepDueAt: new Date(Date.now() + windowMs),
+            remindersSent: 0,
+          },
+        });
+        await tx.workflowLog.create({
+          data: { inquiryId: id, action: "REFER", fromStatus: current.status, toStatus: current.status, actorId: user.id, note: input.note || null },
+        });
+        await this.audit.record(tx, {
+          actionType: "REFER",
+          userId: user.id,
+          prevStatus: current.status,
+          nextStatus: current.status,
+          entity: "Inquiry",
+          entityId: id,
+          ip: meta.ip,
+          correlationId: meta.correlationId,
+          payload: { trackingCode: current.trackingCode, toExpertId: target.id },
+        });
+        await this.notifications.fanout(tx, {
+          recipientIds: [target.id, current.assignedExpertId].filter((value): value is string => !!value),
+          eventCode: "INQUIRY_REFERRED",
+          title: "ارجاع استعلام",
+          body: `پرونده ${current.trackingCode} ارجاع شد.`,
+          inquiryId: id,
+        });
+        return { id, status: current.status, assignedExpertId: target.id };
+      },
+    );
   }
 
   async saveResponse(
@@ -442,42 +492,55 @@ export class InquiryService {
     meta: RequestMeta,
     pub: { publishProposed?: boolean; publicTitle?: string; publicQuestion?: string } = {},
   ) {
-    return this.mutate(user, id, meta, async (tx, row) => {
-      await this.ensureCap(user, row, "submitForApproval");
-      const latest = row.responses[0];
-      if (!latest || latest.approvalStatus !== "DRAFT") {
-        throw new DomainError("پیش‌نویس پاسخ را تکمیل کنید", 400, "RESPONSE_REQUIRED");
-      }
-      const refs = asStrings(latest.references);
-      const attachments = await tx.attachment.count({ where: { responseId: latest.id } });
-      const publishProposed = Boolean(pub.publishProposed);
-      const publicTitle = pub.publicTitle || row.publicTitle || "";
-      const publicQuestion = pub.publicQuestion || row.publicQuestion || "";
-      const pii = assertPublicText({ publishProposed, publicTitle, publicQuestion }, row.submitter.fullName);
-      if (pii) throw new DomainError(pii, 400, "PII");
-      if (publishProposed) {
-        await tx.inquiry.update({
-          where: { id },
-          data: { publishProposed: true, publicTitle, publicQuestion },
+    const row = await this.load(id);
+    await this.ensureCap(user, row, "submitForApproval");
+    const latest = row.responses[0];
+    if (!latest || latest.approvalStatus !== "DRAFT") {
+      throw new DomainError("پیش‌نویس پاسخ را تکمیل کنید", 400, "RESPONSE_REQUIRED");
+    }
+    const refs = asStrings(latest.references);
+    const attachments = await this.prisma.attachment.count({ where: { responseId: latest.id } });
+    if (latest.text.trim().length < 50 || (refs.length === 0 && attachments === 0)) {
+      throw new DomainError("پاسخ باید حداقل ۵۰ نویسه و دارای استناد حقوقی یا پیوست باشد", 400, "RESPONSE_REQUIRED");
+    }
+    const publishProposed = Boolean(pub.publishProposed);
+    const publicTitle = pub.publicTitle || row.publicTitle || "";
+    const publicQuestion = pub.publicQuestion || row.publicQuestion || "";
+    const pii = assertPublicText({ publishProposed, publicTitle, publicQuestion }, row.submitter.fullName);
+    if (pii) throw new DomainError(pii, 400, "PII");
+    return this.flowThenMutate(
+      user,
+      id,
+      meta,
+      row,
+      "SUBMIT_FOR_APPROVAL",
+      {
+        responseLength: latest.text.trim().length,
+        hasLegalReference: refs.length > 0 || attachments > 0,
+        publishProposed,
+      },
+      undefined,
+      async (tx, current) => {
+        if (publishProposed) {
+          await tx.inquiry.update({
+            where: { id },
+            data: { publishProposed: true, publicTitle, publicQuestion },
+          });
+        }
+        const next = "PENDING_APPROVAL" as InquiryStatus;
+        await tx.responseVersion.update({ where: { id: latest.id }, data: { approvalStatus: "SUBMITTED", isLocked: true } });
+        await this.applyStatus(tx, current, next, user, "SUBMIT_FOR_APPROVAL", null, meta);
+        const directors = await tx.user.findMany({ where: { role: "DIRECTOR_GENERAL", active: true } });
+        await this.notifications.fanout(tx, {
+          recipientIds: directors.map((d) => d.id),
+          eventCode: "INQUIRY_PENDING_REVIEW",
+          title: "استعلام در انتظار تأیید",
+          body: `پرونده ${current.trackingCode} برای تأیید مدیرکل ارسال شد.`,
+          inquiryId: id,
         });
-      }
-      const next = this.move(
-        row.status,
-        { type: "SUBMIT_FOR_APPROVAL", responseLength: latest.text.trim().length, hasLegalReference: refs.length > 0 || attachments > 0 },
-        user,
-      );
-      await tx.responseVersion.update({ where: { id: latest.id }, data: { approvalStatus: "SUBMITTED", isLocked: true } });
-      await this.applyStatus(tx, row, next, user, "SUBMIT_FOR_APPROVAL", null, meta);
-      const directors = await tx.user.findMany({ where: { role: "DIRECTOR_GENERAL", active: true } });
-      await this.notifications.fanout(tx, {
-        recipientIds: directors.map((d) => d.id),
-        eventCode: "INQUIRY_PENDING_REVIEW",
-        title: "استعلام در انتظار تأیید",
-        body: `پرونده ${row.trackingCode} برای تأیید مدیرکل ارسال شد.`,
-        inquiryId: id,
-      });
-      return { id, status: next };
-    });
+        return { id, status: next };
+      },
+    );
   }
 
   async decide(
@@ -489,32 +552,76 @@ export class InquiryService {
       | { decision: "REJECT"; reasonCode: string; note: string },
     meta: RequestMeta,
   ) {
-    return this.mutate(user, id, meta, async (tx, row) => {
-      const latest = row.responses[0];
-      if (!latest) throw new DomainError("پاسخی برای تصمیم وجود ندارد", 400, "RESPONSE_REQUIRED");
-      const isAuthor = latest.expertId === user.id;
-      if (input.decision === "APPROVE") {
-        const authors = new Set(row.responses.map((version) => version.expertId));
-        const wroteIt = authors.has(user.id) || row.submitterId === user.id;
-        await this.ensureCap(user, row, "approve", wroteIt);
-        if (input.responseVersionId !== latest.id || latest.approvalStatus !== "SUBMITTED") {
+    const row = await this.load(id);
+    const latest = row.responses[0];
+    if (!latest) throw new DomainError("پاسخی برای تصمیم وجود ندارد", 400, "RESPONSE_REQUIRED");
+    const isAuthor = latest.expertId === user.id;
+
+    if (input.decision === "APPROVE") {
+      const authors = new Set(row.responses.map((version) => version.expertId));
+      const wroteIt = authors.has(user.id) || row.submitterId === user.id;
+      if (user.role !== "DIRECTOR_GENERAL" || wroteIt) {
+        throw new DomainError("این اقدام در وضعیت فعلی پرونده یا برای نقش شما مجاز نیست", 403, "FORBIDDEN");
+      }
+
+      // Already published/closed via callback — idempotent, no second submitForm.
+      if (approveAlreadyTerminal(row.status)) {
+        if (input.responseVersionId !== latest.id) {
           throw new DomainError("تصمیم باید روی آخرین نسخه قفل‌شده باشد", 409, "VERSION");
         }
-        const settings = await this.settings.get();
-        if (settings.signatureFailNext) {
-          await this.settings.update({ signatureFailNext: false });
-          throw new DomainError("امضای دیجیتال انجام نشد. پرونده در انتظار تأیید ماند", 503, "SIGN_FAILED");
+        return { id, status: row.status };
+      }
+
+      const publishToFaq =
+        row.status === "APPROVED" ? Boolean(row.publishToFaq) : Boolean(input.publishToFaq);
+      const flowDecision = publishToFaq ? "APPROVE_PUBLISH" : "APPROVE_PRIVATE";
+
+      // Domain already APPROVED; only sync Flow (no re-sign).
+      if (isApproveFlowSyncPending({ status: row.status, responseApprovalStatus: latest.approvalStatus })) {
+        if (input.responseVersionId !== latest.id) {
+          throw new DomainError("تصمیم باید روی آخرین نسخه قفل‌شده باشد", 409, "VERSION");
         }
-        const publishToFaq = input.publishToFaq;
-        if (publishToFaq) {
-          const invalid = assertPublicText({
-            publishProposed: true,
-            publicTitle: row.publicTitle ?? "",
-            publicQuestion: row.publicQuestion ?? "",
-          }, row.submitter.fullName);
-          if (invalid) throw new DomainError(invalid, 400, "PUBLIC_TEXT");
-        }
-        const approved = this.move(row.status, { type: "APPROVE", isAuthor: wroteIt, isSubmitter: row.submitterId === user.id }, user);
+        const synced = await finishApproveAfterDomain({
+          advanceFlow: () => advanceLifecycleDecision(user, row, flowDecision, { publishToFaq }),
+          readStatus: async () =>
+            (await this.prisma.inquiry.findUnique({ where: { id }, select: { status: true } }))?.status,
+          onFlowSyncPending: async (error) => {
+            await this.prisma.workflowLog
+              .create({
+                data: {
+                  inquiryId: id,
+                  action: "FLOW_SYNC_PENDING",
+                  actorId: user.id,
+                  fromStatus: "APPROVED",
+                  toStatus: "APPROVED",
+                  note: error instanceof Error ? error.message : "flow sync failed",
+                },
+              })
+              .catch(() => undefined);
+          },
+        });
+        return { id, status: synced.status };
+      }
+
+      await this.ensureCap(user, row, "approve", wroteIt);
+      if (input.responseVersionId !== latest.id || latest.approvalStatus !== "SUBMITTED") {
+        throw new DomainError("تصمیم باید روی آخرین نسخه قفل‌شده باشد", 409, "VERSION");
+      }
+      const settings = await this.settings.get();
+      if (settings.signatureFailNext) {
+        await this.settings.update({ signatureFailNext: false });
+        throw new DomainError("امضای دیجیتال انجام نشد. پرونده در انتظار تأیید ماند", 503, "SIGN_FAILED");
+      }
+      if (publishToFaq) {
+        const invalid = assertPublicText({
+          publishProposed: true,
+          publicTitle: row.publicTitle ?? "",
+          publicQuestion: row.publicQuestion ?? "",
+        }, row.submitter.fullName);
+        if (invalid) throw new DomainError(invalid, 400, "PUBLIC_TEXT");
+      }
+      // mutate-then-flow: امضا در DB؛ اگر فلو fail شود APPROVED می‌ماند + FLOW_SYNC_PENDING (قابل retry).
+      await this.mutate(user, id, meta, async (tx, current) => {
         const files = await tx.attachment.findMany({ where: { responseId: latest.id }, orderBy: { id: "asc" } });
         const textHash = createHash("sha256")
           .update(
@@ -523,7 +630,7 @@ export class InquiryService {
               references: asStrings(latest.references),
               files: files.map((file) => file.sha256),
               version: latest.version,
-              trackingCode: row.trackingCode,
+              trackingCode: current.trackingCode,
             }),
           )
           .digest("hex");
@@ -545,185 +652,287 @@ export class InquiryService {
         await tx.decision.create({
           data: { inquiryId: id, responseVersionId: latest.id, decision: "APPROVE", decidedById: user.id },
         });
-        await this.applyStatus(tx, row, approved, user, "APPROVE", null, meta, {
+        await this.applyStatus(tx, current, "APPROVED", user, "APPROVE", null, meta, {
           deliveredAt: new Date(),
           publishToFaq,
         });
         await this.notifications.fanout(tx, {
-          recipientIds: [row.submitterId],
+          recipientIds: [current.submitterId],
           eventCode: "INQUIRY_FINAL_ANSWER",
           title: "پاسخ استعلام ابلاغ شد",
-          body: `پاسخ امضاشده پرونده ${row.trackingCode} برای شما ثبت شد.`,
+          body: `پاسخ امضاشده پرونده ${current.trackingCode} برای شما ثبت شد.`,
           inquiryId: id,
         });
-        const follow = publishToFaq
-          ? transition("APPROVED", { type: "PUBLISH", publishToFaq: true }, "SYSTEM")
-          : transition("APPROVED", { type: "CLOSE_ANSWERED" }, "SYSTEM");
-        if (!follow.ok) throw new DomainError(follow.error, 409, follow.code);
-        const finalStatus = follow.to as InquiryStatus;
-        await this.applyStatus(
-          tx,
-          { ...row, status: "APPROVED" },
-          finalStatus,
-          user,
-          publishToFaq ? "PUBLISH" : "CLOSE_ANSWERED",
-          null,
-          meta,
-          publishToFaq
-            ? { publishedAt: new Date(), closedAt: new Date() }
-            : { closedAt: new Date(), closeReason: "ANSWERED_NOT_PUBLISHED" },
-          "user_system",
-        );
-        if (settings.pargarMode !== "OFF") await this.enqueuePargar(tx, row, false);
         await this.notifications.fanout(tx, {
           recipientIds: [latest.expertId],
           eventCode: "INQUIRY_APPROVED",
           title: "تأیید استعلام",
-          body: `پرونده ${row.trackingCode} تأیید شد.`,
+          body: `پرونده ${current.trackingCode} تأیید شد.`,
           inquiryId: id,
         });
-        return { id, status: finalStatus };
-      }
-      if (input.decision === "RETURN") {
-        await this.ensureCap(user, row, "returnForFix", isAuthor);
-        const next = this.move(row.status, { type: "RETURN", reasonCode: input.reasonCode, note: input.note }, user);
-        const revisionCount = row.revisionCount + 1;
-        await tx.responseVersion.update({
-          where: { id: latest.id },
-          data: { approvalStatus: "RETURNED", isLocked: true, returnNote: input.note, returnReason: input.reasonCode },
-        });
+        return { id };
+      });
+      const synced = await finishApproveAfterDomain({
+        advanceFlow: () => advanceLifecycleDecision(user, row, flowDecision, { publishToFaq }),
+        readStatus: async () =>
+          (await this.prisma.inquiry.findUnique({ where: { id }, select: { status: true } }))?.status,
+        onFlowSyncPending: async (error) => {
+          await this.prisma.workflowLog
+            .create({
+              data: {
+                inquiryId: id,
+                action: "FLOW_SYNC_PENDING",
+                actorId: user.id,
+                fromStatus: "APPROVED",
+                toStatus: "APPROVED",
+                note: error instanceof Error ? error.message : "flow sync failed",
+              },
+            })
+            .catch(() => undefined);
+        },
+      });
+      return { id, status: synced.status };
+    }
+
+    if (input.decision === "RETURN") {
+      await this.ensureCap(user, row, "returnForFix", isAuthor);
+      return this.flowThenMutate(
+        user,
+        id,
+        meta,
+        row,
+        "RETURN",
+        { reasonCode: input.reasonCode },
+        input.note,
+        async (tx, current) => {
+          const next = "RETURNED" as InquiryStatus;
+          const revisionCount = current.revisionCount + 1;
+          await tx.responseVersion.update({
+            where: { id: latest.id },
+            data: { approvalStatus: "RETURNED", isLocked: true, returnNote: input.note, returnReason: input.reasonCode },
+          });
+          await tx.decision.create({
+            data: {
+              inquiryId: id,
+              responseVersionId: latest.id,
+              decision: "RETURN",
+              reasonCode: input.reasonCode,
+              note: input.note,
+              decidedById: user.id,
+            },
+          });
+          await this.applyStatus(tx, current, next, user, "RETURN", input.note, meta, { revisionCount });
+          if (revisionCount > LIMITS.revisionAlertAfter) {
+            const directors = await tx.user.findMany({ where: { role: "DIRECTOR_GENERAL", active: true } });
+            await this.notifications.fanout(tx, {
+              recipientIds: directors.map((d) => d.id),
+              eventCode: "REVISION_THRESHOLD",
+              title: "هشدار دفعات بازگشت",
+              body: `پرونده ${current.trackingCode} بیش از ${LIMITS.revisionAlertAfter} بار بازگشت خورده است. نقش مدیر ارشد در سند تعریف نشده و هشدار برای مدیرکل ثبت شد.`,
+              inquiryId: id,
+            });
+          }
+          await this.notifications.fanout(tx, {
+            recipientIds: [latest.expertId],
+            eventCode: "INQUIRY_RETURNED",
+            title: "بازگشت استعلام برای اصلاح",
+            body: `پرونده ${current.trackingCode} بازگشت داده شد. علت: ${RETURN_REASONS[input.reasonCode as keyof typeof RETURN_REASONS]}. ${input.note}`,
+            inquiryId: id,
+          });
+          return { id, status: next, revisionCount };
+        },
+      );
+    }
+
+    await this.ensureCap(user, row, "rejectFinal", isAuthor);
+    return this.flowThenMutate(
+      user,
+      id,
+      meta,
+      row,
+      "REJECT_FINAL",
+      { reasonCode: input.reasonCode },
+      input.note,
+      async (tx, current) => {
+        const next = "REJECTED" as InquiryStatus;
+        await tx.responseVersion.update({ where: { id: latest.id }, data: { approvalStatus: "REJECTED", isLocked: true } });
         await tx.decision.create({
           data: {
             inquiryId: id,
             responseVersionId: latest.id,
-            decision: "RETURN",
+            decision: "REJECT",
             reasonCode: input.reasonCode,
             note: input.note,
             decidedById: user.id,
           },
         });
-        await this.applyStatus(tx, row, next, user, "RETURN", input.note, meta, { revisionCount });
-        const recipients = [latest.expertId];
-        if (revisionCount > LIMITS.revisionAlertAfter) {
-          const directors = await tx.user.findMany({ where: { role: "DIRECTOR_GENERAL", active: true } });
-          recipients.push(...directors.map((d) => d.id));
-          await this.notifications.fanout(tx, {
-            recipientIds: directors.map((d) => d.id),
-            eventCode: "REVISION_THRESHOLD",
-            title: "هشدار دفعات بازگشت",
-            body: `پرونده ${row.trackingCode} بیش از ${LIMITS.revisionAlertAfter} بار بازگشت خورده است. نقش مدیر ارشد در سند تعریف نشده و هشدار برای مدیرکل ثبت شد.`,
-            inquiryId: id,
-          });
-        }
+        await this.applyStatus(tx, current, next, user, "REJECT_FINAL", input.note, meta, {
+          rejectReason: input.reasonCode,
+          rejectNote: input.note,
+          rejectedByRole: "DIRECTOR_GENERAL",
+          closedAt: new Date(),
+        });
         await this.notifications.fanout(tx, {
-          recipientIds: [latest.expertId],
-          eventCode: "INQUIRY_RETURNED",
-          title: "بازگشت استعلام برای اصلاح",
-          body: `پرونده ${row.trackingCode} بازگشت داده شد. علت: ${RETURN_REASONS[input.reasonCode as keyof typeof RETURN_REASONS]}. ${input.note}`,
+          recipientIds: [current.submitterId, latest.expertId],
+          eventCode: "INQUIRY_REJECTED",
+          title: "رد نهایی استعلام",
+          body: `استعلام ${current.trackingCode} رد شد. علت: ${REJECT_REASONS[input.reasonCode as keyof typeof REJECT_REASONS]}. ${input.note}`,
           inquiryId: id,
         });
-        return { id, status: next, revisionCount };
-      }
-      await this.ensureCap(user, row, "rejectFinal", isAuthor);
-      const next = this.move(row.status, { type: "REJECT_FINAL", reasonCode: input.reasonCode, note: input.note }, user);
-      await tx.responseVersion.update({ where: { id: latest.id }, data: { approvalStatus: "REJECTED", isLocked: true } });
-      await tx.decision.create({
-        data: {
-          inquiryId: id,
-          responseVersionId: latest.id,
-          decision: "REJECT",
-          reasonCode: input.reasonCode,
-          note: input.note,
-          decidedById: user.id,
-        },
-      });
-      await this.applyStatus(tx, row, next, user, "REJECT_FINAL", input.note, meta, {
-        rejectReason: input.reasonCode,
-        rejectNote: input.note,
-        rejectedByRole: "DIRECTOR_GENERAL",
-        closedAt: new Date(),
-      });
-      await this.notifications.fanout(tx, {
-        recipientIds: [row.submitterId, latest.expertId],
-        eventCode: "INQUIRY_REJECTED",
-        title: "رد نهایی استعلام",
-        body: `استعلام ${row.trackingCode} رد شد. علت: ${REJECT_REASONS[input.reasonCode as keyof typeof REJECT_REASONS]}. ${input.note}`,
-        inquiryId: id,
-      });
-      return { id, status: next };
-    });
+        return { id, status: next };
+      },
+    );
   }
 
   async reassign(user: AuthUser, id: string, input: { toExpertId: string; note: string }, meta: RequestMeta) {
-    return this.mutate(user, id, meta, async (tx, row) => {
-      if (user.role === "DIRECTOR_GENERAL" && row.status === "PENDING_APPROVAL") {
-        throw new DomainError("ارجاع در انتظار تأیید مجاز نیست", 409, "CONFLICT");
-      }
-      await this.ensureCap(user, row, "reassign");
-      const target = await tx.user.findUnique({ where: { id: input.toExpertId } });
-      if (!target || !target.active || target.role !== "LEGAL_EXPERT") throw new DomainError("کارشناس مقصد معتبر نیست", 400, "REFERRAL");
-      if (target.id === row.assignedExpertId) throw new DomainError("پرونده هم‌اکنون نزد همین کارشناس است", 400, "REFERRAL");
-      if (target.scope === "PROVINCE" && target.province !== row.province) throw new DomainError("کارشناس مقصد در حوزه این پرونده نیست", 400, "SCOPE");
-      const history = Array.isArray(row.referralHistory) ? [...(row.referralHistory as unknown[])] : [];
-      history.push({ from: row.assignedExpertId, to: target.id, reason: input.note, at: new Date().toISOString(), by: user.id });
-      const settings = await this.settings.get();
-      const windowMs = row.status === "IN_REVIEW" ? settings.draftingDays * 86_400_000 : row.status === "RETURNED" ? settings.revisionDays * 86_400_000 : settings.screeningHours * 3600_000;
-      await tx.inquiry.update({
-        where: { id },
-        data: {
-          assignedExpertId: target.id,
-          referralCount: { increment: 1 },
-          rowVersion: { increment: 1 },
-          referralHistory: history as Prisma.InputJsonValue,
-          stepStartedAt: new Date(),
-          stepDueAt: new Date(Date.now() + windowMs),
-          remindersSent: 0,
-        },
-      });
-      await tx.workflowLog.create({
-        data: { inquiryId: id, action: "REASSIGN", fromStatus: row.status, toStatus: row.status, actorId: user.id, note: input.note },
-      });
-      await this.audit.record(tx, { actionType: "REASSIGN", userId: user.id, entity: "Inquiry", entityId: id, prevStatus: row.status, nextStatus: row.status, ip: meta.ip, correlationId: meta.correlationId, payload: { to: target.id } });
-      await this.notifications.fanout(tx, { recipientIds: [target.id, row.assignedExpertId].filter((v): v is string => !!v), eventCode: "INQUIRY_REFERRED", title: "ارجاع مجدد", body: `پرونده ${row.trackingCode} ارجاع شد.`, inquiryId: id });
-      return { id, assignedExpertId: target.id };
-    });
+    const row = await this.load(id);
+    if (user.role === "DIRECTOR_GENERAL" && row.status === "PENDING_APPROVAL") {
+      throw new DomainError("ارجاع در انتظار تأیید مجاز نیست", 409, "CONFLICT");
+    }
+    await this.ensureCap(user, row, "reassign");
+    const target = await this.prisma.user.findUnique({ where: { id: input.toExpertId } });
+    if (!target || !target.active || target.role !== "LEGAL_EXPERT") {
+      throw new DomainError("کارشناس مقصد معتبر نیست", 400, "REFERRAL");
+    }
+    if (target.id === row.assignedExpertId) throw new DomainError("پرونده هم‌اکنون نزد همین کارشناس است", 400, "REFERRAL");
+    if (target.scope === "PROVINCE" && target.province !== row.province) {
+      throw new DomainError("کارشناس مقصد در حوزه این پرونده نیست", 400, "SCOPE");
+    }
+    // Spec REFER: same node, no status change — align DG reassign with expert refer (OCC + flow).
+    return this.flowThenMutate(
+      user,
+      id,
+      meta,
+      row,
+      REASSIGN_FLOW.decision,
+      { toExpertId: target.id },
+      input.note,
+      async (tx, current) => {
+        const history = Array.isArray(current.referralHistory) ? [...(current.referralHistory as unknown[])] : [];
+        history.push({ from: current.assignedExpertId, to: target.id, reason: input.note, at: new Date().toISOString(), by: user.id });
+        const settings = await this.settings.get();
+        const windowMs =
+          current.status === "IN_REVIEW"
+            ? settings.draftingDays * 86_400_000
+            : current.status === "RETURNED"
+              ? settings.revisionDays * 86_400_000
+              : settings.screeningHours * 3600_000;
+        await tx.inquiry.update({
+          where: { id },
+          data: {
+            assignedExpertId: target.id,
+            referralCount: { increment: 1 },
+            rowVersion: { increment: 1 },
+            referralHistory: history as Prisma.InputJsonValue,
+            stepStartedAt: new Date(),
+            stepDueAt: new Date(Date.now() + windowMs),
+            remindersSent: 0,
+          },
+        });
+        await tx.workflowLog.create({
+          data: {
+            inquiryId: id,
+            action: "REASSIGN",
+            fromStatus: current.status,
+            toStatus: current.status,
+            actorId: user.id,
+            note: input.note,
+          },
+        });
+        await this.audit.record(tx, {
+          actionType: "REASSIGN",
+          userId: user.id,
+          entity: "Inquiry",
+          entityId: id,
+          prevStatus: current.status,
+          nextStatus: current.status,
+          ip: meta.ip,
+          correlationId: meta.correlationId,
+          payload: { to: target.id, flowDecision: REASSIGN_FLOW.decision },
+        });
+        await this.notifications.fanout(tx, {
+          recipientIds: [target.id, current.assignedExpertId].filter((v): v is string => !!v),
+          eventCode: "INQUIRY_REFERRED",
+          title: "ارجاع مجدد",
+          body: `پرونده ${current.trackingCode} ارجاع شد.`,
+          inquiryId: id,
+        });
+        return { id, assignedExpertId: target.id };
+      },
+      { flowRoleOverride: REASSIGN_FLOW.flowRoleOverride },
+    );
   }
 
   async release(user: AuthUser, id: string, input: { reason: string }, meta: RequestMeta) {
-    return this.mutate(user, id, meta, async (tx, row) => {
-      if (row.assignedExpertId === user.id && row.status !== "SUBMITTED") {
+    const row = await this.load(id);
+    if (row.assignedExpertId === user.id && row.status !== "SUBMITTED") {
+      throw new DomainError("آزادسازی فقط در صف ورودی مجاز است", 409, "CONFLICT");
+    }
+    await this.ensureCap(user, row, "release");
+    const flowPrep = await prepareReleaseFlowSync(user, id);
+    return this.mutate(user, id, meta, async (tx, current) => {
+      if (current.assignedExpertId === user.id && current.status !== "SUBMITTED") {
         throw new DomainError("آزادسازی فقط در صف ورودی مجاز است", 409, "CONFLICT");
       }
-      await this.ensureCap(user, row, "release");
-      await this.applyStatus(tx, row, row.status, user, "RELEASE", input.reason, meta, { assignee: { disconnect: true } });
-      return { id, status: row.status };
+      await this.ensureCap(user, current, "release");
+      await this.applyStatus(tx, current, current.status, user, "RELEASE", input.reason, meta, {
+        assignee: { disconnect: true },
+      });
+      if (flowPrep.mode === "heal") {
+        await tx.workflowLog.create({
+          data: {
+            inquiryId: id,
+            action: "FLOW_RELEASE_HEAL",
+            fromStatus: current.status,
+            toStatus: current.status,
+            actorId: user.id,
+            note: flowPrep.instanceId,
+          },
+        });
+      }
+      return { id, status: current.status };
     });
   }
 
   async withdraw(user: AuthUser, id: string, meta: RequestMeta) {
-    return this.mutate(user, id, meta, async (tx, row) => {
-      await this.ensureCap(user, row, "withdraw");
-      const next = this.move(row.status, { type: "WITHDRAW" }, user);
-      await this.applyStatus(tx, row, next, user, "WITHDRAW", null, meta, { closeReason: "WITHDRAWN", closedAt: new Date() });
+    const row = await this.load(id);
+    await this.ensureCap(user, row, "withdraw");
+    return this.flowThenMutate(user, id, meta, row, "WITHDRAW", {}, undefined, async (tx, current) => {
+      const next = "CLOSED" as InquiryStatus;
+      await this.applyStatus(tx, current, next, user, "WITHDRAW", null, meta, { closeReason: "WITHDRAWN", closedAt: new Date() });
       return { id, status: next };
     });
   }
 
   async unpublish(user: AuthUser, id: string, input: { reasonCode: string; note: string }, meta: RequestMeta) {
-    return this.mutate(user, id, meta, async (tx, row) => {
-      await this.ensureCap(user, row, "unpublish");
-      const next = this.move(row.status, { type: "UNPUBLISH", note: input.note }, user);
-      await this.applyStatus(tx, row, next, user, "UNPUBLISH", input.note, meta, { unpublishReason: input.reasonCode, unpublishNote: input.note });
-      return { id, status: next };
-    });
+    const row = await this.load(id);
+    await this.ensureCap(user, row, "unpublish");
+    return this.flowThenMutate(
+      user,
+      id,
+      meta,
+      row,
+      "UNPUBLISH",
+      { reasonCode: input.reasonCode },
+      input.note,
+      async (tx, current) => {
+        const next = "UNPUBLISHED" as InquiryStatus;
+        await this.applyStatus(tx, current, next, user, "UNPUBLISH", input.note, meta, {
+          unpublishReason: input.reasonCode,
+          unpublishNote: input.note,
+        });
+        return { id, status: next };
+      },
+    );
   }
 
   async republish(user: AuthUser, id: string, input: { note: string }, meta: RequestMeta) {
-    return this.mutate(user, id, meta, async (tx, row) => {
-      if (row.unpublishReason === "SUPERSEDED") throw new DomainError("پاسخ جایگزین‌شده قابل بازانتشار نیست", 409, "SUPERSEDED");
-      await this.ensureCap(user, row, "republish");
-      const next = this.move(row.status, { type: "REPUBLISH", superseded: false }, user);
-      await this.applyStatus(tx, row, next, user, "REPUBLISH", input.note, meta, { publishedAt: new Date() });
+    const row = await this.load(id);
+    if (row.unpublishReason === "SUPERSEDED") throw new DomainError("پاسخ جایگزین‌شده قابل بازانتشار نیست", 409, "SUPERSEDED");
+    await this.ensureCap(user, row, "republish");
+    return this.flowThenMutate(user, id, meta, row, "REPUBLISH", {}, input.note, async (tx, current) => {
+      const next = "PUBLISHED" as InquiryStatus;
+      await this.applyStatus(tx, current, next, user, "REPUBLISH", input.note, meta, { publishedAt: new Date() });
       return { id, status: next };
     });
   }
@@ -878,6 +1087,13 @@ export class InquiryService {
         if (settings.pargarMode === "REGISTRATION") await this.enqueuePargar(tx, inquiry, false);
         return inquiry;
       });
+      await startLifecycleAfterCreate(input.user, {
+        inquiryId: created.id,
+        trackingCode: created.trackingCode,
+        province: created.province,
+        source: created.source,
+        title: created.title,
+      });
       const full = await this.load(created.id);
       const body = this.present(full, input.user, settings.totalDays, false);
       const message = `استعلام شما با موفقیت ثبت شد. کد رهگیری: ${created.trackingCode}`;
@@ -918,7 +1134,7 @@ export class InquiryService {
     description: string,
     dto: { acknowledgeDifferent?: boolean; differentReason?: string },
   ) {
-    const ranked = await this.similar(`${subject} ${description}`);
+    const ranked = (await this.similar(`${subject} ${description}`)).items;
     const blocked = ranked.filter((item) => item.score >= SIMILARITY_BLOCK_THRESHOLD);
     if (!blocked.length) return;
     if (!dto.acknowledgeDifferent) {
@@ -1193,10 +1409,35 @@ export class InquiryService {
       throw new DomainError("نامه ورودی پرگار ناقص است", 400, "PARGAR");
     }
     const letterNo = body.letterNo;
-    const existing = await this.prisma.pargarMessage.findUnique({ where: { idempotencyKey: `in:${letterNo}` } });
-    if (existing?.inquiryId) return { inquiryId: existing.inquiryId, duplicate: true };
     const system = await this.prisma.user.findUnique({ where: { username: "system" } });
     if (!system) throw new DomainError("کاربر سامانه یافت نشد", 500, "CONFIG");
+    const systemAuth: AuthUser = {
+      id: system.id,
+      username: system.username,
+      fullName: system.fullName,
+      role: system.role as Role,
+      scope: system.scope as AuthUser["scope"],
+      province: system.province,
+      sessionId: "pargar-inbound",
+    };
+
+    const existing = await this.prisma.pargarMessage.findUnique({
+      where: { idempotencyKey: `in:${letterNo}` },
+      include: { inquiry: { select: { id: true, trackingCode: true, province: true, title: true } } },
+    });
+    if (existing?.inquiryId && existing.inquiry) {
+      // Idempotent letter: ensure lifecycle exists (repair orphan from older builds).
+      await runPargarInboundLifecycle({
+        mode: "duplicate",
+        user: systemAuth,
+        inquiry: existing.inquiry,
+        start: startLifecycleAfterCreate,
+        ensure: ensureLifecycleInstance,
+        compensate: async () => {},
+      });
+      return { inquiryId: existing.inquiryId, trackingCode: existing.inquiry.trackingCode, duplicate: true };
+    }
+
     const category = await this.prisma.category.findFirst({ where: { code: "OTHER" } });
     if (!category) throw new DomainError("دسته‌بندی یافت نشد", 500, "CONFIG");
     const longEnough = body.description.length >= 50 ? body.description : `${body.description} ${"تکمیل‌شده از نامه پرگار. ".repeat(4)}`;
@@ -1248,7 +1489,89 @@ export class InquiryService {
       });
       return inquiry;
     });
+
+    await runPargarInboundLifecycle({
+      mode: "create",
+      user: systemAuth,
+      inquiry: {
+        id: created.id,
+        trackingCode: created.trackingCode,
+        province: created.province,
+        title: created.title,
+      },
+      start: startLifecycleAfterCreate,
+      ensure: ensureLifecycleInstance,
+      compensate: (inquiryId) => this.compensateFailedPargarInbound(inquiryId, letterNo),
+    });
+
     return { inquiryId: created.id, trackingCode: created.trackingCode, duplicate: false };
+  }
+
+  /** Fail-closed cleanup when lifecycle start fails after inbound insert. Audit logs stay (immutable). */
+  private async compensateFailedPargarInbound(inquiryId: string, letterNo: string): Promise<void> {
+    await this.prisma.$transaction(async (tx) => {
+      await tx.pargarMessage.deleteMany({ where: { idempotencyKey: `in:${letterNo}` } });
+      await tx.workflowLog.deleteMany({ where: { inquiryId } });
+      await tx.slaTimer.deleteMany({ where: { inquiryId } });
+      await tx.inquiry.deleteMany({ where: { id: inquiryId } });
+    });
+  }
+
+  /**
+   * OCC claim → Flow Runtime submit → domain mutate.
+   * Missing/stale rowVersion never reaches submitForm.
+   * Residual window: flow HTTP succeeded but domain mutate fails → 409 FLOW_DOMAIN_DESYNC;
+   * retry uses flowDecisionAlreadyApplied to skip duplicate submitForm.
+   */
+  private async flowThenMutate<T>(
+    user: AuthUser,
+    id: string,
+    meta: RequestMeta,
+    inquiry: { id: string; trackingCode: string; province: string; source: string; title: string },
+    decision: string,
+    formData: Record<string, unknown>,
+    comment: string | undefined,
+    fn: (tx: Prisma.TransactionClient, row: InquiryRow) => Promise<T>,
+    options?: { flowRoleOverride?: string },
+  ): Promise<T> {
+    return runClaimedFlowDecision({
+      claim: () =>
+        claimInquiryForFlowDecision(this.prisma, {
+          inquiryId: id,
+          meta,
+          actorId: user.id,
+          decision,
+        }),
+      advanceFlow: () =>
+        advanceLifecycleDecision(user, inquiry, decision, formData, comment, {
+          flowRoleOverride: options?.flowRoleOverride,
+        }),
+      mutateDomain: (claimedVersion) => this.mutate(user, id, { ...meta, rowVersion: claimedVersion }, fn),
+      onFlowAbort: async (error) => {
+        await this.prisma.workflowLog
+          .create({
+            data: {
+              inquiryId: id,
+              action: "FLOW_CLAIM_ABORT",
+              actorId: user.id,
+              note: `${decision}:${error instanceof Error ? error.message : "flow failed"}`,
+            },
+          })
+          .catch(() => undefined);
+      },
+      onDomainDesync: async (error) => {
+        await this.prisma.workflowLog
+          .create({
+            data: {
+              inquiryId: id,
+              action: "FLOW_DOMAIN_DESYNC",
+              actorId: user.id,
+              note: `${decision}:${error instanceof Error ? error.message : "domain failed"}`,
+            },
+          })
+          .catch(() => undefined);
+      },
+    });
   }
 
   private async mutate<T>(user: AuthUser, id: string, meta: RequestMeta, fn: (tx: Prisma.TransactionClient, row: InquiryRow) => Promise<T>): Promise<T> {

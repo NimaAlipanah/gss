@@ -73,7 +73,17 @@ export default function BankPage() {
       <div className="faq-layout">
         <div>
           {data.loading ? <Loading /> : null}
-          {data.error ? <ErrorBox message={data.error} onRetry={data.reload} /> : null}
+          {data.error ? (
+            <ErrorBox message={data.error} onRetry={data.authDenied ? undefined : data.reload} />
+          ) : null}
+          {data.authDenied && !user ? (
+            <p className="hint" style={{ marginTop: 8 }}>
+              <Link href="/">ورود به سامانه</Link> برای ادامه، یا بعداً دوباره تلاش کنید.
+            </p>
+          ) : null}
+          {data.fromFallback ? (
+            <p className="hint" role="status">نمایش آزمایشی (DEMO seed) — محتوای زندهٔ بانک نیست.</p>
+          ) : null}
           {data.data && data.data.items.length === 0 ? <Empty title="پاسخی یافت نشد" text="عبارت را کوتاه‌تر کنید یا استعلام تازه ثبت کنید." /> : null}
           <div className="grid">
             {data.data?.items.map((item) => (

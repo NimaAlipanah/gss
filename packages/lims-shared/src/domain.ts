@@ -49,7 +49,7 @@ export const STATUS_META: Record<InquiryStatus, StatusMeta> = {
   IN_REVIEW: { code: "S2", label: "در حال بررسی", publicLabel: "در حال بررسی" },
   PENDING_APPROVAL: { code: "S3", label: "در انتظار تأیید", publicLabel: "در حال بررسی" },
   RETURNED: { code: "S4", label: "بازگشتی جهت اصلاح", publicLabel: "در حال بررسی" },
-  APPROVED: { code: "S5", label: "تأییدشده", publicLabel: "در حال بررسی" },
+  APPROVED: { code: "S5", label: "تأییدشده — در انتظار انتشار", publicLabel: "در حال بررسی" },
   PUBLISHED: { code: "S6", label: "منتشرشده", publicLabel: "پاسخ داده شد" },
   REJECTED: { code: "S7", label: "رد شده", publicLabel: "رد شد" },
   EXPIRED: { code: "S8", label: "منقضی", publicLabel: "منقضی شد" },

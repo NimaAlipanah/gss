@@ -287,7 +287,7 @@ describe("P1 guards", { concurrency: 1 }, () => {
     assert.equal(again.status, 409, JSON.stringify(again.data));
   });
 
-  it("mock Bearer wins over spoofed Gateway headers so role switch stays authoritative", async () => {
+  it("AUTH_MODE=mock: intentional demo Bearer wins over Gateway headers (FE must clear leftover after SSO)", async () => {
     const expert = await login("expert");
     const res = await call(expert, "/api/auth/me", {
       headers: {
@@ -301,4 +301,21 @@ describe("P1 guards", { concurrency: 1 }, () => {
     assert.equal((res.data as { username: string }).username, "expert");
     assert.equal((res.data as { role: string }).role, "LEGAL_EXPERT");
   });
+
+  it("Gateway headers alone resolve identity when no Bearer (SSO path after FE cleared mock)", async () => {
+    const res = await call(null, "/api/auth/me", {
+      headers: {
+        "x-user-id": "user_director",
+        "x-username": "director",
+        "x-user-roles": "apps.legal-inquiry.roles.legal-inquiry:director",
+        "x-active-role": "apps.legal-inquiry.roles.legal-inquiry:director",
+      },
+    });
+    assert.equal(res.status, 200, JSON.stringify(res.data));
+    assert.equal((res.data as { username: string }).username, "sso-user_director");
+    assert.equal((res.data as { role: string }).role, "DIRECTOR_GENERAL");
+  });
 });
+
+
+
