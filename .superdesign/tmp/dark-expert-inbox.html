@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>LIMS Dark — Expert Inbox</title>
+<link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg: #0b1220;
+    --bg-elev: #111827;
+    --surface: #162032;
+    --surface-2: #1a2740;
+    --surface-3: #1f2f4a;
+    --border: #2a3b55;
+    --border-soft: #24344d;
+    --text: #e8eef7;
+    --muted: #93a4bd;
+    --brand: #1d4f91;
+    --action: #3b82f6;
+    --action-soft: rgba(59, 130, 246, 0.18);
+    --sidebar-top: #15273f;
+    --sidebar-end: #1a3354;
+    --ok: #34d399;
+    --ok-bg: rgba(52, 211, 153, 0.12);
+    --warn: #fbbf24;
+    --warn-bg: rgba(251, 191, 36, 0.12);
+    --danger: #f87171;
+    --danger-bg: rgba(248, 113, 113, 0.14);
+    --info: #60a5fa;
+    --info-bg: rgba(96, 165, 250, 0.14);
+    --radius: 14px;
+    --control: 11px;
+    --shadow: 0 10px 28px rgba(0,0,0,.35);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: Vazirmatn, Tahoma, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+  }
+  body::before {
+    content: "";
+    position: fixed; inset: 0; pointer-events: none; z-index: 0;
+    opacity: .045;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+  .app { display: flex; min-height: 100vh; position: relative; z-index: 1; }
+  .sidebar {
+    width: 248px; flex-shrink: 0;
+    background: linear-gradient(180deg, var(--sidebar-top), var(--sidebar-end));
+    border-left: 1px solid rgba(255,255,255,.06);
+    display: flex; flex-direction: column;
+    color: #dbe7f5;
+  }
+  .brand { display: flex; gap: 12px; align-items: center; padding: 16px 14px; border-bottom: 1px solid rgba(255,255,255,.08); }
+  .brand-ico {
+    width: 40px; height: 40px; border-radius: 12px;
+    background: var(--action); display: grid; place-items: center;
+    box-shadow: 0 4px 14px rgba(59,130,246,.35);
+    font-size: 18px;
+  }
+  .brand b { display: block; font-size: 13px; }
+  .brand span { font-size: 11px; color: #9fb3cc; }
+  .nav { padding: 10px; flex: 1; display: flex; flex-direction: column; gap: 4px; }
+  .nav a {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 8px; padding: 10px 12px; border-radius: var(--control);
+    text-decoration: none; color: #c7d5e8; font-size: 13px;
+  }
+  .nav a .l { display: flex; align-items: center; gap: 8px; }
+  .nav a.active {
+    background: var(--action); color: #fff;
+    box-shadow: 0 4px 14px rgba(59,130,246,.35);
+  }
+  .badge-n {
+    min-width: 20px; height: 18px; padding: 0 6px; border-radius: 999px;
+    background: rgba(255,255,255,.16); font-size: 10px; display: inline-grid; place-items: center;
+  }
+  .nav a.active .badge-n { background: rgba(255,255,255,.22); }
+  .side-foot { padding: 10px; border-top: 1px solid rgba(255,255,255,.08); }
+  .cal {
+    background: var(--surface-2); border: 1px solid var(--border);
+    border-radius: 12px; padding: 10px; margin-bottom: 8px; color: var(--text);
+  }
+  .cal-h { display: flex; justify-content: space-between; align-items: center; font-size: 12px; margin-bottom: 8px; color: var(--muted); }
+  .cal-grid { display: grid; grid-template-columns: repeat(7,1fr); gap: 2px; text-align: center; font-size: 10px; }
+  .cal-grid .d { padding: 5px 0; border-radius: 6px; color: var(--muted); }
+  .cal-grid .d.today { background: var(--action); color: #fff; font-weight: 700; }
+  .collapse {
+    width: 100%; border: 0; background: transparent; color: #c7d5e8;
+    padding: 10px; border-radius: 10px; font: inherit; cursor: pointer; text-align: right;
+  }
+  .collapse:hover { background: rgba(255,255,255,.06); }
+
+  .main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  .topbar {
+    height: 64px; display: flex; align-items: center; justify-content: space-between;
+    padding: 0 18px; background: rgba(17,24,39,.92); backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 5;
+  }
+  .top-title b { display: block; font-size: 13px; }
+  .top-title span { font-size: 11px; color: var(--muted); }
+  .top-actions { display: flex; align-items: center; gap: 8px; }
+  .chip, .icon-btn {
+    height: 36px; border-radius: 11px; border: 1px solid var(--border);
+    background: var(--surface); color: var(--muted); display: inline-flex;
+    align-items: center; gap: 8px; padding: 0 10px; font-size: 11px;
+  }
+  .icon-btn { width: 36px; padding: 0; justify-content: center; position: relative; }
+  .icon-btn .dot {
+    position: absolute; top: -4px; left: -4px; min-width: 16px; height: 16px;
+    border-radius: 999px; background: #dc2626; color: #fff; font-size: 9px;
+    display: grid; place-items: center; padding: 0 3px;
+  }
+  .user-chip {
+    display: flex; align-items: center; gap: 8px; padding: 4px 10px 4px 4px;
+    border-radius: 999px; border: 1px solid var(--border); background: var(--surface);
+  }
+  .av {
+    width: 28px; height: 28px; border-radius: 999px; background: var(--brand);
+    display: grid; place-items: center; font-size: 10px; font-weight: 700; color: #fff;
+  }
+  .user-chip b { display: block; font-size: 11px; line-height: 1.2; }
+  .user-chip span { font-size: 9px; color: var(--muted); }
+
+  .content { padding: 22px 20px 40px; }
+  .page-h { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; margin-bottom: 14px; }
+  .page-h h1 { margin: 0; font-size: 22px; }
+  .page-h p { margin: 6px 0 0; color: var(--muted); font-size: 13px; }
+  .status-row { display: flex; flex-wrap: wrap; gap: 8px; }
+  .pill {
+    border-radius: 999px; padding: 6px 10px; font-size: 11px; font-weight: 600;
+    border: 1px solid transparent;
+  }
+  .pill.info { background: var(--info-bg); color: var(--info); border-color: rgba(96,165,250,.25); }
+  .pill.warn { background: var(--warn-bg); color: var(--warn); border-color: rgba(251,191,36,.25); }
+  .pill.danger { background: var(--danger-bg); color: var(--danger); border-color: rgba(248,113,113,.28); }
+
+  .tabs {
+    display: flex; gap: 6px; padding: 5px; margin-bottom: 14px;
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+    overflow-x: auto;
+  }
+  .tab {
+    border: 0; background: transparent; color: var(--muted); font: inherit;
+    padding: 9px 12px; border-radius: 10px; font-size: 12px; white-space: nowrap;
+    display: inline-flex; align-items: center; gap: 8px; cursor: pointer;
+  }
+  .tab .c {
+    min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px;
+    background: var(--action-soft); color: var(--action); font-size: 10px;
+    display: inline-grid; place-items: center;
+  }
+  .tab.on { background: var(--action); color: #fff; box-shadow: 0 4px 12px rgba(59,130,246,.3); }
+  .tab.on .c { background: rgba(255,255,255,.2); color: #fff; }
+
+  .card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+    box-shadow: var(--shadow); overflow: hidden; margin-bottom: 14px;
+  }
+  .card-h {
+    display: flex; justify-content: space-between; align-items: center; gap: 10px;
+    padding: 12px 14px; border-bottom: 1px solid var(--border-soft);
+    background: rgba(59,130,246,.06);
+  }
+  .card-h .t { display: flex; align-items: center; gap: 10px; }
+  .card-h .ico {
+    width: 34px; height: 34px; border-radius: 10px; background: var(--action-soft);
+    color: var(--action); display: grid; place-items: center; font-size: 14px;
+  }
+  .card-h b { display: block; font-size: 13px; }
+  .card-h span { font-size: 11px; color: var(--muted); }
+  .card-b { padding: 14px; }
+
+  .filters { display: grid; grid-template-columns: 1.2fr 1fr 1fr auto; gap: 10px; align-items: end; }
+  label { display: block; font-size: 11px; color: var(--muted); margin-bottom: 6px; }
+  .field, select, input {
+    width: 100%; height: 38px; border-radius: var(--control);
+    border: 1px solid var(--border); background: var(--bg-elev); color: var(--text);
+    padding: 0 12px; font: inherit; font-size: 13px; outline: none;
+  }
+  .field-wrap { position: relative; }
+  .field-wrap .mag { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); color: var(--muted); font-size: 13px; }
+  .field-wrap input { padding-right: 30px; }
+  .btn {
+    height: 38px; border-radius: var(--control); border: 1px solid var(--border);
+    background: var(--surface-2); color: var(--text); padding: 0 14px; font: inherit; font-size: 12px; cursor: pointer;
+  }
+  .btn.primary { background: var(--action); border-color: transparent; color: #fff; }
+  .adv {
+    margin-top: 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--bg-elev);
+    padding: 10px 12px; font-size: 12px; color: var(--muted); display: flex; justify-content: space-between;
+  }
+
+  .table-tools { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+  .view { display: inline-flex; gap: 2px; padding: 3px; border: 1px solid var(--border); border-radius: 10px; background: var(--bg-elev); }
+  .view button {
+    border: 0; background: transparent; color: var(--muted); font: inherit; font-size: 11px;
+    padding: 6px 9px; border-radius: 8px; cursor: pointer;
+  }
+  .view button.on { background: var(--action); color: #fff; }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  th {
+    text-align: right; color: var(--muted); font-weight: 500; padding: 10px 8px;
+    border-bottom: 1px solid var(--border); background: var(--bg-elev);
+  }
+  td { padding: 12px 8px; border-bottom: 1px solid var(--border-soft); vertical-align: middle; }
+  tr:hover td { background: rgba(59,130,246,.05); }
+  .code { font-weight: 700; color: var(--info); }
+  .src {
+    display: inline-flex; padding: 3px 8px; border-radius: 999px; font-size: 10px; font-weight: 600;
+    background: var(--info-bg); color: var(--info); border: 1px solid rgba(96,165,250,.25);
+  }
+  .st {
+    display: inline-flex; align-items: center; gap: 6px; padding: 4px 8px; border-radius: 999px;
+    font-size: 10px; font-weight: 600; background: var(--info-bg); color: var(--info);
+    border: 1px solid rgba(96,165,250,.25);
+  }
+  .pager { display: flex; justify-content: center; gap: 8px; padding-top: 12px; }
+  .pager .btn { height: 32px; }
+</style>
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-ico">⚖</div>
+        <div><b>درگاه سها</b><span>کارشناس حقوقی</span></div>
+      </div>
+      <nav class="nav">
+        <a href="#"><span class="l">▢ داشبورد</span></a>
+        <a class="active" href="#"><span class="l">▣ کارتابل کارشناس</span><span class="badge-n">۱</span></a>
+        <a href="#"><span class="l">⚠ خطاهای پرگار</span><span class="badge-n">۳</span></a>
+        <a href="#"><span class="l">▤ دسته‌بندی‌ها</span></a>
+        <a href="#"><span class="l">▤ گزارش‌ها</span></a>
+      </nav>
+      <div class="side-foot">
+        <div class="cal">
+          <div class="cal-h"><span>‹</span><b>آبان ۱۴۰۵</b><span>›</span></div>
+          <div class="cal-grid">
+            <div class="d">ش</div><div class="d">ی</div><div class="d">د</div><div class="d">س</div><div class="d">چ</div><div class="d">پ</div><div class="d">ج</div>
+            <div class="d">۱</div><div class="d">۲</div><div class="d">۳</div><div class="d">۴</div><div class="d">۵</div><div class="d">۶</div><div class="d">۷</div>
+            <div class="d">۸</div><div class="d">۹</div><div class="d">۱۰</div><div class="d">۱۱</div><div class="d">۱۲</div><div class="d">۱۳</div><div class="d">۱۴</div>
+            <div class="d">۱۵</div><div class="d">۱۶</div><div class="d">۱۷</div><div class="d">۱۸</div><div class="d">۱۹</div><div class="d today">۲۰</div><div class="d">۲۱</div>
+          </div>
+        </div>
+        <button class="collapse">› جمع کردن منو</button>
+      </div>
+    </aside>
+
+    <div class="main">
+      <header class="topbar">
+        <div class="top-title">
+          <b>سامانه جامع استعلامات حقوقی</b>
+          <span>وزارت آموزش و پرورش — فضای کاری ستادی</span>
+        </div>
+        <div class="top-actions">
+          <div class="chip">چهارشنبه، ۲۰ آبان ۱۴۰۵ ۱۶:۴۵</div>
+          <div class="icon-btn" title="حالت روز">☀</div>
+          <div class="chip">نقش دمو · کارشناس حقوقی</div>
+          <div class="icon-btn">🔔<span class="dot">۱</span></div>
+          <div class="user-chip">
+            <div class="av">دا</div>
+            <div><b>دکتر احمدی</b><span>HRM/SSO · ۸۸۰۰۱۲۳ · تهران</span></div>
+          </div>
+        </div>
+      </header>
+
+      <div class="content">
+        <div class="page-h">
+          <div>
+            <h1>کارتابل کارشناس حقوقی</h1>
+            <p>وارده، صف عمومی، پیش‌نویس‌ها، صادره و نظرات — پیش‌نویس‌ها فقط در تب اختصاصی</p>
+          </div>
+          <div class="status-row">
+            <span class="pill info">وارده: ۱</span>
+            <span class="pill warn">بدون مسئول: ۲</span>
+            <span class="pill info">صادره: ۰</span>
+            <span class="pill danger">خطای پرگار: ۳</span>
+          </div>
+        </div>
+
+        <div class="tabs">
+          <button class="tab on">وارده <span class="c">۱</span></button>
+          <button class="tab">صف عمومی <span class="c">۲</span></button>
+          <button class="tab">پیش‌نویس‌ها <span class="c">۰</span></button>
+          <button class="tab">صادره <span class="c">۰</span></button>
+          <button class="tab">نظرات کاربران <span class="c">۰</span></button>
+        </div>
+
+        <section class="card">
+          <div class="card-h">
+            <div class="t">
+              <div class="ico">⌕</div>
+              <div><b>فیلتر و جستجو</b><span>کد رهگیری، دسته، منبع و بازه زمانی</span></div>
+            </div>
+          </div>
+          <div class="card-b">
+            <div class="filters">
+              <div>
+                <label>کد رهگیری</label>
+                <div class="field-wrap"><span class="mag">⌕</span><input placeholder="جستجوی کد" /></div>
+              </div>
+              <div>
+                <label>دسته‌بندی</label>
+                <select><option>همه</option></select>
+              </div>
+              <div>
+                <label>منبع</label>
+                <select><option>همه</option></select>
+              </div>
+              <button class="btn">پاک کردن فیلترها</button>
+            </div>
+            <div class="adv"><span>فیلتر پیشرفته بازه زمانی</span><span>▾</span></div>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="card-h">
+            <div class="t">
+              <div class="ico">☰</div>
+              <div><b>وارده</b><span>۱ مورد</span></div>
+            </div>
+            <div class="view">
+              <button class="on">جدولی</button>
+              <button>زیر هم</button>
+              <button>پنجره‌ای</button>
+            </div>
+          </div>
+          <div class="card-b">
+            <table>
+              <thead>
+                <tr>
+                  <th>کد</th><th>عنوان</th><th>متقاضی / ملی</th><th>منبع</th>
+                  <th>دسته</th><th>تاریخ</th><th>وضعیت</th><th>اقدام</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td class="code">۱۴۰۴/۰۰۱۲۳۴</td>
+                  <td>شرایط بازنشستگی پیش از موعد فرهنگیان رسمی</td>
+                  <td>علی محمدی<br /><span style="color:var(--muted);font-size:10px">۰۰۱۲۳۴۵۶۷۸</span></td>
+                  <td><span class="src">PORTAL</span></td>
+                  <td>استخدام و تبدیل وضعیت</td>
+                  <td>۱۴۰۴/۰۵/۱۲</td>
+                  <td><span class="st">✈ ثبت‌شده (S1)</span></td>
+                  <td><button class="btn primary">مشاهده / F01</button></td>
+                </tr>
+              </tbody>
+            </table>
+            <div class="pager">
+              <button class="btn">قبلی</button>
+              <button class="btn">۱ / ۱</button>
+              <button class="btn">بعدی</button>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+</body>
+</html>
