@@ -1,0 +1,35 @@
+{
+  "key": "kms.author.correction.form.v2",
+  "name": "اصلاح پس از بازگردانی",
+  "description": "RESUBMIT_CORRECTION توسط نویسنده",
+  "domain": "kms",
+  "version": 2,
+  "spec": {
+    "settings": {
+      "dir": "rtl"
+    },
+    "sections": [
+      {
+        "id": "main",
+        "title": "اصلاح دانش",
+        "columns": 2,
+        "fields": [
+          {
+            "id": "body",
+            "type": "textarea",
+            "label": "متن اصلاح‌شده",
+            "required": true
+          },
+          {
+            "id": "correction_note",
+            "type": "textarea",
+            "label": "توضیح اصلاح"
+          }
+        ]
+      }
+    ],
+    "decisions": [
+      "RESUBMIT_CORRECTION"
+    ]
+  }
+}

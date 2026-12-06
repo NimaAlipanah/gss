@@ -17,6 +17,7 @@ export const shellRoutes: ShellRoute[] = [
   { href: '/base-entity', label: 'موجودیت پایه', icon: 'category' },
   { href: '/internship', label: 'کارورزی و کارآموزی', icon: 'engineering' },
   { href: '/legal-inquiry', label: 'استعلامات حقوقی', icon: 'gavel' },
+  { href: '/kms', label: 'مدیریت دانش', icon: 'menu_book' },
   { href: '/workflow', label: 'گردش‌کار', icon: 'account_tree' },
   { href: '/flow-monitor', label: 'پایش فلوها', icon: 'monitoring' },
 ];

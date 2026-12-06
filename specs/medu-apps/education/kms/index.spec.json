@@ -1,0 +1,187 @@
+{
+  "version": 1,
+  "specFolder": "kms",
+  "runtimeRoot": "runtime",
+  "documentationRoot": "documentation",
+  "entityCore": {
+    "knowledge": {
+      "table": "kms.knowledge",
+      "description": "رکورد دانش با ماشین وضعیت ۱۷ حالته"
+    },
+    "systemSettings": {
+      "table": "kms.system_settings",
+      "description": "تنظیمات ۴ لایه L1–L4"
+    },
+    "migrationRecords": {
+      "table": "kms.migration_records",
+      "description": "آماده‌سازی مهاجرت D7"
+    }
+  },
+  "flows": [
+    {
+      "key": "kms.knowledge.lifecycle.v2",
+      "path": "runtime/flow-specs/kms.knowledge.lifecycle.v2.json"
+    },
+    {
+      "key": "kms.knowledge.submit-review.v1",
+      "path": "runtime/flow-specs/kms.knowledge.submit-review.v1.json"
+    },
+    {
+      "key": "kms.branch.review.v1",
+      "path": "runtime/flow-specs/kms.branch.review.v1.json"
+    },
+    {
+      "key": "kms.expert.review.v1",
+      "path": "runtime/flow-specs/kms.expert.review.v1.json"
+    },
+    {
+      "key": "kms.content.moderation.v1",
+      "path": "runtime/flow-specs/kms.content.moderation.v1.json"
+    },
+    {
+      "key": "kms.lifecycle.v1",
+      "path": "runtime/flow-specs/kms.lifecycle.v1.json"
+    },
+    {
+      "key": "kms.training-docs.v1",
+      "path": "runtime/flow-specs/kms.training-docs.v1.json"
+    }
+  ],
+  "forms": [
+    {
+      "key": "kms.f01.submit.form.v1",
+      "path": "runtime/form-specs/kms.f01.submit.form.v1.json"
+    },
+    {
+      "key": "kms.f02.branch.form.v1",
+      "path": "runtime/form-specs/kms.f02.branch.form.v1.json"
+    },
+    {
+      "key": "kms.f03.review.form.v1",
+      "path": "runtime/form-specs/kms.f03.review.form.v1.json"
+    },
+    {
+      "key": "kms.f04.engage.form.v1",
+      "path": "runtime/form-specs/kms.f04.engage.form.v1.json"
+    },
+    {
+      "key": "kms.f05.settings.form.v1",
+      "path": "runtime/form-specs/kms.f05.settings.form.v1.json"
+    },
+    {
+      "key": "kms.f06.training.form.v1",
+      "path": "runtime/form-specs/kms.f06.training.form.v1.json"
+    },
+    {
+      "key": "kms.f07.lifecycle.form.v1",
+      "path": "runtime/form-specs/kms.f07.lifecycle.form.v1.json"
+    },
+    {
+      "key": "kms.f01.submit.form.v2",
+      "path": "runtime/form-specs/kms.f01.submit.form.v2.json"
+    },
+    {
+      "key": "kms.f02.branch.form.v2",
+      "path": "runtime/form-specs/kms.f02.branch.form.v2.json"
+    },
+    {
+      "key": "kms.f03.review.form.v2",
+      "path": "runtime/form-specs/kms.f03.review.form.v2.json"
+    },
+    {
+      "key": "kms.author.correction.form.v2",
+      "path": "runtime/form-specs/kms.author.correction.form.v2.json"
+    },
+    {
+      "key": "kms.f07.lifecycle.form.v2",
+      "path": "runtime/form-specs/kms.f07.lifecycle.form.v2.json"
+    },
+    {
+      "key": "kms.km.expert-limit.form.v2",
+      "path": "runtime/form-specs/kms.km.expert-limit.form.v2.json"
+    },
+    {
+      "key": "kms.merge.apply.form.v2",
+      "path": "runtime/form-specs/kms.merge.apply.form.v2.json"
+    },
+    {
+      "key": "kms.km.deadline.form.v2",
+      "path": "runtime/form-specs/kms.km.deadline.form.v2.json"
+    }
+  ],
+  "presentations": [
+    {
+      "key": "kms.rep-01.presentation.v1",
+      "path": "runtime/presentation-specs/kms.rep-01.presentation.v1.json"
+    },
+    {
+      "key": "kms.rep-02.presentation.v1",
+      "path": "runtime/presentation-specs/kms.rep-02.presentation.v1.json"
+    },
+    {
+      "key": "kms.rep-03.presentation.v1",
+      "path": "runtime/presentation-specs/kms.rep-03.presentation.v1.json"
+    },
+    {
+      "key": "kms.rep-04.presentation.v1",
+      "path": "runtime/presentation-specs/kms.rep-04.presentation.v1.json"
+    },
+    {
+      "key": "kms.rep-05.presentation.v1",
+      "path": "runtime/presentation-specs/kms.rep-05.presentation.v1.json"
+    },
+    {
+      "key": "kms.rep-06.presentation.v1",
+      "path": "runtime/presentation-specs/kms.rep-06.presentation.v1.json"
+    },
+    {
+      "key": "kms.rep-07.presentation.v1",
+      "path": "runtime/presentation-specs/kms.rep-07.presentation.v1.json"
+    },
+    {
+      "key": "kms.rep-08.presentation.v1",
+      "path": "runtime/presentation-specs/kms.rep-08.presentation.v1.json"
+    },
+    {
+      "key": "kms.rep-09.presentation.v1",
+      "path": "runtime/presentation-specs/kms.rep-09.presentation.v1.json"
+    }
+  ],
+  "integrationContracts": [],
+  "flowVersions": {
+    "kms.knowledge.submit-review.v1": 1,
+    "kms.branch.review.v1": 1,
+    "kms.expert.review.v1": 1,
+    "kms.content.moderation.v1": 1,
+    "kms.lifecycle.v1": 1,
+    "kms.training-docs.v1": 1,
+    "kms.knowledge.lifecycle.v2": 2
+  },
+  "formVersions": {
+    "kms.f01.submit.form.v1": 1,
+    "kms.f02.branch.form.v1": 1,
+    "kms.f03.review.form.v1": 1,
+    "kms.f04.engage.form.v1": 1,
+    "kms.f05.settings.form.v1": 1,
+    "kms.f06.training.form.v1": 1,
+    "kms.f07.lifecycle.form.v1": 1,
+    "kms.f01.submit.form.v2": 2,
+    "kms.f02.branch.form.v2": 2,
+    "kms.f03.review.form.v2": 2,
+    "kms.author.correction.form.v2": 2,
+    "kms.f07.lifecycle.form.v2": 2,
+    "kms.km.expert-limit.form.v2": 2,
+    "kms.merge.apply.form.v2": 2,
+    "kms.km.deadline.form.v2": 2
+  },
+  "notes": {
+    "primaryLifecycleFlow": "kms.knowledge.lifecycle.v2",
+    "legacyLinearFlows": [
+      "kms.knowledge.submit-review.v1",
+      "kms.expert.review.v1",
+      "kms.branch.review.v1",
+      "kms.lifecycle.v1"
+    ],
+    "contract": "docs/ai-delivery/kms/WORKFLOW_RUNTIME_CONTRACT.md"
+  }
+}

@@ -3,6 +3,7 @@
  */
 import { appUrl, bcrypt, loadConfig, runSqlFile, withClient } from './lib.mjs';
 import { ORGANS, buildPeople } from './fake-data.mjs';
+import { seedKms } from './seed-kms.mjs';
 
 const I = 'databases/assessment/03-internship';
 
@@ -104,6 +105,10 @@ export async function seedAll(cfg) {
     await seedBaseEntity(c, people);
     console.log(`  ✓ ${ORGANS.length} واحد سازمانی و ${people.length} شخص`);
   });
+
+  console.log('▶ KMS (05-kms)');
+  await seedKms(cfg);
+
   return people;
 }
 

@@ -1,0 +1,35 @@
+{
+  "key": "kms.merge.apply.form.v2",
+  "name": "اعمال ادغام",
+  "description": "PENDING_MERGE → MERGED",
+  "domain": "kms",
+  "version": 2,
+  "spec": {
+    "settings": {
+      "dir": "rtl"
+    },
+    "sections": [
+      {
+        "id": "main",
+        "title": "ادغام",
+        "columns": 2,
+        "fields": [
+          {
+            "id": "merge_target_id",
+            "type": "text",
+            "label": "دانش مقصد",
+            "required": true
+          },
+          {
+            "id": "reason",
+            "type": "textarea",
+            "label": "توضیح"
+          }
+        ]
+      }
+    ],
+    "decisions": [
+      "APPLY_MERGE"
+    ]
+  }
+}

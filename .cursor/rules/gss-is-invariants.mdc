@@ -1,0 +1,97 @@
+---
+description: GSS (گماشتهٔ سایت‌ساز) — قوانین غیرقابل‌تغییر معماری Integrated Systems (IS). احراز Redis-Session، Fail-Closed از Gateway، نقش‌ها و سازمان، دیتابیس مستقل و Gate H، callback Flow با secret، shared-ui/IAM، بیلد tsc خالص، مرزبندی PR (Green/Yellow/Red) و پورت‌های استاندارد IS.
+alwaysApply: true
+---
+
+# GSS — قوانین تغییرناپذیر Integrated Systems (IS)
+
+هر خروجی GSS (سرویس، فرانت، دیتابیس، اسپک، PR) باید مطابق قواعد زیر باشد. این قواعد **غیرقابل‌مذاکره** هستند. مرجع کامل: `reference/is-campaign/.cursor/rules/`.
+
+## ۱. احراز هویت و نشست (Session)
+
+- نشست کاربر **MUST** فقط با Redis Session (کلید `sess:<id>`) و کوکی **HttpOnly** با نام `_lsr` مدیریت شود.
+- **NEVER** هیچ سرویس یا فرانت‌اندی JWT یا OTP پیاده‌سازی کند؛ احراز هویت از SSO می‌آید.
+- نشست در سراسر stack از کوکی `_lsr` و Redis خوانده می‌شود؛ هیچ secret محلی به جایش ساخته نشود.
+
+## ۲. امنیت و API Gateway
+
+- **همهٔ** درخواست‌های API **MUST** از مسیر `/api/v1/*` و از Gateway (پورت `4000`) عبور کنند. تماس مستقیم فرانت با سرویس‌ها ممنوع است.
+- سرویس‌های پشت Gateway **نباید** مستقیماً در دسترس خارج باشند؛ آن‌ها **MUST** فقط به هدرهای تزریقی Gateway اعتماد کنند: `X-User-Id`, `X-Username`, `X-Active-Role`, `X-User-Roles`, `X-Workspace-Id`.
+- سیاست دسترسی **Fail-Closed / Default Deny** است: هر endpoint بدون مجوز ثبت‌شده **MUST** با `403` رد شود.
+- هر endpoint جدید **MUST** در جدول `api_access_rules` ثبت شود تا مجوز آن تعریف شود؛ endpoint ثبت‌نشده = deny.
+- هیچ تصمیم بیزینسی (وضعیت، مبلغ، eligibility، authority) از body/query کلاینت **NEVER** قابل‌اعتماد است — همیشه روی سرور re-validate و derive شود.
+
+## ۳. نقش‌ها و سلسله‌مراتب سازمانی
+
+- قالب استاندارد نقش: `role_spec@organ_path[#tag]`.
+- سطوح سازمانی از سطح ۲ (ستاد `IR2O2`)، سطح ۳ (استان)، سطح ۴ (منطقه) تا سطح ۵ (مدرسه) تعریف می‌شوند.
+- گسترهٔ دسترسی (territory) از مسیر سازمانی نشست استخراج می‌شود، نه از ورودی کلاینت.
+
+## ۴. دیتابیس و Gate H
+
+- هر سرویس **MUST** دیتابیس PostgreSQL مستقل خودش را با دو pool جدا (Read و Write در ساختار `readWritePools`) داشته باشد؛ اشتراک دیتابیس بین سرویس‌ها یا query مستقیم از DB سرویس دیگر ممنوع است.
+- رعایت **Gate H** (`schemaReadiness`) الزامی است: سرویس در زمان استارتاپ **هیچ** DDL، GRANT یا seed اجرا **NEVER** کند؛ فقط آمادگی اسکیما را به‌صورت **read-only** چک می‌کند و در صورت ناآمادگی fail می‌شود.
+- فایل‌های SQL محصول همیشه **فایل جدید** و idempotent هستند؛ ویرایش seed/DDL موجود ممنوع است.
+
+## ۵. ارتباط داخلی Flow (`task.send`)
+
+- کال‌بک‌های داخلی سرویس‌ها از Flow Runtime (`task.send`) **MUST** با هدر `x-internal-secret` (مقدار `FLOW_RUNTIME_INTERNAL_SECRET`) احراز شوند؛ این secret بین flow-runtime و سرویس محصول یکسان است.
+- این مسیر mount قبل از auth عادی است ولی بدون secret و بدون business gate روی DB **NEVER** نباید side-effect بدهد؛ callback باید idempotent و fail-closed باشد.
+
+## ۶. فرانت‌اند و کنترل دسترسی
+
+- فرانت‌ها میکروفرانت‌های مستقل React + Vite هستند (proxy `/api` به Gateway `:4000`).
+- کنترل نمایش بخش‌ها **MUST** از طریق `AuthGuard` و اتصال به `/api/v1/sso/me/<app>/visible-sections` (`frontend_access_sections`) انجام شود؛ گیت UI جایگزین اعتبارسنجی سرور نیست.
+- رندر فرم‌ها **MUST** با `packages/shared-ui-base` (یا `packages/shared-ui` در محیط campaign، بسته به ساختار مخزن هدف — DynamicFormRenderer و کامپوننت‌های shared) انجام شود؛ هر کنترل حساس با `componentAccess={{ routePath, componentName }}` گیت IAM می‌خورد.
+- UI همه‌جا RTL است.
+
+## ۷. بیلد بک‌اند
+
+- اسکریپت `build` سرویس‌های بک‌اند **MUST** فقط `tsc` باشد (بدون esbuild یا ابزارهای فرانت‌اند).
+- خروجی `dist/` **NEVER** نباید رشته‌هایی شبیه `from './x.js'` (پسوند .js در importهای TS) داشته باشد.
+
+## ۸. مرزبندی PR (Zones)
+
+- **Green Zone** — تنها فایل‌های مجاز در PR محصول:
+  `services/[a-z0-9-]+/NN-*`، `frontends/[a-z0-9-]+/NN-mf-*`، `databases/[a-z0-9-]+/NN-*`، `specs/medu-apps/<domain>/<app>/`.
+- **Yellow Zone** — فقط به‌صورت «پچ پیشنهادی» مستندشده در PR جدا (`platform/<desc>`، حداکثر ~۵ فایل):
+  `apps/gateway/src/config/services.ts`، `apps/shell`، `packages/`، `sso-parts`.
+- **Red Zone** — تغییر مطلقاً ممنوع بدون عبارت صریح «Platform Touch» از کاربر:
+  `services/general/*` و میدل‌ورهای Gateway (`apps/gateway/src/middleware/**`, `apps/gateway/src/lib/**`).
+- قواعد تکمیلی الزامی برای همهٔ پروژه‌ها در `reference/is-campaign/.cursor/rules/`:
+  - `product-api-security-fail-closed.mdc` — چک‌لیست هر route mutation (Auth، ACL، IDOR، state machine، strip bypass، تست bypass).
+  - `platform-readonly.mdc` — read-only بودن پلتفرم و پروتکل Platform Touch.
+  - `product-integration-sandbox.mdc` — الگوی integration و `spec-first-strict`.
+  - `shared-ui-iam-access.mdc` — shared-ui و گیت کامپوننت.
+- قواعد مشروط به دامنه (در صورت کار روی کارورزی یا مدارس):
+  - `internship-module-read-write-access.mdc` — ماتریس read/write ماژول (فقط ماژول کارورزی).
+  - `hrm-school-independent-annex.mdc` — تشخیص مدرسهٔ مستقل/ضمیمه (فقط دامنهٔ مدارس/HRM).
+
+## ۹. پورت‌های استاندارد IS
+
+| سرویس | پورت |
+|---|---|
+| Gateway | `4000` |
+| SSO | `3002` |
+| IAM | `3003` |
+| Base Entity | `4001` |
+| Spec Kernel Exec | `3016` |
+| Flow Runtime | `4021` |
+| Flow Admin | `4022` |
+| Flow Monitor | `4023` |
+| Shell | `5173` |
+
+### پورت‌های محیط Campaign
+
+محیط `reference/is-campaign` (نصب محلی بوت‌کمپ کارورزی) پورت‌های متفاوتی دارد و **نباید** با پورت‌های استاندارد IS بالا قاطی شود:
+
+| آدرس | کاربرد |
+|---|---|
+| `localhost:4000/health` | Gateway |
+| `localhost:3022/internship/` | سرویس کارورزی |
+| `localhost:3020/workflow/` | استودیوی گردش‌کار |
+| `localhost:3023/flow-monitor/` | پایش فلوها |
+| `localhost:5176/login/` | ورود (SSO MF) |
+| `localhost:5177/iam/` | مدیریت دسترسی (IAM MF) |
+| `localhost:5182/base-entity/` | موجودیت پایه |
+| Postgres `:5434`، Redis `:6380` | docker-compose محیط campaign |

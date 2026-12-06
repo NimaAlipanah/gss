@@ -1,0 +1,46 @@
+{
+  "key": "kms.f04.engage.form.v1",
+  "name": "F04 — مشاهده و امتیازدهی",
+  "description": "F04 — مشاهده و امتیازدهی",
+  "domain": "kms",
+  "version": 1,
+  "spec": {
+    "settings": {
+      "dir": "rtl"
+    },
+    "sections": [
+      {
+        "id": "main",
+        "title": "F04 — مشاهده و امتیازدهی",
+        "columns": 2,
+        "fields": [
+          {
+            "id": "score",
+            "type": "number",
+            "label": "امتیاز"
+          },
+          {
+            "id": "rating_reason_id",
+            "type": "select",
+            "label": "علت امتیاز (اختیاری)"
+          },
+          {
+            "id": "comment_body",
+            "type": "textarea",
+            "label": "نظر"
+          },
+          {
+            "id": "report_reason",
+            "type": "textarea",
+            "label": "گزارش محتوا"
+          }
+        ]
+      }
+    ],
+    "decisions": [
+      "SUBMIT_RATING",
+      "SUBMIT_COMMENT",
+      "REPORT_CONTENT"
+    ]
+  }
+}

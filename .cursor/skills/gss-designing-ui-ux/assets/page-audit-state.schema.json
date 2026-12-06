@@ -1,0 +1,71 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "gss-designing-ui-ux/page-audit-state.schema.json",
+  "title": "GSS Page Audit State",
+  "description": "Route-by-route UI/UX audit ledger at docs/ai-delivery/<product_slug>/page-audit-state.json",
+  "type": "object",
+  "required": ["product_slug", "design_system_path", "pages", "updated_at"],
+  "properties": {
+    "product_slug": { "type": "string" },
+    "design_system_path": {
+      "type": "string",
+      "description": "Repo-relative path to DESIGN_SYSTEM.md"
+    },
+    "design_system_status": {
+      "type": "string",
+      "enum": ["pending", "approved", "blocked"]
+    },
+    "pages": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["route", "states", "status", "round", "findings"],
+        "properties": {
+          "route": { "type": "string", "description": "MF route path, e.g. /kartabl" },
+          "states": {
+            "type": "array",
+            "items": { "type": "string" },
+            "description": "States audited: default, loading, empty, error, role variants"
+          },
+          "status": {
+            "type": "string",
+            "enum": ["pending", "in_progress", "approved", "needs_fix", "blocked"]
+          },
+          "round": { "type": "integer", "minimum": 0, "maximum": 3 },
+          "findings": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["severity", "lens", "summary"],
+              "properties": {
+                "severity": {
+                  "type": "string",
+                  "enum": ["critical", "major", "minor", "nit"]
+                },
+                "lens": {
+                  "type": "string",
+                  "enum": ["ui", "ux", "system", "graphic"]
+                },
+                "summary": { "type": "string" },
+                "evidence_paths": {
+                  "type": "array",
+                  "items": { "type": "string" }
+                },
+                "frontend_task": {
+                  "type": "string",
+                  "description": "Concrete fix task for gss-building-frontend"
+                },
+                "resolved": { "type": "boolean" }
+              }
+            }
+          },
+          "evidence_paths": {
+            "type": "array",
+            "items": { "type": "string" }
+          }
+        }
+      }
+    },
+    "updated_at": { "type": "string", "format": "date-time" }
+  }
+}

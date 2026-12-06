@@ -1,0 +1,41 @@
+{
+  "key": "kms.f07.lifecycle.form.v2",
+  "name": "F07 — چرخه عمر (v2)",
+  "description": "EXTEND / ARCHIVE / REPLACE",
+  "domain": "kms",
+  "version": 2,
+  "spec": {
+    "settings": {
+      "dir": "rtl"
+    },
+    "sections": [
+      {
+        "id": "main",
+        "title": "تصمیم چرخه عمر",
+        "columns": 2,
+        "fields": [
+          {
+            "id": "new_expiry_date",
+            "type": "date",
+            "label": "تاریخ اعتبار جدید"
+          },
+          {
+            "id": "replacement_knowledge_id",
+            "type": "text",
+            "label": "دانش جایگزین"
+          },
+          {
+            "id": "reason",
+            "type": "textarea",
+            "label": "توضیح"
+          }
+        ]
+      }
+    ],
+    "decisions": [
+      "EXTEND",
+      "ARCHIVE",
+      "REPLACE"
+    ]
+  }
+}

@@ -1,0 +1,42 @@
+{
+  "key": "kms.km.expert-limit.form.v2",
+  "name": "تعیین‌تکلیف مدیر پس از سقف جایگزینی / بن‌بست RE_REVIEW",
+  "description": "MANUAL_ASSIGN_ONE یا HOLD — بدون تغییر وضعیت دامنه در HOLD",
+  "domain": "kms",
+  "version": 2,
+  "spec": {
+    "settings": {
+      "dir": "rtl"
+    },
+    "sections": [
+      {
+        "id": "main",
+        "title": "صف مدیر دانش",
+        "columns": 2,
+        "fields": [
+          {
+            "id": "ops_reason",
+            "type": "text",
+            "label": "علت عملیاتی",
+            "readOnly": true,
+            "help": "EXPERT_REPLACEMENT_LIMIT_REACHED یا RE_REVIEW_STUCK"
+          },
+          {
+            "id": "manual_expert_id",
+            "type": "text",
+            "label": "خبره دستی"
+          },
+          {
+            "id": "note",
+            "type": "textarea",
+            "label": "یادداشت مدیر"
+          }
+        ]
+      }
+    ],
+    "decisions": [
+      "MANUAL_ASSIGN_ONE",
+      "HOLD"
+    ]
+  }
+}

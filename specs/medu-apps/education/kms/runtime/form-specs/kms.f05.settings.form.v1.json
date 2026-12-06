@@ -1,0 +1,44 @@
+{
+  "key": "kms.f05.settings.form.v1",
+  "name": "F05 — تنظیمات فرایندی",
+  "description": "F05 — تنظیمات فرایندی",
+  "domain": "kms",
+  "version": 1,
+  "spec": {
+    "settings": {
+      "dir": "rtl"
+    },
+    "sections": [
+      {
+        "id": "main",
+        "title": "F05 — تنظیمات فرایندی",
+        "columns": 2,
+        "fields": [
+          {
+            "id": "key",
+            "type": "text",
+            "label": "کلید پارامتر",
+            "required": true
+          },
+          {
+            "id": "layer",
+            "type": "select",
+            "label": "لایه",
+            "required": true
+          },
+          {
+            "id": "value",
+            "type": "textarea",
+            "label": "مقدار",
+            "required": true
+          }
+        ]
+      }
+    ],
+    "decisions": [
+      "SAVE",
+      "LOCK",
+      "ROLLBACK"
+    ]
+  }
+}

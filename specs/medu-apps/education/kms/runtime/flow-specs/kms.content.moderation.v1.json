@@ -1,0 +1,49 @@
+{
+  "key": "kms.content.moderation.v1",
+  "name": "بررسی نظر و گزارش محتوای نامناسب",
+  "description": "بررسی نظر و گزارش محتوای نامناسب",
+  "domain": "kms",
+  "version": 1,
+  "initialNode": "start",
+  "terminalNodes": [
+    "end_ok"
+  ],
+  "nodes": {
+    "start": {
+      "id": "start",
+      "type": "task.start",
+      "name": "شروع",
+      "next": "form_main"
+    },
+    "form_main": {
+      "id": "form_main",
+      "type": "task.form",
+      "name": "بررسی نظر و گزارش محتوای نامناسب",
+      "formKey": "kms.f04.engage.form.v1",
+      "assignedRole": "apps.kms.roles.expert@IR2O2",
+      "decisions": [
+        "SUBMIT_COMMENT",
+        "REPORT_CONTENT"
+      ],
+      "next": "send_cb"
+    },
+    "send_cb": {
+      "id": "send_cb",
+      "type": "task.send",
+      "name": "task.send callback",
+      "config": {
+        "method": "POST",
+        "url": "/api/v1/kms/internal/flow/content-report-decided",
+        "headers": {
+          "x-internal-secret": "${FLOW_RUNTIME_INTERNAL_SECRET}"
+        }
+      },
+      "next": "end_ok"
+    },
+    "end_ok": {
+      "id": "end_ok",
+      "type": "task.end",
+      "name": "پایان"
+    }
+  }
+}

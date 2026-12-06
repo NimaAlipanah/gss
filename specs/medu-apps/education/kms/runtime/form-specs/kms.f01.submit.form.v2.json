@@ -1,0 +1,64 @@
+{
+  "key": "kms.f01.submit.form.v2",
+  "name": "F01 — ثبت دانش (v2)",
+  "description": "ثبت/ارسال دانش؛ SUBMIT_STANDARD یا SUBMIT_PROPOSED",
+  "domain": "kms",
+  "version": 2,
+  "spec": {
+    "settings": {
+      "dir": "rtl"
+    },
+    "sections": [
+      {
+        "id": "main",
+        "title": "ثبت دانش",
+        "columns": 2,
+        "fields": [
+          {
+            "id": "title",
+            "type": "text",
+            "label": "عنوان",
+            "required": true
+          },
+          {
+            "id": "summary",
+            "type": "textarea",
+            "label": "خلاصه"
+          },
+          {
+            "id": "body",
+            "type": "textarea",
+            "label": "متن دانش",
+            "required": true
+          },
+          {
+            "id": "type_id",
+            "type": "select",
+            "label": "نوع دانش",
+            "required": true
+          },
+          {
+            "id": "branch_id",
+            "type": "select",
+            "label": "شاخه استاندارد"
+          },
+          {
+            "id": "proposed_branch_name",
+            "type": "text",
+            "label": "نام شاخه پیشنهادی"
+          },
+          {
+            "id": "is_group",
+            "type": "checkbox",
+            "label": "ثبت گروهی"
+          }
+        ]
+      }
+    ],
+    "decisions": [
+      "SAVE_DRAFT",
+      "SUBMIT_STANDARD",
+      "SUBMIT_PROPOSED"
+    ]
+  }
+}

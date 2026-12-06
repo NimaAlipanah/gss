@@ -16,6 +16,8 @@ const INTERNSHIP_URL =
   (import.meta.env.VITE_INTERNSHIP_URL as string | undefined) ?? 'http://localhost:3022/internship/';
 const LEGAL_INQUIRY_URL =
   (import.meta.env.VITE_LEGAL_INQUIRY_URL as string | undefined) ?? 'http://localhost:3024/legal-inquiry/';
+const KMS_URL =
+  (import.meta.env.VITE_KMS_URL as string | undefined) ?? 'http://localhost:5183/kms/';
 
 const urlByPath: Record<string, string> = {
   '/login': LOGIN_URL,
@@ -25,6 +27,7 @@ const urlByPath: Record<string, string> = {
   '/flow-monitor': FLOW_MONITOR_URL,
   '/internship': INTERNSHIP_URL,
   '/legal-inquiry': LEGAL_INQUIRY_URL,
+  '/kms': KMS_URL,
 };
 
 export function getFrontendUrl(path: string): string | undefined {

@@ -1,0 +1,15 @@
+export const API = {
+  visibleSections: "/api/v1/sso/me/kms/visible-sections",
+  knowledge: "/api/v1/kms/knowledge",
+  knowledgeSearch: "/api/v1/kms/knowledge/search",
+  knowledgeById: (id: string) => `/api/v1/kms/knowledge/${id}`,
+  submit: (id: string) => `/api/v1/kms/knowledge/${id}/submit`,
+  reviewsInbox: "/api/v1/kms/reviews/inbox",
+  branches: "/api/v1/kms/branches",
+  branchesPending: "/api/v1/kms/branches/pending",
+  settings: "/api/v1/kms/settings",
+  reports: (n: string) => `/api/v1/kms/reports/${n}`,
+  training: "/api/v1/kms/training-docs",
+  notifications: "/api/v1/kms/notifications",
+  knowledgeTypes: "/api/v1/kms/knowledge-types",
+} as const;

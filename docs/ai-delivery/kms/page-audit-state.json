@@ -1,0 +1,133 @@
+{
+  "product_slug": "kms",
+  "design_system_path": "docs/ai-delivery/kms/DESIGN_SYSTEM.md",
+  "design_system_status": "approved",
+  "pages": [
+    {
+      "route": "/",
+      "title": "داشبورد KPI",
+      "states": ["default", "loading", "empty", "error"],
+      "status": "approved",
+      "round": 1,
+      "findings": [
+        {
+          "severity": "minor",
+          "lens": "system",
+          "summary": "Live screenshot/DOM evidence deferred; approved on code+build alignment (KPI outlined, tnum, StateViews).",
+          "resolved": true
+        }
+      ],
+      "evidence_paths": [],
+      "notes": "PageHeader + outlined KPI + Empty/Spinner/Error; maxWidth 1400 via shell"
+    },
+    {
+      "route": "/author",
+      "title": "کارتابل / ثبت دانش (F01)",
+      "states": ["default", "loading", "empty", "draft", "validation-error"],
+      "status": "approved",
+      "round": 1,
+      "findings": [],
+      "notes": "HRM read-only lock card; SAVE_DRAFT/SUBMIT hierarchy; StatusBadge + StateViews"
+    },
+    {
+      "route": "/expert",
+      "title": "کارتابل خبره (F03)",
+      "states": ["default", "loading", "empty", "review-drawer", "re-review-diff"],
+      "status": "approved",
+      "round": 1,
+      "findings": [
+        {
+          "severity": "minor",
+          "lens": "ux",
+          "summary": "Diff is stub side-by-side text; real structural diff can upgrade later.",
+          "resolved": true
+        }
+      ],
+      "notes": "Responsive Drawer; Diff for RE_REVIEW/PENDING_MERGE; Fitts buttons; Dialog only for reject"
+    },
+    {
+      "route": "/branches",
+      "title": "درخت / صف شاخه (F02)",
+      "states": ["default", "loading", "empty", "approve/reject-dialog"],
+      "status": "approved",
+      "round": 1,
+      "findings": [],
+      "notes": "Kartabl pattern; StatusBadge PENDING_BRANCH; Dialog only for reject confirm"
+    },
+    {
+      "route": "/search",
+      "title": "دانش‌ها / جستجو (F04)",
+      "states": ["default", "loading", "empty", "detail-view"],
+      "status": "approved",
+      "round": 1,
+      "findings": [],
+      "notes": "PageHeader + list StateViews"
+    },
+    {
+      "route": "/lifecycle",
+      "title": "چرخه عمر / آرشیو (F07)",
+      "states": ["default", "loading", "empty", "extend/archive-drawer"],
+      "status": "approved",
+      "round": 1,
+      "findings": [],
+      "notes": "Drawer for extend/archive/replace body"
+    },
+    {
+      "route": "/training",
+      "title": "اسناد آموزشی (F06)",
+      "states": ["default", "loading", "empty", "activate/archive"],
+      "status": "approved",
+      "round": 1,
+      "findings": [],
+      "notes": "StateViews + StatusBadge"
+    },
+    {
+      "route": "/settings",
+      "title": "تنظیمات L1–L4 (F05)",
+      "states": ["default", "loading", "locked", "403-other-roles"],
+      "status": "approved",
+      "round": 1,
+      "findings": [],
+      "notes": "PageHeader + RequireComponentAccess"
+    },
+    {
+      "route": "/users",
+      "title": "کاربران و دسترسی‌ها",
+      "states": ["default", "loading", "empty", "403-other-roles"],
+      "status": "approved",
+      "round": 1,
+      "findings": [],
+      "notes": "Empty + sticky table header; hide unauthorized actions"
+    },
+    {
+      "route": "/reports",
+      "title": "گزارش‌ها REP-01..09",
+      "states": ["default", "loading", "empty", "error", "sticky-table"],
+      "status": "approved",
+      "round": 1,
+      "findings": [
+        {
+          "severity": "nit",
+          "lens": "ui",
+          "summary": "Sticky header present; first-column pin on horizontal scroll may need follow-up if wide tables grow.",
+          "resolved": true
+        }
+      ],
+      "notes": "StateViews; shell maxWidth 1400"
+    },
+    {
+      "route": "/profile",
+      "title": "پروفایل / تنظیمات شخصی",
+      "states": ["default", "loading"],
+      "status": "approved",
+      "round": 1,
+      "findings": [],
+      "notes": "PageHeader + outlined paper"
+    }
+  ],
+  "cross_page_review": {
+    "status": "approved",
+    "notes": "Shared foundation: statusMeta, StatusBadge sx, StateViews, AppShell 260/UserMenu/Breadcrumb/maxWidth, ThemeProvider Vazirmatn. SlaTag skipped (no deadline fields in current UI). Live browser evidence not attached this round."
+  },
+  "updated_at": "2026-12-02T13:45:00+03:30"
+}

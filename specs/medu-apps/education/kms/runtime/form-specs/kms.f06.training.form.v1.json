@@ -1,0 +1,49 @@
+{
+  "key": "kms.f06.training.form.v1",
+  "name": "F06 — اسناد آموزشی خبرگان",
+  "description": "F06 — اسناد آموزشی خبرگان",
+  "domain": "kms",
+  "version": 1,
+  "spec": {
+    "settings": {
+      "dir": "rtl"
+    },
+    "sections": [
+      {
+        "id": "main",
+        "title": "F06 — اسناد آموزشی خبرگان",
+        "columns": 2,
+        "fields": [
+          {
+            "id": "title",
+            "type": "text",
+            "label": "عنوان",
+            "required": true
+          },
+          {
+            "id": "file_id",
+            "type": "text",
+            "label": "شناسه فایل",
+            "required": true
+          },
+          {
+            "id": "area_id",
+            "type": "text",
+            "label": "حوزه"
+          },
+          {
+            "id": "version",
+            "type": "text",
+            "label": "نسخه"
+          }
+        ]
+      }
+    ],
+    "decisions": [
+      "ACTIVATE",
+      "DEACTIVATE",
+      "ARCHIVE",
+      "SOFT_DELETE"
+    ]
+  }
+}

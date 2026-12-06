@@ -1,0 +1,30 @@
+{
+  "key": "kms.data-tables.v1",
+  "name": "KMS data tables",
+  "domain": "kms",
+  "version": 1,
+  "tables": [
+    "knowledge",
+    "knowledge_types",
+    "knowledge_branches",
+    "users",
+    "reviews",
+    "comments",
+    "user_ratings",
+    "content_reports",
+    "knowledge_merges",
+    "audit_logs",
+    "system_settings",
+    "notifications",
+    "migration_records",
+    "incentive_submissions",
+    "expert_workload_policies",
+    "correction_deadlines",
+    "report_escalations",
+    "rating_reasons",
+    "comment_reactions",
+    "expert_training_documents",
+    "group_participants",
+    "attached_files"
+  ]
+}

@@ -1,0 +1,30 @@
+{
+  "key": "kms.km.deadline.form.v2",
+  "name": "تصمیم مدیر پس از انقضای مهلت اصلاح (تساوی/ناکافی)",
+  "description": "gateway D10 — مسیر e.deadline_to_km",
+  "domain": "kms",
+  "version": 2,
+  "spec": {
+    "settings": {
+      "dir": "rtl"
+    },
+    "sections": [
+      {
+        "id": "main",
+        "title": "مهلت اصلاح منقضی",
+        "columns": 2,
+        "fields": [
+          {
+            "id": "note",
+            "type": "textarea",
+            "label": "یادداشت"
+          }
+        ]
+      }
+    ],
+    "decisions": [
+      "FORCE_RE_REVIEW",
+      "FORCE_AUTO_REJECT"
+    ]
+  }
+}

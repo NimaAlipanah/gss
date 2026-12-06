@@ -29,6 +29,7 @@ export function buildEnvFiles(cfg) {
       BASE_ENTITY_URL: 'http://127.0.0.1:4001',
       BASE_ENTITY_INTERNAL_SECRET: internal,
       INTERNSHIP_URL: 'http://127.0.0.1:4012',
+      KMS_URL: 'http://127.0.0.1:4032',
       FLOW_RUNTIME_URL: 'http://127.0.0.1:4021',
       FLOW_ADMIN_URL: 'http://127.0.0.1:4022',
       FLOW_MONITOR_URL: 'http://127.0.0.1:4023',
@@ -102,6 +103,19 @@ export function buildEnvFiles(cfg) {
       INTERNSHIP_CERTIFICATE_QR_SECRET: cfg.CAMPAIGN_QR_SECRET,
       INTERNSHIP_LOCATION_QR_SECRET: cfg.CAMPAIGN_QR_SECRET,
       INTERNSHIP_PERMIT_QR_SECRET: cfg.CAMPAIGN_QR_SECRET,
+    },
+    'services/assessment/05-kms/.env': {
+      PORT: 4032,
+      KMS_DATABASE_READ_URL: appUrl(cfg, cfg.CAMPAIGN_DB_KMS || 'campaign_kms'),
+      KMS_DATABASE_WRITE_URL: appUrl(cfg, cfg.CAMPAIGN_DB_KMS || 'campaign_kms'),
+      REDIS_URL: redis,
+      FLOW_RUNTIME_URL: 'http://127.0.0.1:4021',
+      FLOW_RUNTIME_INTERNAL_SECRET: flowSecret,
+      BASE_ENTITY_URL: 'http://127.0.0.1:4001',
+      BASE_ENTITY_INTERNAL_SECRET: internal,
+    },
+    'frontends/assessment/05-mf-kms/.env': {
+      VITE_LOGIN_PATH: 'http://localhost:5176/login/',
     },
     'frontends/assessment/03-mf-internship/.env': {
       VITE_SECTIONS_FILTER_DISABLED: 'true',

@@ -1,0 +1,1445 @@
+openapi: 3.0.3
+info:
+  title: KMS — سامانه مدیریت دانش
+  version: 0.1.0
+  description: |
+    قرارداد API محصول `05-kms` زیر پیشوند `/api/v1/kms/*`.
+    هویت فقط از هدرهای Gateway؛ Default-Deny در `api_access_rules`.
+    مسیرهای `/api/v1/kms/internal/flow/*` با هدر `x-internal-secret`.
+    هیچ فیلد وضعیت/امتیاز/organ_path از کلاینت قابل‌اعتماد نیست (D6).
+servers:
+  - url: http://localhost:4000
+    description: Gateway
+tags:
+  - name: knowledge
+  - name: reviews
+  - name: branches
+  - name: engagement
+  - name: settings
+  - name: reports
+  - name: training-docs
+  - name: files
+  - name: notifications
+  - name: migration
+  - name: internal-flow
+  - name: lookups
+security:
+  - GatewaySession: []
+paths:
+  /api/v1/kms/knowledge:
+    get:
+      tags: [knowledge]
+      summary: فهرست دانش‌های کاربر جاری (نویسنده)
+      operationId: listMyKnowledge
+      x-roles: [apps.kms.roles.author@IR2O2, apps.kms.roles.knowledge_manager@IR2O2]
+      parameters:
+        - $ref: '#/components/parameters/StatusFilter'
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/KnowledgeListResponse'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      tags: [knowledge]
+      summary: ایجاد پیش‌نویس دانش (F01)
+      operationId: createKnowledgeDraft
+      x-roles: [apps.kms.roles.author@IR2O2]
+      x-fail-closed: [ACL, strip client status/organ_path, IDOR territory from session]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/KnowledgeDraftInput'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthorKnowledgeDto'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/v1/kms/knowledge/search:
+    get:
+      tags: [knowledge]
+      summary: جستجوی FTS دانش منتشرشده (D5)
+      operationId: searchPublishedKnowledge
+      x-roles: [apps.kms.roles.reader@IR2O2, apps.kms.roles.author@IR2O2, apps.kms.roles.expert@IR2O2, apps.kms.roles.knowledge_manager@IR2O2]
+      parameters:
+        - name: q
+          in: query
+          required: true
+          schema: { type: string }
+        - name: type_id
+          in: query
+          schema: { type: string, format: uuid }
+        - name: branch_id
+          in: query
+          schema: { type: string, format: uuid }
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: OK — PublicKnowledgeDto list
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicKnowledgeListResponse'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/v1/kms/knowledge/{id}:
+    parameters:
+      - $ref: '#/components/parameters/KnowledgeId'
+    get:
+      tags: [knowledge]
+      summary: دریافت دانش با DTO نقش‌محور
+      operationId: getKnowledge
+      x-roles: [apps.kms.roles.author@IR2O2, apps.kms.roles.expert@IR2O2, apps.kms.roles.reader@IR2O2, apps.kms.roles.knowledge_manager@IR2O2, apps.kms.roles.kms_team_manager@IR2O2]
+      x-notes: ExpertReviewDto hides author identity; PublicKnowledgeDto hides reviewer identity/scores (D3)
+      responses:
+        '200':
+          description: Role-aware DTO
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/AuthorKnowledgeDto'
+                  - $ref: '#/components/schemas/ExpertReviewDto'
+                  - $ref: '#/components/schemas/PublicKnowledgeDto'
+                  - $ref: '#/components/schemas/ManagerKnowledgeDto'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      tags: [knowledge]
+      summary: ویرایش پیش‌نویس یا دانش بازگردانده‌شده
+      operationId: updateKnowledge
+      x-roles: [apps.kms.roles.author@IR2O2]
+      x-fail-closed: [ACL owner, state in DRAFT|RETURNED only, strip status]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/KnowledgeDraftInput'
+      responses:
+        '200':
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthorKnowledgeDto'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/v1/kms/knowledge/{id}/submit:
+    parameters:
+      - $ref: '#/components/parameters/KnowledgeId'
+    post:
+      tags: [knowledge]
+      summary: ارسال دانش برای بررسی (شروع Flow)
+      operationId: submitKnowledge
+      x-roles: [apps.kms.roles.author@IR2O2]
+      x-fail-closed: [ACL owner, state machine DRAFT→PENDING_BRANCH|UNDER_REVIEW]
+      responses:
+        '202':
+          description: Accepted into flow
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthorKnowledgeDto'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/v1/kms/knowledge/{id}/resubmit:
+    parameters:
+      - $ref: '#/components/parameters/KnowledgeId'
+    post:
+      tags: [knowledge]
+      summary: ارسال مجدد پس از بازگردانی → RE_REVIEW
+      operationId: resubmitKnowledge
+      x-roles: [apps.kms.roles.author@IR2O2]
+      x-fail-closed: [ACL owner, state RETURNED, correction deadline active]
+      responses:
+        '202':
+          description: Accepted
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/v1/kms/knowledge/{id}/similar:
+    parameters:
+      - $ref: '#/components/parameters/KnowledgeId'
+    get:
+      tags: [knowledge]
+      summary: دانش‌های مشابه برای داور (FTS)
+      operationId: findSimilarKnowledge
+      x-roles: [apps.kms.roles.expert@IR2O2]
+      responses:
+        '200':
+          description: OK
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/v1/kms/knowledge/{id}/transfer-level:
+    parameters:
+      - $ref: '#/components/parameters/KnowledgeId'
+    post:
+      tags: [knowledge]
+      summary: تأیید انتقال خارج از سطح توسط مدیر دانش (D2)
+      operationId: approveLevelTransfer
+      x-roles: [apps.kms.roles.knowledge_manager@IR2O2]
+      x-fail-closed: [ACL, never auto; client cannot force organ_path]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [target_organ_path, reason]
+              properties:
+                target_organ_path: { type: string }
+                reason: { type: string }
+      responses:
+        '200':
+          description: Transfer approved
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/v1/kms/knowledge/{id}/lifecycle/extend:
+    parameters:
+      - $ref: '#/components/parameters/KnowledgeId'
+    post:
+      tags: [knowledge]
+      summary: تمدید اعتبار دانش (F07)
+      operationId: extendKnowledgeLifecycle
+      x-roles: [apps.kms.roles.knowledge_manager@IR2O2]
+      x-fail-closed: [state EXPIRING|REVIEWING only]
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                new_expiry_date: { type: string, format: date }
+      responses:
+        '200':
+          description: Extended → PUBLISHED
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/v1/kms/knowledge/{id}/lifecycle/archive:
+    parameters:
+      - $ref: '#/components/parameters/KnowledgeId'
+    post:
+      tags: [knowledge]
+      summary: آرشیو دانش (F07)
+      operationId: archiveKnowledge
+      x-roles: [apps.kms.roles.knowledge_manager@IR2O2]
+      x-fail-closed: [state machine only; no admin bypass D6]
+      responses:
+        '200':
+          description: Archived
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/v1/kms/knowledge/{id}/lifecycle/replace:
+    parameters:
+      - $ref: '#/components/parameters/KnowledgeId'
+    post:
+      tags: [knowledge]
+      summary: جایگزینی دانش آرشیو/منقضی
+      operationId: replaceKnowledge
+      x-roles: [apps.kms.roles.knowledge_manager@IR2O2]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [replacement_knowledge_id]
+              properties:
+                replacement_knowledge_id: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Replaced
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/v1/kms/knowledge/{id}/participants/inquire:
+    parameters:
+      - $ref: '#/components/parameters/KnowledgeId'
+    post:
+      tags: [lookups]
+      summary: استعلام مشارکت‌کننده گروهی (سیدا/HRM via Base Entity)
+      operationId: inquireParticipant
+      x-roles: [apps.kms.roles.author@IR2O2]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [national_id, participant_type]
+              properties:
+                national_id: { type: string }
+                participant_type: { type: string, enum: [teacher, student] }
+      responses:
+        '200':
+          description: Inquiry result
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/v1/kms/knowledge/{id}/participants/confirm:
+    parameters:
+      - $ref: '#/components/parameters/KnowledgeId'
+    post:
+      tags: [lookups]
+      summary: تأیید مشارکت‌کنندگان گروهی توسط سرگروه
+      operationId: confirmParticipants
+      x-roles: [apps.kms.roles.author@IR2O2]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [participant_ids]
+              properties:
+                participant_ids:
+                  type: array
+                  items: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Confirmed
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/v1/kms/reviews/inbox:
+    get:
+      tags: [reviews]
+      summary: کارتابل داوری خبره
+      operationId: listReviewInbox
+      x-roles: [apps.kms.roles.expert@IR2O2]
+      parameters:
+        - name: bucket
+          in: query
+          schema: { type: string, enum: [open, near_sla, overdue] }
+        - $ref: '#/components/parameters/Page'
+      responses:
+        '200':
+          description: Expert inbox (identity-stripped items)
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/v1/kms/reviews/manager-inbox:
+    get:
+      tags: [reviews]
+      summary: کارتابل مدیر دانش برای نبود خبره / انتقال سطح (D10)
+      operationId: listManagerReviewInbox
+      x-roles: [apps.kms.roles.knowledge_manager@IR2O2]
+      responses:
+        '200':
+          description: Manager decision inbox
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/v1/kms/reviews/{knowledgeId}:
+    parameters:
+      - name: knowledgeId
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    get:
+      tags: [reviews]
+      summary: جزئیات داوری — ExpertReviewDto
+      operationId: getReviewItem
+      x-roles: [apps.kms.roles.expert@IR2O2]
+      responses:
+        '200':
+          description: ExpertReviewDto
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExpertReviewDto'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/v1/kms/reviews/{knowledgeId}/decide:
+    parameters:
+      - name: knowledgeId
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    post:
+      tags: [reviews]
+      summary: تصمیم داوری F03
+      operationId: decideReview
+      x-roles: [apps.kms.roles.expert@IR2O2]
+      x-fail-closed: [assignee check, state UNDER_REVIEW|RE_REVIEW, return cap≤3]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReviewDecisionInput'
+      responses:
+        '200':
+          description: Decision recorded
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/v1/kms/branches:
+    get:
+      tags: [branches]
+      summary: درخت شاخه‌های فعال
+      operationId: listBranches
+      x-roles: [apps.kms.roles.author@IR2O2, apps.kms.roles.kms_team_member@IR2O2, apps.kms.roles.knowledge_manager@IR2O2]
+      responses:
+        '200':
+          description: Branch tree
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      tags: [branches]
+      summary: پیشنهاد شاخه جدید همراه ثبت دانش
+      operationId: proposeBranch
+      x-roles: [apps.kms.roles.author@IR2O2]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, parent_id]
+              properties:
+                name: { type: string }
+                parent_id: { type: string, format: uuid }
+                note: { type: string }
+      responses:
+        '201':
+          description: Proposed
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/v1/kms/branches/pending:
+    get:
+      tags: [branches]
+      summary: کارتابل شاخه‌های پیشنهادی (F02)
+      operationId: listPendingBranches
+      x-roles: [apps.kms.roles.kms_team_member@IR2O2, apps.kms.roles.kms_team_manager@IR2O2]
+      responses:
+        '200':
+          description: Pending branches
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/v1/kms/branches/{id}/approve:
+    parameters:
+      - $ref: '#/components/parameters/BranchId'
+    post:
+      tags: [branches]
+      summary: تأیید شاخه پیشنهادی
+      operationId: approveBranch
+      x-roles: [apps.kms.roles.kms_team_member@IR2O2]
+      responses:
+        '200':
+          description: Approved
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/v1/kms/branches/{id}/reject:
+    parameters:
+      - $ref: '#/components/parameters/BranchId'
+    post:
+      tags: [branches]
+      summary: رد شاخه پیشنهادی (مانع ادامه دانش نیست)
+      operationId: rejectBranch
+      x-roles: [apps.kms.roles.kms_team_member@IR2O2]
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reason: { type: string }
+      responses:
+        '200':
+          description: Rejected
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/v1/kms/knowledge/{id}/ratings:
+    parameters:
+      - $ref: '#/components/parameters/KnowledgeId'
+    post:
+      tags: [engagement]
+      summary: ثبت/ویرایش امتیاز کاربر (علت اختیاری — D3)
+      operationId: upsertRating
+      x-roles: [apps.kms.roles.reader@IR2O2]
+      x-fail-closed: [knowledge must be PUBLISHED, last rating replaces]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [score]
+              properties:
+                score: { type: number }
+                rating_reason_id: { type: string, format: uuid, nullable: true }
+      responses:
+        '200':
+          description: Upserted
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/v1/kms/knowledge/{id}/comments:
+    parameters:
+      - $ref: '#/components/parameters/KnowledgeId'
+    post:
+      tags: [engagement]
+      summary: ثبت نظر (نیازمند تأیید خبره)
+      operationId: createComment
+      x-roles: [apps.kms.roles.reader@IR2O2]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [body]
+              properties:
+                body: { type: string }
+                attached_file_id: { type: string, format: uuid, nullable: true }
+      responses:
+        '201':
+          description: Pending moderation
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/v1/kms/knowledge/{id}/content-reports:
+    parameters:
+      - $ref: '#/components/parameters/KnowledgeId'
+    post:
+      tags: [engagement]
+      summary: گزارش محتوای نامناسب
+      operationId: createContentReport
+      x-roles: [apps.kms.roles.reader@IR2O2]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              properties:
+                reason: { type: string }
+      responses:
+        '201':
+          description: Report queued to expert
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/v1/kms/comments/inbox:
+    get:
+      tags: [engagement]
+      summary: کارتابل بررسی نظرها
+      operationId: listCommentInbox
+      x-roles: [apps.kms.roles.expert@IR2O2]
+      responses:
+        '200':
+          description: Pending comments
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/v1/kms/comments/{id}/moderate:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    post:
+      tags: [engagement]
+      summary: تأیید یا رد نظر
+      operationId: moderateComment
+      x-roles: [apps.kms.roles.expert@IR2O2]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [decision]
+              properties:
+                decision: { type: string, enum: [approve, reject] }
+                reason: { type: string }
+      responses:
+        '200':
+          description: Moderated
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/v1/kms/comments/{id}/react:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    post:
+      tags: [engagement]
+      summary: لایک/دیسلایک نظر (یک واکنش فعال)
+      operationId: reactToComment
+      x-roles: [apps.kms.roles.reader@IR2O2]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reaction_type]
+              properties:
+                reaction_type: { type: string, enum: [like, dislike] }
+      responses:
+        '200':
+          description: Reaction upserted
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/v1/kms/content-reports/inbox:
+    get:
+      tags: [engagement]
+      summary: کارتابل گزارش‌های محتوا
+      operationId: listContentReportInbox
+      x-roles: [apps.kms.roles.expert@IR2O2]
+      responses:
+        '200':
+          description: Open reports
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/v1/kms/content-reports/{id}/decide:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    post:
+      tags: [engagement]
+      summary: تصمیم روی گزارش محتوا
+      operationId: decideContentReport
+      x-roles: [apps.kms.roles.expert@IR2O2]
+      x-fail-closed: [assignee, may trigger BLOCKED via state machine]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [decision]
+              properties:
+                decision: { type: string, enum: [approve, reject] }
+                reason: { type: string }
+      responses:
+        '200':
+          description: Decided
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/v1/kms/settings:
+    get:
+      tags: [settings]
+      summary: فهرست تنظیمات مؤثر L1–L4
+      operationId: listSettings
+      x-roles: [apps.kms.roles.system_admin@IR2O2, apps.kms.roles.knowledge_manager@IR2O2]
+      parameters:
+        - name: layer
+          in: query
+          schema: { type: string, enum: [L1, L2, L3, L4] }
+      responses:
+        '200':
+          description: Settings with effective value + source layer
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/v1/kms/settings/{key}:
+    parameters:
+      - name: key
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      tags: [settings]
+      summary: خواندن یک پارامتر (Effective Value + Source)
+      operationId: getSetting
+      x-roles: [apps.kms.roles.system_admin@IR2O2, apps.kms.roles.knowledge_manager@IR2O2, apps.kms.roles.reader@IR2O2]
+      responses:
+        '200':
+          description: Setting
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SystemSetting'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    put:
+      tags: [settings]
+      summary: ذخیره تنظیمات لایه مجاز (F05)
+      operationId: putSetting
+      x-roles: [apps.kms.roles.system_admin@IR2O2, apps.kms.roles.knowledge_manager@IR2O2]
+      x-fail-closed: [layer ACL, respect is_locked from higher layer]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [layer, value]
+              properties:
+                layer: { type: string, enum: [L1, L2, L3, L4] }
+                value: {}
+      responses:
+        '200':
+          description: Saved
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/v1/kms/settings/{key}/lock:
+    parameters:
+      - name: key
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      tags: [settings]
+      summary: قفل لایه بالاتر
+      operationId: lockSetting
+      x-roles: [apps.kms.roles.system_admin@IR2O2]
+      responses:
+        '200':
+          description: Locked
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/v1/kms/settings/{key}/rollback:
+    parameters:
+      - name: key
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      tags: [settings]
+      summary: Rollback تاریخچه تنظیمات
+      operationId: rollbackSetting
+      x-roles: [apps.kms.roles.system_admin@IR2O2]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [history_index]
+              properties:
+                history_index: { type: integer }
+      responses:
+        '200':
+          description: Rolled back
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/v1/kms/reports/rep-01:
+    get:
+      tags: [reports]
+      summary: REP-01 داشبورد کلان
+      operationId: reportRep01
+      x-roles: [apps.kms.roles.system_admin@IR2O2, apps.kms.roles.knowledge_manager@IR2O2, apps.kms.roles.kms_team_manager@IR2O2]
+      parameters:
+        - $ref: '#/components/parameters/ReportFilters'
+      responses:
+        '200': { description: OK }
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/v1/kms/reports/rep-02:
+    get:
+      tags: [reports]
+      summary: REP-02 وضعیت دانش‌ها
+      operationId: reportRep02
+      x-roles: [apps.kms.roles.knowledge_manager@IR2O2, apps.kms.roles.kms_team_manager@IR2O2, apps.kms.roles.kms_team_member@IR2O2]
+      parameters:
+        - $ref: '#/components/parameters/ReportFilters'
+      responses:
+        '200': { description: OK }
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/v1/kms/reports/rep-03:
+    get:
+      tags: [reports]
+      summary: REP-03 عملکرد خبرگان
+      operationId: reportRep03
+      x-roles: [apps.kms.roles.system_admin@IR2O2, apps.kms.roles.knowledge_manager@IR2O2]
+      parameters:
+        - $ref: '#/components/parameters/ReportFilters'
+      responses:
+        '200': { description: OK }
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/v1/kms/reports/rep-04:
+    get:
+      tags: [reports]
+      summary: REP-04 SLA و تأخیرها
+      operationId: reportRep04
+      x-roles: [apps.kms.roles.system_admin@IR2O2, apps.kms.roles.knowledge_manager@IR2O2]
+      parameters:
+        - $ref: '#/components/parameters/ReportFilters'
+      responses:
+        '200': { description: OK }
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/v1/kms/reports/rep-05:
+    get:
+      tags: [reports]
+      summary: REP-05 مشارکت کاربران
+      operationId: reportRep05
+      x-roles: [apps.kms.roles.knowledge_manager@IR2O2, apps.kms.roles.kms_team_manager@IR2O2]
+      parameters:
+        - $ref: '#/components/parameters/ReportFilters'
+      responses:
+        '200': { description: OK }
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/v1/kms/reports/rep-06:
+    get:
+      tags: [reports]
+      summary: REP-06 کنترل کیفیت پس از انتشار
+      operationId: reportRep06
+      x-roles: [apps.kms.roles.knowledge_manager@IR2O2, apps.kms.roles.kms_team_manager@IR2O2]
+      parameters:
+        - $ref: '#/components/parameters/ReportFilters'
+      responses:
+        '200': { description: OK }
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/v1/kms/reports/rep-07:
+    get:
+      tags: [reports]
+      summary: REP-07 چرخه عمر و آرشیو
+      operationId: reportRep07
+      x-roles: [apps.kms.roles.knowledge_manager@IR2O2, apps.kms.roles.system_admin@IR2O2]
+      parameters:
+        - $ref: '#/components/parameters/ReportFilters'
+      responses:
+        '200': { description: OK }
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/v1/kms/reports/rep-08:
+    get:
+      tags: [reports]
+      summary: REP-08 مشوقین (ساختار فاز ۱ — D4)
+      operationId: reportRep08
+      x-roles: [apps.kms.roles.system_admin@IR2O2, apps.kms.roles.knowledge_manager@IR2O2]
+      parameters:
+        - $ref: '#/components/parameters/ReportFilters'
+      responses:
+        '200': { description: OK }
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/v1/kms/reports/rep-09:
+    get:
+      tags: [reports]
+      summary: REP-09 ممیزی و Audit Log
+      operationId: reportRep09
+      x-roles: [apps.kms.roles.system_admin@IR2O2]
+      parameters:
+        - $ref: '#/components/parameters/ReportFilters'
+      responses:
+        '200': { description: OK }
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/v1/kms/reports/{reportId}/export:
+    parameters:
+      - name: reportId
+        in: path
+        required: true
+        schema: { type: string, pattern: '^rep-0[1-9]$' }
+      - name: format
+        in: query
+        required: true
+        schema: { type: string, enum: [xlsx, pdf] }
+    get:
+      tags: [reports]
+      summary: خروجی اکسل/PDF با همان فیلترها
+      operationId: exportReport
+      x-roles: [apps.kms.roles.system_admin@IR2O2, apps.kms.roles.knowledge_manager@IR2O2, apps.kms.roles.kms_team_manager@IR2O2]
+      parameters:
+        - $ref: '#/components/parameters/ReportFilters'
+      responses:
+        '200':
+          description: File download
+          content:
+            application/octet-stream:
+              schema: { type: string, format: binary }
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/v1/kms/training-docs:
+    get:
+      tags: [training-docs]
+      summary: فهرست اسناد آموزشی خبرگان
+      operationId: listTrainingDocs
+      x-roles: [apps.kms.roles.expert@IR2O2, apps.kms.roles.kms_team_manager@IR2O2, apps.kms.roles.knowledge_manager@IR2O2]
+      responses:
+        '200': { description: OK }
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      tags: [training-docs]
+      summary: بارگذاری سند آموزشی (F06)
+      operationId: createTrainingDoc
+      x-roles: [apps.kms.roles.kms_team_manager@IR2O2]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TrainingDocInput'
+      responses:
+        '201': { description: Created }
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/v1/kms/training-docs/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    get:
+      tags: [training-docs]
+      summary: جزئیات سند آموزشی
+      operationId: getTrainingDoc
+      x-roles: [apps.kms.roles.expert@IR2O2, apps.kms.roles.kms_team_manager@IR2O2]
+      responses:
+        '200': { description: OK }
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/kms/training-docs/{id}/status:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    post:
+      tags: [training-docs]
+      summary: تغییر وضعیت سند (فعال/غیرفعال/آرشیو/حذف منطقی)
+      operationId: setTrainingDocStatus
+      x-roles: [apps.kms.roles.kms_team_manager@IR2O2]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties:
+                status: { type: string, enum: [draft, active, inactive, archived, soft_deleted] }
+      responses:
+        '200': { description: Updated }
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/v1/kms/files:
+    post:
+      tags: [files]
+      summary: آپلود فایل به ذخیره‌ساز استاندارد (D5)
+      operationId: uploadFile
+      x-roles: [apps.kms.roles.author@IR2O2, apps.kms.roles.kms_team_manager@IR2O2, apps.kms.roles.reader@IR2O2]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: { type: string, format: binary }
+                purpose: { type: string, enum: [knowledge_attachment, comment_attachment, training_doc] }
+      responses:
+        '201':
+          description: Uploaded
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  file_id: { type: string, format: uuid }
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/v1/kms/files/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    get:
+      tags: [files]
+      summary: دریافت فایل
+      operationId: getFile
+      x-roles: [apps.kms.roles.author@IR2O2, apps.kms.roles.expert@IR2O2, apps.kms.roles.reader@IR2O2, apps.kms.roles.kms_team_manager@IR2O2]
+      responses:
+        '200':
+          description: File stream
+          content:
+            application/octet-stream:
+              schema: { type: string, format: binary }
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/kms/notifications:
+    get:
+      tags: [notifications]
+      summary: اعلان‌های داخلی کارتابل (D8)
+      operationId: listNotifications
+      x-roles: [apps.kms.roles.author@IR2O2, apps.kms.roles.expert@IR2O2, apps.kms.roles.knowledge_manager@IR2O2, apps.kms.roles.kms_team_member@IR2O2, apps.kms.roles.kms_team_manager@IR2O2, apps.kms.roles.system_admin@IR2O2, apps.kms.roles.reader@IR2O2]
+      responses:
+        '200': { description: OK }
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/v1/kms/notifications/{id}/read:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    post:
+      tags: [notifications]
+      summary: علامت‌خوانده‌شدن اعلان
+      operationId: markNotificationRead
+      x-roles: [apps.kms.roles.author@IR2O2, apps.kms.roles.expert@IR2O2, apps.kms.roles.knowledge_manager@IR2O2, apps.kms.roles.kms_team_member@IR2O2, apps.kms.roles.kms_team_manager@IR2O2, apps.kms.roles.system_admin@IR2O2, apps.kms.roles.reader@IR2O2]
+      responses:
+        '200': { description: OK }
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/v1/kms/rating-reasons:
+    get:
+      tags: [lookups]
+      summary: فهرست علل امتیازدهی (اختیاری — D3)
+      operationId: listRatingReasons
+      x-roles: [apps.kms.roles.reader@IR2O2]
+      responses:
+        '200': { description: OK }
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/v1/kms/knowledge-types:
+    get:
+      tags: [lookups]
+      summary: انواع دانش
+      operationId: listKnowledgeTypes
+      x-roles: [apps.kms.roles.author@IR2O2, apps.kms.roles.knowledge_manager@IR2O2, apps.kms.roles.system_admin@IR2O2]
+      responses:
+        '200': { description: OK }
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/v1/kms/migration/import:
+    post:
+      tags: [migration]
+      summary: Import مهاجرت — فقط آماده‌سازی (D7)
+      operationId: importMigration
+      x-roles: [apps.kms.roles.system_admin@IR2O2]
+      x-notes: Creates MigrationRecord rows; real bulk cutover out of initial deploy scope
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [items]
+              properties:
+                items:
+                  type: array
+                  items:
+                    type: object
+                    required: [source_id]
+                    properties:
+                      source_id: { type: string }
+                      payload: { type: object }
+      responses:
+        '202':
+          description: Import accepted (records created)
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/v1/kms/migration/records:
+    get:
+      tags: [migration]
+      summary: گزارش رکوردهای مهاجرت
+      operationId: listMigrationRecords
+      x-roles: [apps.kms.roles.system_admin@IR2O2, apps.kms.roles.knowledge_manager@IR2O2]
+      parameters:
+        - name: status
+          in: query
+          schema: { type: string, enum: [success, partial, failed] }
+      responses:
+        '200': { description: OK }
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/v1/kms/internal/flow/knowledge-submitted:
+    post:
+      tags: [internal-flow]
+      summary: کال‌بک ارسال دانش
+      operationId: flowKnowledgeSubmitted
+      security:
+        - InternalSecret: []
+      x-fail-closed: [x-internal-secret, idempotent, DB state gate]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FlowCallbackBody'
+      responses:
+        '200': { description: Applied or no-op idempotent }
+        '401': { description: Missing/invalid internal secret }
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/v1/kms/internal/flow/review-decided:
+    post:
+      tags: [internal-flow]
+      summary: کال‌بک تصمیم داوری
+      operationId: flowReviewDecided
+      security:
+        - InternalSecret: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FlowCallbackBody'
+      responses:
+        '200': { description: Applied }
+        '401': { description: Unauthorized }
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/v1/kms/internal/flow/branch-decided:
+    post:
+      tags: [internal-flow]
+      summary: کال‌بک تصمیم شاخه
+      operationId: flowBranchDecided
+      security:
+        - InternalSecret: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FlowCallbackBody'
+      responses:
+        '200': { description: Applied }
+        '401': { description: Unauthorized }
+
+  /api/v1/kms/internal/flow/comment-moderated:
+    post:
+      tags: [internal-flow]
+      summary: کال‌بک تأیید/رد نظر
+      operationId: flowCommentModerated
+      security:
+        - InternalSecret: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FlowCallbackBody'
+      responses:
+        '200': { description: Applied }
+        '401': { description: Unauthorized }
+
+  /api/v1/kms/internal/flow/content-report-decided:
+    post:
+      tags: [internal-flow]
+      summary: کال‌بک تصمیم گزارش محتوا
+      operationId: flowContentReportDecided
+      security:
+        - InternalSecret: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FlowCallbackBody'
+      responses:
+        '200': { description: Applied }
+        '401': { description: Unauthorized }
+
+  /api/v1/kms/internal/flow/lifecycle-transition:
+    post:
+      tags: [internal-flow]
+      summary: کال‌بک گذار چرخه عمر
+      operationId: flowLifecycleTransition
+      security:
+        - InternalSecret: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FlowCallbackBody'
+      responses:
+        '200': { description: Applied }
+        '401': { description: Unauthorized }
+
+  /api/v1/kms/internal/flow/training-doc-status:
+    post:
+      tags: [internal-flow]
+      summary: کال‌بک وضعیت سند آموزشی
+      operationId: flowTrainingDocStatus
+      security:
+        - InternalSecret: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FlowCallbackBody'
+      responses:
+        '200': { description: Applied }
+        '401': { description: Unauthorized }
+
+  /api/v1/kms/internal/jobs/{jobId}/run:
+    parameters:
+      - name: jobId
+        in: path
+        required: true
+        schema: { type: string, enum: [JOB-01, JOB-02, JOB-03, JOB-04, JOB-05, JOB-06, JOB-07] }
+    post:
+      tags: [internal-flow]
+      summary: اجرای دستی/زمان‌بند Jobهای SLA (داخلی)
+      operationId: runInternalJob
+      security:
+        - InternalSecret: []
+      x-fail-closed: [secret required, state machine only, D6 no bypass]
+      responses:
+        '200': { description: Job executed }
+        '401': { description: Unauthorized }
+
+components:
+  securitySchemes:
+    GatewaySession:
+      type: apiKey
+      in: cookie
+      name: _lsr
+      description: Redis session cookie injected/validated by Gateway; identity via X-User-* headers
+    InternalSecret:
+      type: apiKey
+      in: header
+      name: x-internal-secret
+      description: FLOW_RUNTIME_INTERNAL_SECRET shared with Flow Runtime
+  parameters:
+    KnowledgeId:
+      name: id
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    BranchId:
+      name: id
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    StatusFilter:
+      name: status
+      in: query
+      schema: { type: string }
+    Page:
+      name: page
+      in: query
+      schema: { type: integer, minimum: 1, default: 1 }
+    PageSize:
+      name: page_size
+      in: query
+      schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+    ReportFilters:
+      name: from
+      in: query
+      schema: { type: string, format: date }
+  responses:
+    Forbidden:
+      description: Fail-closed deny (missing api_access_rules / ACL / IDOR)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    NotFound:
+      description: Not found
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Conflict:
+      description: Illegal state transition or concurrency conflict
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+  schemas:
+    Error:
+      type: object
+      properties:
+        code: { type: string }
+        message: { type: string }
+    KnowledgeDraftInput:
+      type: object
+      required: [title, body, type_id]
+      properties:
+        title: { type: string }
+        summary: { type: string }
+        body: { type: string }
+        type_id: { type: string, format: uuid }
+        area_id: { type: string, format: uuid }
+        branch_id: { type: string, format: uuid }
+        proposed_branch_name: { type: string, nullable: true }
+        is_group: { type: boolean }
+        attachment_ids:
+          type: array
+          items: { type: string, format: uuid }
+        # status / organ_path / final_score NEVER accepted from client
+    AuthorKnowledgeDto:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        title: { type: string }
+        status: { type: string }
+        return_reason: { type: string, nullable: true }
+        correction_deadline_at: { type: string, format: date-time, nullable: true }
+        final_score: { type: number, nullable: true }
+    ExpertReviewDto:
+      type: object
+      description: Author/participant identity stripped (BR-04 / D3 sibling)
+      properties:
+        id: { type: string, format: uuid }
+        title: { type: string }
+        body: { type: string }
+        type_id: { type: string, format: uuid }
+        area_id: { type: string, format: uuid }
+        branch_id: { type: string, format: uuid }
+        status: { type: string }
+        attachments:
+          type: array
+          items: { type: string, format: uuid }
+    PublicKnowledgeDto:
+      type: object
+      description: Reviewer identity and individual scores hidden (D3)
+      properties:
+        id: { type: string, format: uuid }
+        title: { type: string }
+        summary: { type: string }
+        body: { type: string }
+        final_score: { type: number, nullable: true }
+        published_at: { type: string, format: date-time }
+    ManagerKnowledgeDto:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        title: { type: string }
+        status: { type: string }
+        author_id: { type: string, format: uuid }
+        organ_path: { type: string }
+        final_score: { type: number, nullable: true }
+        open_reports: { type: integer }
+    KnowledgeListResponse:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/AuthorKnowledgeDto'
+        total: { type: integer }
+    PublicKnowledgeListResponse:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/PublicKnowledgeDto'
+        total: { type: integer }
+    ReviewDecisionInput:
+      type: object
+      required: [decision]
+      properties:
+        decision: { type: string, enum: [APPROVE, RETURN, REJECT_FINAL, PROPOSE_MERGE] }
+        score: { type: number }
+        reason: { type: string }
+        merge_target_id: { type: string, format: uuid, nullable: true }
+    SystemSetting:
+      type: object
+      properties:
+        key: { type: string }
+        layer: { type: string, enum: [L1, L2, L3, L4] }
+        value: {}
+        effective_value: {}
+        source_layer: { type: string }
+        is_locked: { type: boolean }
+    TrainingDocInput:
+      type: object
+      required: [title, file_id]
+      properties:
+        title: { type: string }
+        file_id: { type: string, format: uuid }
+        area_id: { type: string, format: uuid }
+        knowledge_type_id: { type: string, format: uuid }
+        role_scope: { type: string }
+        version: { type: string }
+    FlowCallbackBody:
+      type: object
+      required: [task_id, event, knowledge_id]
+      properties:
+        task_id: { type: string }
+        event: { type: string }
+        knowledge_id: { type: string, format: uuid }
+        payload: { type: object }
+        idempotency_key: { type: string }

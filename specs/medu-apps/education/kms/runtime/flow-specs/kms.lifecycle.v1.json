@@ -1,0 +1,50 @@
+{
+  "key": "kms.lifecycle.v1",
+  "name": "چرخه عمر دانش F07",
+  "description": "چرخه عمر دانش F07",
+  "domain": "kms",
+  "version": 1,
+  "initialNode": "start",
+  "terminalNodes": [
+    "end_ok"
+  ],
+  "nodes": {
+    "start": {
+      "id": "start",
+      "type": "task.start",
+      "name": "شروع",
+      "next": "form_main"
+    },
+    "form_main": {
+      "id": "form_main",
+      "type": "task.form",
+      "name": "چرخه عمر دانش F07",
+      "formKey": "kms.f07.lifecycle.form.v1",
+      "assignedRole": "apps.kms.roles.knowledge_manager@IR2O2",
+      "decisions": [
+        "EXTEND",
+        "ARCHIVE",
+        "REPLACE"
+      ],
+      "next": "send_cb"
+    },
+    "send_cb": {
+      "id": "send_cb",
+      "type": "task.send",
+      "name": "task.send callback",
+      "config": {
+        "method": "POST",
+        "url": "/api/v1/kms/internal/flow/lifecycle-transition",
+        "headers": {
+          "x-internal-secret": "${FLOW_RUNTIME_INTERNAL_SECRET}"
+        }
+      },
+      "next": "end_ok"
+    },
+    "end_ok": {
+      "id": "end_ok",
+      "type": "task.end",
+      "name": "پایان"
+    }
+  }
+}

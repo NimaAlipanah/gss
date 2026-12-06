@@ -1,0 +1,130 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "gss-orchestrating-delivery/state-schema.json",
+  "title": "GSS Delivery State",
+  "description": "Single source of truth for a GSS delivery, persisted at docs/ai-delivery/<product_slug>/state.json",
+  "type": "object",
+  "required": ["product_slug", "domain", "service_number", "current_phase", "phases", "hitl_approvals"],
+  "properties": {
+    "product_slug": {
+      "type": "string",
+      "description": "Kebab-case product identifier, e.g. 'legal-inquiry'. Used in all <product_slug> path placeholders.",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+    },
+    "domain": {
+      "type": "string",
+      "description": "IS spec domain folder, e.g. 'legal' or 'education' (specs/medu-apps/<domain>/<product_slug>/)."
+    },
+    "service_number": {
+      "type": "string",
+      "description": "Two-digit NN prefix for the service, e.g. '04'.",
+      "pattern": "^\\d{2}$"
+    },
+    "current_phase": {
+      "type": "string",
+      "enum": [
+        "analyzing_rfp",
+        "architecting_solution",
+        "gate_1",
+        "scaffolding_workspace",
+        "provisioning_data_iam",
+        "building_workflows",
+        "designing_ui_ux",
+        "building_backend",
+        "building_frontend",
+        "verifying_delivery",
+        "gate_2",
+        "done"
+      ]
+    },
+    "phases": {
+      "type": "object",
+      "description": "Status of every pipeline phase.",
+      "required": [
+        "analyzing_rfp",
+        "architecting_solution",
+        "scaffolding_workspace",
+        "provisioning_data_iam",
+        "building_workflows",
+        "designing_ui_ux",
+        "building_backend",
+        "building_frontend",
+        "verifying_delivery"
+      ],
+      "properties": {
+        "analyzing_rfp": { "$ref": "#/definitions/phase" },
+        "architecting_solution": { "$ref": "#/definitions/phase" },
+        "scaffolding_workspace": { "$ref": "#/definitions/phase" },
+        "provisioning_data_iam": { "$ref": "#/definitions/phase" },
+        "building_workflows": { "$ref": "#/definitions/phase" },
+        "designing_ui_ux": { "$ref": "#/definitions/phase" },
+        "building_backend": { "$ref": "#/definitions/phase" },
+        "building_frontend": { "$ref": "#/definitions/phase" },
+        "verifying_delivery": { "$ref": "#/definitions/phase" }
+      }
+    },
+    "hitl_approvals": {
+      "type": "object",
+      "required": ["gate_1", "gate_2"],
+      "properties": {
+        "gate_1": { "$ref": "#/definitions/approval" },
+        "gate_2": { "$ref": "#/definitions/approval" }
+      }
+    },
+    "yellow_zone_patches": {
+      "type": "array",
+      "description": "Documented Yellow Zone proposed patches (separate platform/<desc> PR).",
+      "items": {
+        "type": "object",
+        "required": ["path", "purpose"],
+        "properties": {
+          "path": { "type": "string", "description": "Repo-relative file path in the Yellow Zone, e.g. apps/gateway/src/config/services.ts" },
+          "purpose": { "type": "string", "description": "One-line reason this wiring is required for the product." },
+          "branch": { "type": "string", "description": "Proposed PR branch, e.g. platform/add-<product-slug>-proxy", "pattern": "^platform/" }
+        }
+      }
+    },
+    "updated_at": { "type": "string", "format": "date-time" }
+  },
+  "definitions": {
+    "phase": {
+      "type": "object",
+      "required": ["status", "retry_count", "artifacts"],
+      "properties": {
+        "status": {
+          "type": "string",
+          "enum": ["pending", "in_progress", "completed", "failed", "blocked"]
+        },
+        "retry_count": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2,
+          "description": "Retries attempted. Phase must go to 'blocked' and ask the user after 2 failures."
+        },
+        "artifacts": {
+          "type": "array",
+          "description": "Repo-relative paths of every artifact this phase produced.",
+          "items": { "type": "string" }
+        },
+        "last_error": { "type": "string", "description": "Short evidence of the last verification failure (command + decisive output line)." },
+        "started_at": { "type": "string", "format": "date-time" },
+        "completed_at": { "type": "string", "format": "date-time" },
+        "units": {
+          "type": "array",
+          "description": "Recursive specialist units for this phase. Schema: assets/unit-review-schema.json. Phase cannot complete while any unit is not approved.",
+          "items": { "type": "object" }
+        }
+      }
+    },
+    "approval": {
+      "type": "object",
+      "required": ["status"],
+      "properties": {
+        "status": { "type": "string", "enum": ["pending", "approved", "rejected"] },
+        "approved_by": { "type": "string", "description": "User name or handle." },
+        "approved_at": { "type": "string", "format": "date-time" },
+        "notes": { "type": "string", "description": "Conditions or requested changes attached to the decision." }
+      }
+    }
+  }
+}

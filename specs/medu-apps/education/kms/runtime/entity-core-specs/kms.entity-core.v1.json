@@ -1,0 +1,119 @@
+{
+  "key": "kms.entity-core.v1",
+  "name": "KMS Entity Core",
+  "domain": "kms",
+  "version": 1,
+  "tables": {
+    "knowledge": {
+      "schema": "kms",
+      "table": "knowledge",
+      "pk": "id",
+      "statusField": "status"
+    },
+    "knowledge_types": {
+      "schema": "kms",
+      "table": "knowledge_types",
+      "pk": "id"
+    },
+    "knowledge_branches": {
+      "schema": "kms",
+      "table": "knowledge_branches",
+      "pk": "id"
+    },
+    "users": {
+      "schema": "kms",
+      "table": "users",
+      "pk": "id"
+    },
+    "reviews": {
+      "schema": "kms",
+      "table": "reviews",
+      "pk": "id"
+    },
+    "comments": {
+      "schema": "kms",
+      "table": "comments",
+      "pk": "id"
+    },
+    "user_ratings": {
+      "schema": "kms",
+      "table": "user_ratings",
+      "pk": "id"
+    },
+    "content_reports": {
+      "schema": "kms",
+      "table": "content_reports",
+      "pk": "id"
+    },
+    "knowledge_merges": {
+      "schema": "kms",
+      "table": "knowledge_merges",
+      "pk": "id"
+    },
+    "audit_logs": {
+      "schema": "kms",
+      "table": "audit_logs",
+      "pk": "id"
+    },
+    "system_settings": {
+      "schema": "kms",
+      "table": "system_settings",
+      "pk": "id"
+    },
+    "notifications": {
+      "schema": "kms",
+      "table": "notifications",
+      "pk": "id"
+    },
+    "migration_records": {
+      "schema": "kms",
+      "table": "migration_records",
+      "pk": "id"
+    },
+    "incentive_submissions": {
+      "schema": "kms",
+      "table": "incentive_submissions",
+      "pk": "id"
+    },
+    "expert_workload_policies": {
+      "schema": "kms",
+      "table": "expert_workload_policies",
+      "pk": "id"
+    },
+    "correction_deadlines": {
+      "schema": "kms",
+      "table": "correction_deadlines",
+      "pk": "id"
+    },
+    "report_escalations": {
+      "schema": "kms",
+      "table": "report_escalations",
+      "pk": "id"
+    },
+    "rating_reasons": {
+      "schema": "kms",
+      "table": "rating_reasons",
+      "pk": "id"
+    },
+    "comment_reactions": {
+      "schema": "kms",
+      "table": "comment_reactions",
+      "pk": "id"
+    },
+    "expert_training_documents": {
+      "schema": "kms",
+      "table": "expert_training_documents",
+      "pk": "id"
+    },
+    "group_participants": {
+      "schema": "kms",
+      "table": "group_participants",
+      "pk": "id"
+    },
+    "attached_files": {
+      "schema": "kms",
+      "table": "attached_files",
+      "pk": "id"
+    }
+  }
+}

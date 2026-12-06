@@ -1,0 +1,295 @@
+{
+  "product_slug": "kms",
+  "domain": "education",
+  "service_number": "05",
+  "current_phase": "building_frontend",
+  "phases": {
+    "analyzing_rfp": {
+      "status": "completed",
+      "retry_count": 0,
+      "artifacts": [
+        "docs/ai-delivery/kms/PRD.md",
+        "docs/ai-delivery/kms/requirements.json",
+        "docs/ai-delivery/kms/open-questions.md"
+      ]
+    },
+    "architecting_solution": {
+      "status": "completed",
+      "retry_count": 0,
+      "artifacts": [
+        "docs/ai-delivery/kms/ARCHITECTURE.md",
+        "docs/ai-delivery/kms/openapi.yaml",
+        "docs/ai-delivery/kms/PLAN.md"
+      ]
+    },
+    "scaffolding_workspace": {
+      "status": "completed",
+      "retry_count": 0,
+      "artifacts": [
+        "services/assessment/05-kms/",
+        "frontends/assessment/05-mf-kms/",
+        "databases/assessment/05-kms/",
+        "specs/medu-apps/education/kms/"
+      ]
+    },
+    "provisioning_data_iam": {
+      "status": "completed",
+      "retry_count": 0,
+      "artifacts": [
+        "databases/assessment/05-kms/kms.schema.sql",
+        "databases/assessment/05-kms/sso-parts/",
+        "specs/medu-apps/education/kms/index.spec.json"
+      ]
+    },
+    "building_workflows": {
+      "status": "completed",
+      "retry_count": 0,
+      "artifacts": [
+        "docs/ai-delivery/kms/WORKFLOW_RUNTIME_CONTRACT.md",
+        "docs/ai-delivery/kms/workflows/kms.knowledge.lifecycle.v2.state-machine.md",
+        "docs/ai-delivery/kms/workflows/kms.knowledge.lifecycle.v2.checklist.md",
+        "docs/ai-delivery/kms/workflows/runtime-contract.md",
+        "specs/medu-apps/education/kms/runtime/flow-specs/kms.knowledge.lifecycle.v2.json",
+        "specs/medu-apps/education/kms/runtime/form-specs/kms.f01.submit.form.v2.json",
+        "specs/medu-apps/education/kms/runtime/form-specs/kms.f02.branch.form.v2.json",
+        "specs/medu-apps/education/kms/runtime/form-specs/kms.f03.review.form.v2.json",
+        "specs/medu-apps/education/kms/runtime/form-specs/kms.f07.lifecycle.form.v2.json",
+        "specs/medu-apps/education/kms/runtime/form-specs/kms.author.correction.form.v2.json",
+        "specs/medu-apps/education/kms/runtime/form-specs/kms.km.expert-limit.form.v2.json",
+        "specs/medu-apps/education/kms/runtime/form-specs/kms.merge.apply.form.v2.json",
+        "specs/medu-apps/education/kms/runtime/form-specs/kms.km.deadline.form.v2.json",
+        "databases/assessment/05-kms/flow-data/seed-workflow-kms-v2-runtime-contract.sql",
+        "databases/assessment/05-kms/flow-data/seed-workflow-kms.sql"
+      ],
+      "completed_at": "2026-12-02T15:25:00+03:30",
+      "evidence": [
+        "seed applied twice on campaign_flow_orchestrator → kms.knowledge.lifecycle.v2 PUBLISHED, forms v2 PUBLISHED, domain.expertCountSeedN=5",
+        "Flow Monitor GET /api/v1/flow-monitor/instances?flowKey=kms.knowledge.lifecycle.v2 → instance 6bd8f20f-e273-49b8-b5fb-7260e7641795 ACTIVE @ st.draft",
+        "cross-check: 17 statusNodeMap nodes present; 0 missing formKeys"
+      ],
+      "notes": "§8 steps 1–2 done. Path-A product callbacks (round-entered, sla-event, …) documented for gss-backend — not implemented here. Legacy v1 flows still PUBLISHED.",
+      "units": [
+        {
+          "id": "kms-workflow-runtime-contract",
+          "title": "WORKFLOW_RUNTIME_CONTRACT.md Phase-0 (17-state + Expert SLA)",
+          "status": "approved",
+          "artifact": "docs/ai-delivery/kms/WORKFLOW_RUNTIME_CONTRACT.md",
+          "created_at": "2026-12-02T14:40:00+03:30",
+          "approved_at": "2026-12-02T14:44:00+03:30",
+          "approved_by": "بهره‌بردار",
+          "notes": "v1.0-APPROVED; amendments: REPLACE edge, MANUAL_ASSIGN_ONE on stuck RE_REVIEW, seed N=5"
+        },
+        {
+          "id": "kms-workflow-17-state-graph",
+          "title": "17-state Runtime graph + SLA subgraph + seed",
+          "status": "completed",
+          "started_at": "2026-12-02T14:44:00+03:30",
+          "completed_at": "2026-12-02T15:25:00+03:30",
+          "artifacts": [
+            "docs/ai-delivery/kms/workflows/kms.knowledge.lifecycle.v2.state-machine.md",
+            "docs/ai-delivery/kms/workflows/kms.knowledge.lifecycle.v2.checklist.md",
+            "docs/ai-delivery/kms/workflows/runtime-contract.md",
+            "specs/medu-apps/education/kms/runtime/flow-specs/kms.knowledge.lifecycle.v2.json",
+            "databases/assessment/05-kms/flow-data/seed-workflow-kms-v2-runtime-contract.sql"
+          ],
+          "evidence": [
+            "idempotent seed ×2 on campaign_flow_orchestrator",
+            "Monitor instance 6bd8f20f-e273-49b8-b5fb-7260e7641795"
+          ],
+          "notes": "contract §8.1–2; REPLACE + MANUAL_ASSIGN_ONE + N=5; no BURNED; Path-A callback list for backend"
+        }
+      ]
+    },
+    "designing_ui_ux": {
+      "status": "in_progress",
+      "retry_count": 0,
+      "started_at": "2026-12-02T13:21:00+03:30",
+      "completed_at": null,
+      "artifacts": [
+        "docs/ai-delivery/kms/DESIGN_SYSTEM.md",
+        "docs/ai-delivery/kms/page-audit-state.json",
+        "docs/ai-delivery/kms/VISUAL_IDENTITY_REDESIGN.md",
+        ".cursor/skills/gss-visual-identity/SKILL.md",
+        ".cursor/skills/gss-visual-identity/references/",
+        ".cursor/skills/gss-designing-ui-ux/references/ui-ux-standards.md"
+      ],
+      "notes": "HITL NOW: redesign page-pass in_progress (full page, not chrome-only). Light-blue+navy accents locked in VISUAL_IDENTITY_REDESIGN §3. Phase A shipped. Phase B UNBLOCKED for FE under data-contract §3.6 (SLA=correction_deadline_at only; KPI=rep-01 total+byStatus; no review_due_at).",
+      "units": [
+        {
+          "id": "kms-design-system-phase0",
+          "title": "DESIGN_SYSTEM.md Phase-0 lock",
+          "status": "approved",
+          "artifact": "docs/ai-delivery/kms/DESIGN_SYSTEM.md",
+          "approved_at": "2026-12-02T13:30:00+03:30",
+          "approved_by": "بهره‌بردار"
+        },
+        {
+          "id": "kms-visual-identity-skill",
+          "title": "Extract gss-visual-identity skill",
+          "status": "approved",
+          "artifact": ".cursor/skills/gss-visual-identity/"
+        },
+        {
+          "id": "kms-page-audit-all",
+          "title": "Page audit 1-11 + cross-page",
+          "status": "approved",
+          "artifact": "docs/ai-delivery/kms/page-audit-state.json",
+          "notes": "Historical compliance pass against token-lock DESIGN_SYSTEM only; NOT redesign sign-off"
+        },
+        {
+          "id": "kms-visual-identity-redesign",
+          "title": "VISUAL_IDENTITY_REDESIGN.md internship-inspired redesign (HITL)",
+          "status": "approved_partial",
+          "artifact": "docs/ai-delivery/kms/VISUAL_IDENTITY_REDESIGN.md",
+          "notes": "Phase A shipped; redesign page-pass in_progress; navy+light-blue accents + Phase B data-contract locked 2026-12-02"
+        },
+        {
+          "id": "kms-redesign-phase-a",
+          "title": "Phase A Chrome (AppShell/PageHeader/StateViews)",
+          "status": "completed",
+          "approved_at": "2026-12-02T14:11:00+03:30",
+          "approved_by": "بهره‌بردار"
+        },
+        {
+          "id": "kms-redesign-phase-b",
+          "title": "Phase B shared patterns (data-contract constrained)",
+          "status": "implemented",
+          "notes": "FE shipped: kmsColors, StatTile, SlaTag(correction_deadline_at), KartablFilterBar, KnowledgeCaseCard; ReviewDrawer patterns inline on expert/lifecycle; §3.6 contract held"
+        },
+        {
+          "id": "kms-redesign-page-pass",
+          "title": "Page-by-page redesign pass (11 routes)",
+          "status": "implemented_pending_audit",
+          "notes": "gss-frontend redesigned all 11 routes (navy/soft-blue); awaiting gss-ui-ux page audit (0 critical/0 major)"
+        }
+      ]
+    },
+    "building_backend": {
+      "status": "in_progress",
+      "retry_count": 0,
+      "artifacts": [
+        "services/assessment/05-kms/src/db/readWritePools.ts",
+        "services/assessment/05-kms/src/db/schemaReadiness.ts",
+        "services/assessment/05-kms/src/middleware/",
+        "services/assessment/05-kms/src/routes/api.ts",
+        "services/assessment/05-kms/src/services/",
+        "services/assessment/05-kms/src/jobs/runner.ts",
+        "services/assessment/05-kms/src/lib/flowEngine.ts",
+        "services/assessment/05-kms/src/services/flowCallbackService.ts",
+        "services/assessment/05-kms/src/services/reconcileService.ts",
+        "databases/assessment/05-kms/migration/kms.path-a-runtime.20261202153000.sql",
+        "docs/ai-delivery/kms/yellow-patches/gateway-route.md"
+      ],
+      "completed_at": null,
+      "notes": "Path A verified on live :4032 after kms-service restart. Gateway SSO SUBMIT still blocked by non-UUID X-User-Id (CMPpr*).",
+      "units": [
+        {
+          "id": "kms-path-a-runtime-cutover",
+          "title": "Path A: start+idempotency, callbacks, dual-engine block, SLA jobs, reconcile",
+          "status": "implemented_pending_board",
+          "started_at": "2026-12-02T15:18:00+03:30",
+          "verified_at": "2026-12-02T15:55:00+03:30",
+          "artifacts": [
+            "services/assessment/05-kms/src/integrations/flowRuntimeClient.ts",
+            "services/assessment/05-kms/src/services/flowCallbackService.ts",
+            "services/assessment/05-kms/src/services/knowledgeService.ts",
+            "services/assessment/05-kms/src/services/reviewService.ts",
+            "services/assessment/05-kms/src/jobs/runner.ts",
+            "services/assessment/05-kms/tests/path-a-runtime.test.ts",
+            "databases/assessment/05-kms/migration/kms.path-a-runtime.20261202153000.sql"
+          ],
+          "evidence": [
+            "package name kms-service; npm run build -w kms-service exit 0; npm test -w kms-service exit 0 (11 pass)",
+            "migration kms.path-a-runtime.20261202153000.sql ×2 on campaign_kms → MIG_PASS1=0 MIG_PASS2=0 (NOTICE already exists)",
+            "live E2E (direct :4032 + X-Workspace-Id=cb6aa868-…): knowledge d495df96-… SUBMIT→flowInstanceId 4e78a290-… flowKey=kms.knowledge.lifecycle.v2; DB mirror flow_instance_id+flow_key=v2; Monitor GET /instances/4e78a290 ACTIVE @ st.draft subject_id=d495df96",
+            "callback knowledge-submitted with forged status=PUBLISHED → derived UNDER_REVIEW (forged ignored)",
+            "bypass without secret → 403; decide no instance → 409 NO_RUNTIME; decide v1 flow_key → 409 DUAL_ENGINE_BLOCKED",
+            "Gateway SSO SUBMIT blocker: login 09120000001 ok, POST /api/v1/kms/knowledge → 500 invalid uuid X-User-Id=CMPpr0001 (manual: map persons_ucid→uuid or accept non-uuid created_by)"
+          ],
+          "notes": "KMS_FLOW_WORKSPACE_ID must be workspace UUID not key. Restarted stale stack kms (was serving pre-Path-A). v1 specs retained."
+        }
+      ]
+    },
+    "building_frontend": {
+      "status": "in_progress",
+      "retry_count": 0,
+      "artifacts": [
+        "frontends/assessment/05-mf-kms/src/App.tsx",
+        "frontends/assessment/05-mf-kms/src/pages/",
+        "frontends/assessment/05-mf-kms/src/theme/kmsColors.ts",
+        "frontends/assessment/05-mf-kms/src/theme/KmsThemeBridge.tsx",
+        "frontends/assessment/05-mf-kms/src/components/StatTile.tsx",
+        "frontends/assessment/05-mf-kms/src/components/SlaTag.tsx",
+        "frontends/assessment/05-mf-kms/src/components/KartablFilterBar.tsx",
+        "frontends/assessment/05-mf-kms/src/components/KnowledgeCaseCard.tsx",
+        "frontends/assessment/05-mf-kms/src/components/AppShell.tsx",
+        "frontends/assessment/05-mf-kms/src/components/PageHeader.tsx",
+        "frontends/assessment/05-mf-kms/src/shared-ui/StateViews.tsx",
+        "docs/ai-delivery/kms/DESIGN_SYSTEM.md",
+        "docs/ai-delivery/kms/yellow-patches/shell-tile.md"
+      ],
+      "evidence": [
+        "npm run build -w mf-kms → exit 0 (tsc --noEmit && vite build) 2026-12-02 cobalt/alabaster HITL redesign"
+      ],
+      "notes": "HITL cobalt/alabaster redesign wave (senior-ui-ux-redesign + mockups): #2563EB primary, alabaster canvas, pill nav, KPI icon badges, unified kartabl card, users toolbar, profile segmented toggles; open for gss-ui-ux audit"
+    },
+    "verifying_delivery": {
+      "status": "completed",
+      "retry_count": 0,
+      "artifacts": [
+        "docs/ai-delivery/kms/delivery-report.md"
+      ],
+      "completed_at": "2026-12-02T10:15:00+03:30",
+      "notes": "prior Gate 2 done; designing_ui_ux re-opened for formal Phase-0 lock + page audit"
+    }
+  },
+  "hitl_approvals": {
+    "gate_1": {
+      "status": "approved",
+      "approved_by": "بهره‌بردار",
+      "approved_at": "2026-12-02T09:01:00+03:30"
+    },
+    "gate_2": {
+      "status": "approved",
+      "approved_by": "بهره‌بردار",
+      "approved_at": "2026-12-02T10:15:00+03:30",
+      "notes": "prior delivery Gate 2; UI formal lock is separate Phase-0 under designing_ui_ux"
+    },
+    "workflow_runtime_contract": {
+      "status": "approved",
+      "artifact": "docs/ai-delivery/kms/WORKFLOW_RUNTIME_CONTRACT.md",
+      "checklist_section": "§7",
+      "approved_at": "2026-12-02T14:44:00+03:30",
+      "approved_by": "بهره‌بردار",
+      "amendments": [
+        "§4.2 e.lifecycle_replace REVIEWING→ARCHIVED via REPLACE/F07",
+        "§2.4 MANUAL_ASSIGN_ONE allowed on stuck RE_REVIEW (not forced HOLD)",
+        "seed HQ expert count N=5 (F05 mutable)"
+      ],
+      "unblocks": ["gss-workflow 17-state redesign"]
+    }
+  },
+  "yellow_zone_patches": [
+    {
+      "path": "apps/gateway/src/config/services.ts",
+      "purpose": "Proxy /api/v1/kms → 05-kms:4032",
+      "branch": "platform/add-kms-gateway-proxy"
+    },
+    {
+      "path": "apps/shell",
+      "purpose": "Shell tile for 05-mf-kms :5183",
+      "branch": "platform/add-kms-shell-tile"
+    },
+    {
+      "path": "sso-parts",
+      "purpose": "Apply kms IAM SQL on SSO DB",
+      "branch": "platform/add-kms-iam-seed"
+    },
+    {
+      "path": "package.json",
+      "purpose": "Add workspaces for 05-kms and 05-mf-kms",
+      "branch": "platform/add-kms-workspaces"
+    }
+  ],
+  "updated_at": "2026-12-02T15:55:00+03:30"
+}

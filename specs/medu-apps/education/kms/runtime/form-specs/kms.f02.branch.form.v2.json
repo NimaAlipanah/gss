@@ -1,0 +1,36 @@
+{
+  "key": "kms.f02.branch.form.v2",
+  "name": "F02 — بررسی شاخه پیشنهادی (v2)",
+  "description": "تأیید یا رد شاخه پیشنهادی",
+  "domain": "kms",
+  "version": 2,
+  "spec": {
+    "settings": {
+      "dir": "rtl"
+    },
+    "sections": [
+      {
+        "id": "main",
+        "title": "بررسی شاخه",
+        "columns": 2,
+        "fields": [
+          {
+            "id": "proposed_name",
+            "type": "text",
+            "label": "شاخه پیشنهادی",
+            "readOnly": true
+          },
+          {
+            "id": "reason",
+            "type": "textarea",
+            "label": "توضیح"
+          }
+        ]
+      }
+    ],
+    "decisions": [
+      "APPROVE_BRANCH",
+      "REJECT_BRANCH"
+    ]
+  }
+}

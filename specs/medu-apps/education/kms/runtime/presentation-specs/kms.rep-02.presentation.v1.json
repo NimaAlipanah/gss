@@ -1,0 +1,22 @@
+{
+  "key": "kms.rep-02.presentation.v1",
+  "name": "REP-02",
+  "description": "گزارش REP-02",
+  "settings": {
+    "dir": "rtl"
+  },
+  "slides": [
+    {
+      "id": "main",
+      "name": "REP-02",
+      "type": "section",
+      "content": [
+        {
+          "id": "title",
+          "type": "text",
+          "name": "REP-02"
+        }
+      ]
+    }
+  ]
+}

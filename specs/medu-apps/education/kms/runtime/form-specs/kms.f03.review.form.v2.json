@@ -1,0 +1,50 @@
+{
+  "key": "kms.f03.review.form.v2",
+  "name": "F03 — داوری دانش (v2)",
+  "description": "رأی خبره روی تخصیص فعال",
+  "domain": "kms",
+  "version": 2,
+  "spec": {
+    "settings": {
+      "dir": "rtl"
+    },
+    "sections": [
+      {
+        "id": "main",
+        "title": "داوری",
+        "columns": 2,
+        "fields": [
+          {
+            "id": "score",
+            "type": "number",
+            "label": "امتیاز",
+            "required": true
+          },
+          {
+            "id": "reason",
+            "type": "textarea",
+            "label": "علت",
+            "required": true
+          },
+          {
+            "id": "merge_target_id",
+            "type": "text",
+            "label": "دانش هدف ادغام"
+          },
+          {
+            "id": "assignment_id",
+            "type": "text",
+            "label": "شناسه تخصیص",
+            "readOnly": true
+          }
+        ]
+      }
+    ],
+    "decisions": [
+      "APPROVE",
+      "RETURN",
+      "REJECT_FINAL",
+      "PROPOSE_MERGE"
+    ]
+  }
+}

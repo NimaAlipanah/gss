@@ -49,7 +49,8 @@ export function loadConfig() {
   }
   const cfg = { ...parseEnvFile(join(here, 'config.defaults.env')), ...local };
   for (const k of Object.keys(process.env)) if (k.startsWith('CAMPAIGN_')) cfg[k] = process.env[k];
-  for (const k of ['SSO', 'BASE_ENTITY', 'FLOW', 'INTERNSHIP']) {
+  for (const k of ['SSO', 'BASE_ENTITY', 'FLOW', 'INTERNSHIP', 'KMS', 'LIMS']) {
+    if (!cfg[`CAMPAIGN_DB_${k}`]) continue;
     if (!/^campaign_[a-z0-9_]+$/.test(cfg[`CAMPAIGN_DB_${k}`] || '')) {
       throw new Error(`CAMPAIGN_DB_${k} باید با campaign_ شروع شود و فقط حروف کوچک، عدد و _ داشته باشد.`);
     }
@@ -57,6 +58,7 @@ export function loadConfig() {
   return cfg;
 }
 
+/** دیتابیس‌های هسته که init/reset می‌سازد. KMS/LIMS جدا با seed اختصاصی ساخته می‌شوند. */
 export function databaseNames(cfg) {
   return [cfg.CAMPAIGN_DB_SSO, cfg.CAMPAIGN_DB_BASE_ENTITY, cfg.CAMPAIGN_DB_FLOW, cfg.CAMPAIGN_DB_INTERNSHIP];
 }

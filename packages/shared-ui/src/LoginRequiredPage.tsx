@@ -19,15 +19,19 @@ function returnUrlFromLoginHref(loginHref: string): string | undefined {
   }
 }
 
+function wantsMeduPortal(loginHref: string): boolean {
+  return import.meta.env.PROD || /my\.medu\.ir/i.test(loginHref);
+}
+
 /**
  * صفحهٔ خالی با پیام وسط و دکمهٔ انتقال به ورود.
- * در production: صفحهٔ یکپارچه my.medu (بدون فرم رمز عبور).
+ * در production (و وقتی loginHref به my.medu اشاره دارد): صفحهٔ یکپارچه my.medu.
  */
 export function LoginRequiredPage({
   loginHref,
   message = 'برای ادامه وارد شوید.',
 }: LoginRequiredPageProps) {
-  if (import.meta.env.PROD) {
+  if (wantsMeduPortal(loginHref)) {
     const returnUrl =
       returnUrlFromLoginHref(loginHref) ||
       (typeof window !== 'undefined' ? window.location.href : undefined);

@@ -1,0 +1,87 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "gss-orchestrating-delivery/unit-review-schema.json",
+  "title": "GSS Recursive Unit Review",
+  "description": "Per-unit status for unit→executor→specialist-board→fix loops. Persisted under docs/ai-delivery/<product_slug>/state.json → phases.<phase>.units[]",
+  "type": "object",
+  "required": ["unit_id", "phase", "skill", "title", "status", "round", "findings", "evidence"],
+  "properties": {
+    "unit_id": {
+      "type": "string",
+      "description": "Stable id inside the phase, e.g. 'rfp.module.knowledge-submit' or 'be.module.flowCallbacks'."
+    },
+    "phase": {
+      "type": "string",
+      "description": "Pipeline phase key matching state.json phases.*"
+    },
+    "skill": {
+      "type": "string",
+      "description": "Skill folder name, e.g. gss-building-backend"
+    },
+    "title": { "type": "string" },
+    "scope_paths": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Repo-relative paths this unit owns"
+    },
+    "depends_on": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Other unit_id values that must be approved first"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "pending",
+        "in_progress",
+        "awaiting_board",
+        "needs_fix",
+        "approved",
+        "blocked"
+      ]
+    },
+    "round": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 3,
+      "description": "Specialist fix rounds used. After 3 still failing → blocked + ask questions."
+    },
+    "board": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Specialist role names for this skill's board"
+    },
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["severity", "summary"],
+        "properties": {
+          "severity": { "type": "string", "enum": ["critical", "major", "minor", "nit"] },
+          "summary": { "type": "string" },
+          "path": { "type": "string" },
+          "specialist": { "type": "string" }
+        }
+      }
+    },
+    "counts": {
+      "type": "object",
+      "properties": {
+        "critical": { "type": "integer", "minimum": 0 },
+        "major": { "type": "integer", "minimum": 0 },
+        "minor": { "type": "integer", "minimum": 0 },
+        "nit": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "evidence": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Validator/build command + decisive exit line"
+    },
+    "cascade_from": {
+      "type": "string",
+      "description": "If opened by a change request: source layer key (prd|architecture|db_iam_spec|backend|frontend)"
+    },
+    "updated_at": { "type": "string", "format": "date-time" }
+  }
+}
