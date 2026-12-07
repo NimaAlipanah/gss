@@ -95,3 +95,20 @@ alwaysApply: true
 | `localhost:5177/iam/` | مدیریت دسترسی (IAM MF) |
 | `localhost:5182/base-entity/` | موجودیت پایه |
 | Postgres `:5434`، Redis `:6380` | docker-compose محیط campaign |
+
+## ۱۰. Meta-learning — consumption قبل از اجرا (Progressive Consumption)
+
+هر subagent `gss-*` **MUST** قبل از شروع کار، فقط بخش domain خودش را از
+`.cursor/skills/gss-general-knowledge/references/platform-knowledge-base.md` بخواند (Progressive Consumption Rule):
+
+| نقش subagent | بخش `[DOMAIN]` |
+|---|---|
+| `gss-supervisor`, `gss-analyst`, `gss-architect`, `gss-workspace` | `[ORCHESTRATOR]` |
+| `gss-data-iam` | `[DATA-IAM]` |
+| `gss-workflow` | `[WORKFLOW]` |
+| `gss-backend` | `[BACKEND]` |
+| `gss-frontend`, `gss-ui-ux` | `[FRONTEND]` |
+| `gss-qa`, `gss-verifier` | `[QA]` |
+
+- هر entry (`Anti-Pattern -> Rule -> Check`) binding است؛ خواندن کل knowledge base ممنوع است (context-waste).
+- پس از هر fail-then-retry یا correction کاربر، `gss-general-knowledge` (Recursive Attribution Protocol + `record-lesson.mjs`) برای ثبت درس فراخوانی می‌شود.

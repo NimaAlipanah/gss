@@ -1,4 +1,5 @@
 import type { Request, Response, NextFunction } from "express";
+import { isUuid } from "../lib/uuid";
 
 export type GatewayUser = {
   userId: string;
@@ -22,6 +23,14 @@ export function requireGatewayUser(req: Request, res: Response, next: NextFuncti
   const userId = String(req.header("X-User-Id") || "").trim();
   if (!userId) {
     res.status(403).json({ code: "FORBIDDEN", message: "هویت از Gateway دریافت نشد" });
+    return;
+  }
+  // Fail-closed: identity columns are uuid; non-UUID header (SSO persons mapping gap) must be 400, not 500 on INSERT.
+  if (!isUuid(userId)) {
+    res.status(400).json({
+      code: "INVALID_USER_ID",
+      message: "X-User-Id must be a UUID (SSO persons mapping missing)",
+    });
     return;
   }
   const rolesRaw = String(req.header("X-User-Roles") || "");

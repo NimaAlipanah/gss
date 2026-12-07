@@ -224,6 +224,15 @@ enter UNDER_REVIEW
 
 `RE_REVIEW`: یک task فقط برای `returner_expert_id`؛ بدون auto-replace.
 
+### ۴.۵ Legacy v1 specs
+
+| Flow Key | دلیل Legacy | statusNodeMap |
+|---|---|---|
+| `kms.content.moderation.v1` | Superseded by v2: content-report decisions (`REPORT_CONTENT`, `REPORT_BLOCK`, `AUTO_BLOCK_REPORTS`) are embedded in `st.published` branches and resolve to `st.blocked` / `st.auto_blocked_reports`. No separate v1 flow instances in `flowEngine.ts` FLOW_KEYS_V1. | SKIPPED by design — no statusNodeMap added. |
+| `kms.training-docs.v1` | F06 training-docs lifecycle is a separate domain (expert training documents), not part of the 17-status knowledge lifecycle. No reference in `flowEngine.ts` or v2 `supersedes` list. | SKIPPED by design — no statusNodeMap added. |
+
+Both specs remain PUBLISHED in `flow_orchestrator` (seeded by `seed-workflow-kms.sql`); no retire SQL generated.
+
 ---
 
 ## ۵. مرز سرویس محصول در برابر Runtime

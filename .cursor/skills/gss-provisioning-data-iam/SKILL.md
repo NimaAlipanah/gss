@@ -23,8 +23,11 @@ Fills the Phase-3a skeleton with database, IAM, and spec artifacts. **Low freedo
 
 ### 1. Database SQL — `databases/<area>/<NN>-<product_slug>/`
 
-- `<product_slug>.schema.sql` — full product schema: `CREATE SCHEMA IF NOT EXISTS <product_slug>`; tables from `requirements.json` entities; types per entityCore (`UUID DEFAULT gen_random_uuid()`, `TEXT`, `NUMERIC`, `DATE`, `JSONB`); indexes on FK, status, org-path columns.
-- `migration/<product_slug>.<desc>.<YYYYMMDDHHmmss>.sql` — every later change is a **new** idempotent file (`IF NOT EXISTS` / `IF EXISTS` guards). Never edit an applied migration.
+**This skill owns ALL SQL for the product — single owner.** That includes product schema, sso-parts, AND the workflow orchestrator seeds that `gss-building-workflows` (3c) specifies. 3c never writes `.sql` files.
+
+- `01-initial-schema.sql` — full product schema: `CREATE SCHEMA IF NOT EXISTS <product_slug>`; tables from `requirements.json` entities; types per entityCore (`UUID DEFAULT gen_random_uuid()`, `TEXT`, `NUMERIC`, `DATE`, `JSONB`); indexes on FK, status, org-path columns. **Sprint 0 (initial) migrations are frozen once applied — never mutate them.**
+- `migration/NN-<milestone>-<desc>.sql` — **numbered incremental migrations**: `02-sprint2-<desc>.sql`, `03-sprint3-<desc>.sql`, … (Sprint 2+). Every file is new + idempotent (`IF NOT EXISTS` / `IF EXISTS` guards). Applied strictly in numeric order. **Never edit a previously applied migration** — a change goes into the next numbered file.
+- `flow-data/seed-workflow-*.sql` — workflow orchestrator seeds (content specified by 3c's flow-specs; rows `PUBLISHED` under the correct workspace/domain). Also numbered incremental files when flows change: never edit an applied seed.
 
 ### 2. SSO/IAM parts — `databases/<area>/<NN>-<product_slug>/sso-parts/`
 
@@ -39,8 +42,8 @@ Fills the Phase-3a skeleton with database, IAM, and spec artifacts. **Low freedo
 
 - `index.spec.json` — registry skeleton: `specFolder`, `runtimeRoot`, `entityCore`, empty or stub `flows[]`/`forms[]`, `integrationContracts[]`. **Full flow/form authorship is Phase 3c** (`gss-building-workflows`).
 - `runtime/entity-core-specs/` — per-table specs matching `entity-core-specs.*.schema.json` family; every entity in entityCore exists in DDL.
-- `runtime/presentation-specs/` — one per report/dashboard (non-flow presentations).
-- Do **not** own detailed `runtime/flow-specs/`, `runtime/form-specs/`, or `flow-data/seed-workflow-*.sql` here — see **Boundary with Phase 3c** below.
+- `runtime/presentation-specs/` — one per report/dashboard (non-flow presentations; flow-related presentations are authored by 3c).
+- Do **not** author `runtime/flow-specs/` or `runtime/form-specs/` bodies here — that is 3c. But you DO own `flow-data/seed-workflow-*.sql` (see §1).
 - JSON validated against matching schemas in `reference/is-campaign/specs/meta/spec-schema/` (16 schemas).
 
 ## Instructions
@@ -52,17 +55,19 @@ Fills the Phase-3a skeleton with database, IAM, and spec artifacts. **Low freedo
 
 ## Boundary with Phase 3c (`gss-building-workflows`)
 
-| This skill (3b) | Deferred to `gss-building-workflows` (3c) |
+| This skill (3b) — owns ALL SQL | Deferred to `gss-building-workflows` (3c) — JSON only, no SQL |
 |---|---|
-| Product DDL, migrations, Gate H readiness | Complete state-machine transition tables |
-| `sso-parts` IAM + `api_access_rules` 1:1 openapi | `runtime/flow-specs/*.json` + `runtime/form-specs/*.json` |
-| `entity-core-specs`, presentation stubs | `flow-data/seed-workflow-*.sql` on `flow_orchestrator` (`PUBLISHED`, workspace/domain) |
-| `index.spec.json` skeleton | Filling `flows[]`/`forms[]`, Flow Runtime/`X-Workspace-Id`/`businessKey`, `task.send` contracts, Flow Monitor proof |
+| Product DDL, **numbered incremental migrations**, Gate H readiness | Complete state-machine transition tables |
+| `sso-parts` IAM + `api_access_rules` 1:1 openapi | `runtime/flow-specs/*.json` + `runtime/form-specs/*.json` + flow `presentation-specs` |
+| `flow-data/seed-workflow-*.sql` on `flow_orchestrator` (content from 3c specs; `PUBLISHED`, workspace/domain) | `WORKFLOW_RUNTIME_CONTRACT.md` + runtime-contract doc |
+| `entity-core-specs`, presentation stubs, `index.spec.json` skeleton | Filling `flows[]`/`forms[]`, Flow Runtime/`X-Workspace-Id`/`businessKey`, `task.send` contracts, Flow Monitor proof |
 
-If a unit needs a flow or form body, hand off to Phase 3c — do not duplicate Flow authorship here.
+If a unit needs a flow or form body, hand off to Phase 3c — do not duplicate Flow authorship here. If 3c changes a spec that requires seed changes, re-open **your** seed unit (cascade) — 3c never touches SQL.
 
 ## Hard rules
 
+- **Single SQL owner.** This skill is the only GSS skill that writes `.sql` files (product DDL, migrations, sso-parts, workflow seeds). `gss-building-workflows` specifies seed content, never writes it.
+- **Numbered incremental migrations.** Sprint 2+ changes go into new `NN-<milestone>-<desc>.sql` files in numeric order. Initial (Sprint 0) migrations are frozen once applied — never edited.
 - **Gate H respected**: these files are applied by provisioning tooling, never by the service at startup.
 - No client-trusted authority fields modeled; process status machines are defined in Phase 3c, not invented in DDL alone.
 - Forward slashes only; no hardcoded product example outside `## Examples`.
@@ -70,6 +75,7 @@ If a unit needs a flow or form body, hand off to Phase 3c — do not duplicate F
 ## Verification (Evidence over Claims)
 
 - [ ] Schema SQL runs clean on an empty DB (`psql -f` twice — second run proves idempotency).
+- [ ] Migration numbering: initial files frozen; every Sprint 2+ change is a NEW numbered file; apply order matches numeric order (evidence: file list).
 - [ ] `api_access_rules` row count == distinct openapi operations (script or manual count shown as evidence).
 - [ ] All spec JSONs pass schema validation.
 - [ ] `state.json`: `phases.provisioning_data_iam.status = "completed"` + artifacts list + verification evidence.
@@ -79,8 +85,8 @@ If a unit needs a flow or form body, hand off to Phase 3c — do not duplicate F
 
 Hub breaks provisioning into units; this skill runs **one unit at a time**. Schema: `gss-orchestrating-delivery/assets/unit-review-schema.json`.
 
-- **Unit:** one table/migration file, one `sso-parts/*.sql` file, one entity-core or presentation-spec slice — **not** a full flow/form seed (those are 3c units).
+- **Unit:** one table/migration file, one `sso-parts/*.sql` file, one `flow-data/seed-workflow-*.sql` (from 3c specs), or one entity-core or presentation-spec slice — **not** flow/form JSON authorship (those are 3c units).
 - **Board:** `DB Architect`, `IAM/UPRO Specialist`, `IS Spec Engineer`.
-- **Consistency:** DDL matches entityCore; `api_access_rules` 1:1 with `openapi.yaml`; roles `role_spec@organ_path`; Gate H (no startup DDL); new idempotent SQL only; no Flow ownership creep into 3c.
+- **Consistency:** DDL matches entityCore; `api_access_rules` 1:1 with `openapi.yaml`; roles `role_spec@organ_path`; Gate H (no startup DDL); numbered incremental migrations (initial frozen); workflow seed content matches 3c's current PUBLISHED specs; no Flow JSON authorship creep into 3c.
 - **Loop:** provision unit → board review → fix if critical/major > 0 (max **3** rounds) → next unit. After 3 failures → `blocked` + Hub `ask questions`.
 - **Exit unit:** `0 critical, 0 major` **and** `validate-contracts.mjs` exit `0` after the unit lands (or scoped evidence proving that unit's contract).

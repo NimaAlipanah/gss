@@ -14,9 +14,11 @@ import { PageHeader } from "../components/PageHeader";
 import { KnowledgeCaseCard } from "../components/KnowledgeCaseCard";
 import { KartablFilterBar } from "../components/KartablFilterBar";
 import { RequireComponentAccess } from "../adapters/RequireComponentAccess";
+import { useCanAccessComponent } from "@integrated-systems/shared-ui";
 import { access } from "../config/iamPageComponents";
 import {
   BG_CANVAS, BG_SURFACE, BORDER_HAIRLINE, BRAND_PRIMARY, SHADOW_CARD, TEXT_PRIMARY,
+  TEXT_SECONDARY,
 } from "../theme/kmsColors";
 
 type ReviewItem = {
@@ -59,6 +61,11 @@ export function ExpertInboxPage() {
   const navigate = useNavigate();
   const isLg = useMediaQuery(theme.breakpoints.up("lg"));
   const isMd = useMediaQuery(theme.breakpoints.up("md"));
+  // B-38: role hint when the current role sees zero actionable controls (decide-form hidden).
+  const canDecide = useCanAccessComponent(
+    access("expertInbox", "decide-form").routePath,
+    access("expertInbox", "decide-form").componentName
+  );
   const { data, loading, error, reload } = useApi<{ items: ReviewItem[] }>(API.reviewsInbox);
   const [selected, setSelected] = useState<ReviewItem | null>(null);
   const [score, setScore] = useState("");
@@ -176,6 +183,12 @@ export function ExpertInboxPage() {
                   }
                 />
               ))}
+              {/* B-38: no dead cards when the role sees zero actionable controls */}
+              {!canDecide && (
+                <Typography variant="body2" sx={{ color: TEXT_SECONDARY, textAlign: "center", pt: 1 }}>
+                  با نقش فعلی شما امکان تصمیم‌گیری وجود ندارد.
+                </Typography>
+              )}
             </Stack>
           )}
         </Box>
@@ -202,26 +215,31 @@ export function ExpertInboxPage() {
                 {selected.body || "متن دانش در دسترس نیست."}
               </Typography>
 
-              <TextField
-                fullWidth
-                type="number"
-                label="امتیاز"
-                value={score}
-                onChange={(e) => setScore(e.target.value)}
-                sx={{ mb: 2, bgcolor: BG_SURFACE }}
-                required
-              />
-              <TextField
-                fullWidth
-                multiline
-                minRows={3}
-                label="علت / توضیح"
-                value={reason}
-                onChange={(e) => setReason(e.target.value)}
-                sx={{ mb: 2, bgcolor: BG_SURFACE }}
-                required
-              />
+              <RequireComponentAccess componentAccess={access("expertInbox", "decide-form")}>
+                <Box>
+                  <TextField
+                    fullWidth
+                    type="number"
+                    label="امتیاز"
+                    value={score}
+                    onChange={(e) => setScore(e.target.value)}
+                    sx={{ mb: 2, bgcolor: BG_SURFACE }}
+                    required
+                  />
+                  <TextField
+                    fullWidth
+                    multiline
+                    minRows={3}
+                    label="علت / توضیح"
+                    value={reason}
+                    onChange={(e) => setReason(e.target.value)}
+                    sx={{ mb: 2, bgcolor: BG_SURFACE }}
+                    required
+                  />
+                </Box>
+              </RequireComponentAccess>
             </Box>
+            <RequireComponentAccess componentAccess={access("expertInbox", "decide-form")}>
             <Box sx={{ p: 2, borderTop: `1px solid ${BORDER_HAIRLINE}`, bgcolor: BG_SURFACE }}>
               <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap" useFlexGap>
                 <Button variant="primary" disabled={busy} onClick={() => decide("APPROVE")}>تأیید / انتشار</Button>
@@ -230,10 +248,12 @@ export function ExpertInboxPage() {
                 <Button variant="danger" disabled={busy} onClick={() => setRejectOpen(true)}>رد نهایی</Button>
               </Stack>
             </Box>
+            </RequireComponentAccess>
           </>
         )}
       </Drawer>
 
+      <RequireComponentAccess componentAccess={access("expertInbox", "decide-form")}>
       <Dialog open={rejectOpen} onClose={() => setRejectOpen(false)}>
         <DialogTitle>تأیید رد نهایی</DialogTitle>
         <DialogContent>
@@ -255,6 +275,7 @@ export function ExpertInboxPage() {
           </Button>
         </DialogActions>
       </Dialog>
+      </RequireComponentAccess>
     </>
   );
 }

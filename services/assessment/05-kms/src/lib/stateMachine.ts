@@ -5,19 +5,19 @@ export const KNOWLEDGE_STATES = [
 ] as const;
 export type KnowledgeStatus = (typeof KNOWLEDGE_STATES)[number];
 
-/** SoT: WORKFLOW_RUNTIME_CONTRACT §4.2 — mirror validator only after Path A. */
+/** SoT: WORKFLOW_RUNTIME_CONTRACT §4.2 — mirror validator only (contract §1.4). */
 const TRANSITIONS: Record<string, KnowledgeStatus[]> = {
-  DRAFT: ["PENDING_BRANCH", "UNDER_REVIEW"],
+  DRAFT: ["PENDING_BRANCH", "UNDER_REVIEW"], // e.submit_proposed_branch, e.submit_standard
+  // e.branch_approve / e.branch_reject_continue: two §4.2 triggers, same from→to pair
   PENDING_BRANCH: ["UNDER_REVIEW"],
-  UNDER_REVIEW: ["PUBLISHED", "REJECTED", "RETURNED", "PENDING_MERGE"],
-  RETURNED: ["RE_REVIEW", "RETURN_DEADLINE_EXPIRED", "AUTO_REJECTED"],
-  RE_REVIEW: ["UNDER_REVIEW", "REJECTED", "RETURNED", "PENDING_MERGE", "PUBLISHED"],
-  PENDING_MERGE: ["MERGED"],
-  PUBLISHED: ["EXPIRING", "BLOCKED", "AUTO_BLOCKED_REPORTS", "COMMERCIAL_PENDING"],
-  EXPIRING: ["REVIEWING"],
-  REVIEWING: ["PUBLISHED", "ARCHIVED"],
-  RETURN_DEADLINE_EXPIRED: ["RE_REVIEW", "AUTO_REJECTED"],
-  COMMERCIAL_PENDING: ["PUBLISHED"],
+  UNDER_REVIEW: ["PUBLISHED", "REJECTED", "RETURNED", "PENDING_MERGE"], // e.publish_all_approved, e.reject_final, e.return, e.propose_merge
+  RETURNED: ["RE_REVIEW", "RETURN_DEADLINE_EXPIRED"], // e.resubmit, e.correction_expired
+  RE_REVIEW: ["UNDER_REVIEW", "REJECTED"], // e.rereview_to_under, e.rereview_reject
+  PENDING_MERGE: ["MERGED"], // e.merge_apply
+  PUBLISHED: ["EXPIRING", "BLOCKED", "AUTO_BLOCKED_REPORTS"], // e.lifecycle_expiring, e.report_block, e.auto_block_reports
+  EXPIRING: ["REVIEWING"], // e.lifecycle_reviewing
+  REVIEWING: ["PUBLISHED", "ARCHIVED"], // e.lifecycle_extend, e.lifecycle_archive, e.lifecycle_replace
+  RETURN_DEADLINE_EXPIRED: ["RE_REVIEW", "AUTO_REJECTED"], // e.majority_rereview, e.majority_auto_reject
 };
 
 export const TERMINAL: KnowledgeStatus[] = [
@@ -47,10 +47,12 @@ export function statusFromFlowEvent(
   const decision = String(body.decision || body.action || body.event_type || "").toUpperCase();
   switch (event) {
     case "knowledge-submitted": {
+      // §4.2: only DRAFT→PENDING_BRANCH / DRAFT→UNDER_REVIEW. RETURNED→RE_REVIEW is
+      // e.resubmit, driven by the Runtime (assertTransition gates: RETURNED→RE_REVIEW ok,
+      // DRAFT→RE_REVIEW rejected), never derived here from a submit callback.
       if (decision === "SAVE_DRAFT") return "DRAFT";
-      if (decision === "RESUBMIT_CORRECTION" || decision === "RESUBMIT") return "RE_REVIEW";
       if (decision === "SUBMIT_PROPOSED" || body.proposed_branch === true) return "PENDING_BRANCH";
-      if (current === "DRAFT" || current === "RETURNED") {
+      if (current === "DRAFT") {
         return body.proposed_branch === true ? "PENDING_BRANCH" : "UNDER_REVIEW";
       }
       return null;

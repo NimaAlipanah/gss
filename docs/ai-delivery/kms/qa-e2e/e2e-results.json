@@ -1,0 +1,530 @@
+{
+  "instance": "0436b135-7bae-4cf3-920d-866784ea3390",
+  "results": [
+    {
+      "step": "gateway",
+      "http": 200,
+      "ms": 32,
+      "body": {
+        "status": "ok",
+        "service": "gateway"
+      }
+    },
+    {
+      "step": "kms",
+      "http": 200,
+      "ms": 3,
+      "body": {
+        "ok": true,
+        "service": "05-kms"
+      }
+    },
+    {
+      "step": "runtime",
+      "http": 200,
+      "ms": 3,
+      "body": {
+        "ok": true,
+        "service": "flow-runtime"
+      }
+    },
+    {
+      "step": "monitor",
+      "http": 200,
+      "ms": 16,
+      "body": {
+        "ok": true,
+        "service": "flow-monitor"
+      }
+    },
+    {
+      "step": "start",
+      "http": 201,
+      "ms": 42,
+      "body": {
+        "ok": true,
+        "data": {
+          "instanceId": "0436b135-7bae-4cf3-920d-866784ea3390",
+          "workspaceId": "cb6aa868-3e9b-4484-bb66-888e954a1e0e",
+          "flowKey": "kms.knowledge.lifecycle.v2",
+          "flowVersion": 2,
+          "currentNode": "st.draft",
+          "status": "ACTIVE"
+        }
+      }
+    },
+    {
+      "step": "instance_id",
+      "INSTANCE": "0436b135-7bae-4cf3-920d-866784ea3390"
+    },
+    {
+      "step": "advance.submit",
+      "http": 200,
+      "ms": 36,
+      "body": {
+        "ok": true,
+        "data": {
+          "instance": {
+            "id": "0436b135-7bae-4cf3-920d-866784ea3390",
+            "workspaceId": "cb6aa868-3e9b-4484-bb66-888e954a1e0e",
+            "flowKey": "kms.knowledge.lifecycle.v2",
+            "flowVersion": 2,
+            "subjectType": "knowledge",
+            "subjectId": "22222222-aaaa-bbbb-cccc-000000000001",
+            "currentNode": "cb_submit_standard",
+            "status": "ACTIVE",
+            "orgPath": null,
+            "orgId": null,
+            "regionId": null,
+            "districtId": null,
+            "runtimeContext": {
+              "formData": {
+                "knowledge_id": "22222222-aaaa-bbbb-cccc-000000000001",
+                "round_snapshot": {
+                  "expert_count": 1,
+                  "max_auto_replace": 3
+                }
+              },
+              "startedAt": "2026-12-07T09:34:03.650Z",
+              "startedBy": "11111111-aaaa-bbbb-cccc-000000000001",
+              "startedByRole": "apps.kms.roles.author@IR2O2"
+            },
+            "formData": {},
+            "createdBy": null,
+            "createdAt": "2026-12-07T06:04:03.650Z",
+            "updatedAt": "2026-12-07T06:04:03.677Z"
+          },
+          "previousNode": "st.draft",
+          "newNode": "cb_submit_standard"
+        }
+      }
+    },
+    {
+      "step": "advance.cb_submit",
+      "http": 200,
+      "ms": 111,
+      "body": {
+        "ok": true,
+        "data": {
+          "instance": {
+            "id": "0436b135-7bae-4cf3-920d-866784ea3390",
+            "workspaceId": "cb6aa868-3e9b-4484-bb66-888e954a1e0e",
+            "flowKey": "kms.knowledge.lifecycle.v2",
+            "flowVersion": 2,
+            "subjectType": "knowledge",
+            "subjectId": "22222222-aaaa-bbbb-cccc-000000000001",
+            "currentNode": "enter_under_review",
+            "status": "ACTIVE",
+            "orgPath": null,
+            "orgId": null,
+            "regionId": null,
+            "districtId": null,
+            "runtimeContext": {
+              "formData": {
+                "knowledge_id": "22222222-aaaa-bbbb-cccc-000000000001",
+                "round_snapshot": {
+                  "expert_count": 1,
+                  "max_auto_replace": 3
+                }
+              },
+              "lastSent": {
+                "at": "2026-12-07T09:34:03.727Z",
+                "method": "POST",
+                "endpoint": "/api/v1/kms/internal/flow/knowledge-submitted",
+                "responseBody": {
+                  "ok": true,
+                  "event": "knowledge-submitted",
+                  "status": "UNDER_REVIEW",
+                  "knowledge_id": "22222222-aaaa-bbbb-cccc-000000000001"
+                },
+                "responseStatus": 200
+              },
+              "startedAt": "2026-12-07T09:34:03.650Z",
+              "startedBy": "11111111-aaaa-bbbb-cccc-000000000001",
+              "startedByRole": "apps.kms.roles.author@IR2O2"
+            },
+            "formData": {},
+            "createdBy": null,
+            "createdAt": "2026-12-07T06:04:03.650Z",
+            "updatedAt": "2026-12-07T06:04:03.802Z"
+          },
+          "previousNode": "cb_submit_standard",
+          "newNode": "enter_under_review"
+        }
+      }
+    },
+    {
+      "step": "advance.round_entered",
+      "http": 200,
+      "ms": 80,
+      "body": {
+        "ok": true,
+        "data": {
+          "instance": {
+            "id": "0436b135-7bae-4cf3-920d-866784ea3390",
+            "workspaceId": "cb6aa868-3e9b-4484-bb66-888e954a1e0e",
+            "flowKey": "kms.knowledge.lifecycle.v2",
+            "flowVersion": 2,
+            "subjectType": "knowledge",
+            "subjectId": "22222222-aaaa-bbbb-cccc-000000000001",
+            "currentNode": "st.under_review",
+            "status": "ACTIVE",
+            "orgPath": null,
+            "orgId": null,
+            "regionId": null,
+            "districtId": null,
+            "runtimeContext": {
+              "formData": {
+                "knowledge_id": "22222222-aaaa-bbbb-cccc-000000000001",
+                "round_snapshot": {
+                  "expert_count": 1,
+                  "max_auto_replace": 3
+                }
+              },
+              "lastSent": {
+                "at": "2026-12-07T09:34:03.833Z",
+                "method": "POST",
+                "endpoint": "/api/v1/kms/internal/flow/round-entered",
+                "responseBody": {
+                  "ok": true,
+                  "event": "round-entered",
+                  "seats": 5,
+                  "status": "UNDER_REVIEW",
+                  "knowledge_id": "22222222-aaaa-bbbb-cccc-000000000001",
+                  "round_snapshot_id": "d0a58d11-4633-4a87-b65a-30cc2cd0414f"
+                },
+                "responseStatus": 200
+              },
+              "startedAt": "2026-12-07T09:34:03.650Z",
+              "startedBy": "11111111-aaaa-bbbb-cccc-000000000001",
+              "startedByRole": "apps.kms.roles.author@IR2O2"
+            },
+            "formData": {},
+            "createdBy": null,
+            "createdAt": "2026-12-07T06:04:03.650Z",
+            "updatedAt": "2026-12-07T06:04:03.881Z"
+          },
+          "previousNode": "enter_under_review",
+          "newNode": "st.under_review"
+        }
+      }
+    },
+    {
+      "step": "instance.state",
+      "http": 200,
+      "ms": 18,
+      "body": {
+        "ok": true,
+        "data": {
+          "id": "0436b135-7bae-4cf3-920d-866784ea3390",
+          "workspaceId": "cb6aa868-3e9b-4484-bb66-888e954a1e0e",
+          "flowKey": "kms.knowledge.lifecycle.v2",
+          "flowVersion": 2,
+          "flowName": "چرخه عمر دانش — ۱۷ وضعیت (قرارداد Runtime v2)",
+          "subjectType": "knowledge",
+          "subjectId": "22222222-aaaa-bbbb-cccc-000000000001",
+          "currentNode": "st.under_review",
+          "currentNodeInfo": {
+            "type": "task.parallel",
+            "name": "داوری موازی خبرگان"
+          },
+          "status": "ACTIVE",
+          "runtimeContext": {
+            "formData": {
+              "knowledge_id": "22222222-aaaa-bbbb-cccc-000000000001",
+              "round_snapshot": {
+                "expert_count": 1,
+                "max_auto_replace": 3
+              }
+            },
+            "lastSent": {
+              "at": "2026-12-07T09:34:03.833Z",
+              "method": "POST",
+              "endpoint": "/api/v1/kms/internal/flow/round-entered",
+              "responseBody": {
+                "ok": true,
+                "event": "round-entered",
+                "seats": 5,
+                "status": "UNDER_REVIEW",
+                "knowledge_id": "22222222-aaaa-bbbb-cccc-000000000001",
+                "round_snapshot_id": "d0a58d11-4633-4a87-b65a-30cc2cd0414f"
+              },
+              "responseStatus": 200
+            },
+            "startedAt": "2026-12-07T09:34:03.650Z",
+            "startedBy": "11111111-aaaa-bbbb-cccc-000000000001",
+            "startedByRole": "apps.kms.roles.author@IR2O2"
+          },
+          "orgId": null,
+          "regionId": null,
+          "districtId": null,
+          "createdAt": "2026-12-07T06:04:03.650Z",
+          "updatedAt": "2026-12-07T06:04:03.881Z",
+          "history": [
+            {
+              "id": "d8fbe8cb-ebbf-4826-b7f8-41eeabe1f2c0",
+              "instanceId": "0436b135-7bae-4cf3-920d-866784ea3390",
+              "fromNode": "enter_under_review",
+              "toNode": "st.under_review",
+              "action": "advance",
+              "actorId": "11111111-aaaa-bbbb-cccc-000000000001",
+              "actorRole": "apps.kms.roles.author@IR2O2",
+              "data": {
+                "payload": {}
+              },
+              "createdAt": "2026-12-07T06:04:03.887Z"
+            },
+            {
+              "id": "5066e3e0-836d-4eb9-88d4-7c2486ad7911",
+              "instanceId": "0436b135-7bae-4cf3-920d-866784ea3390",
+              "fromNode": "cb_submit_standard",
+              "toNode": "enter_under_review",
+              "action": "advance",
+              "actorId": "11111111-aaaa-bbbb-cccc-000000000001",
+              "actorRole": "apps.kms.roles.author@IR2O2",
+              "data": {
+                "payload": {}
+              },
+              "createdAt": "2026-12-07T06:04:03.808Z"
+            },
+            {
+              "id": "18f7e23b-b30d-46ef-a61c-3816b05d1c89",
+              "instanceId": "0436b135-7bae-4cf3-920d-866784ea3390",
+              "fromNode": "st.draft",
+              "toNode": "cb_submit_standard",
+              "action": "SUBMIT_STANDARD",
+              "actorId": "11111111-aaaa-bbbb-cccc-000000000001",
+              "actorRole": "apps.kms.roles.author@IR2O2",
+              "data": {
+                "payload": {}
+              },
+              "createdAt": "2026-12-07T06:04:03.685Z"
+            },
+            {
+              "id": "d277da91-1b32-41c5-889d-e2301408d2be",
+              "instanceId": "0436b135-7bae-4cf3-920d-866784ea3390",
+              "fromNode": "start",
+              "toNode": "st.draft",
+              "action": "AUTO_ADVANCE",
+              "actorId": "system",
+              "actorRole": "system",
+              "data": null,
+              "createdAt": "2026-12-07T06:04:03.661Z"
+            },
+            {
+              "id": "70acf7ca-8bf5-453b-ae00-306ff412f0eb",
+              "instanceId": "0436b135-7bae-4cf3-920d-866784ea3390",
+              "fromNode": null,
+              "toNode": "start",
+              "action": "START",
+              "actorId": "11111111-aaaa-bbbb-cccc-000000000001",
+              "actorRole": "apps.kms.roles.author@IR2O2",
+              "data": null,
+              "createdAt": "2026-12-07T06:04:03.654Z"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "step": "cb.no_secret",
+      "http": 403,
+      "ms": 6,
+      "body": {
+        "code": "FORBIDDEN",
+        "message": "internal secret missing or invalid"
+      }
+    },
+    {
+      "step": "cb.review_decided_0",
+      "http": 200,
+      "ms": 8,
+      "body": {
+        "ok": true,
+        "event": "review-decided",
+        "knowledge_id": "22222222-aaaa-bbbb-cccc-000000000001",
+        "status": "UNDER_REVIEW",
+        "decision": "APPROVE"
+      }
+    },
+    {
+      "step": "cb.review_decided_1",
+      "http": 200,
+      "ms": 11,
+      "body": {
+        "ok": true,
+        "event": "review-decided",
+        "knowledge_id": "22222222-aaaa-bbbb-cccc-000000000001",
+        "status": "UNDER_REVIEW",
+        "decision": "APPROVE"
+      }
+    },
+    {
+      "step": "cb.review_decided_2",
+      "http": 200,
+      "ms": 16,
+      "body": {
+        "ok": true,
+        "event": "review-decided",
+        "knowledge_id": "22222222-aaaa-bbbb-cccc-000000000001",
+        "status": "UNDER_REVIEW",
+        "decision": "APPROVE"
+      }
+    },
+    {
+      "step": "cb.review_decided_3",
+      "http": 200,
+      "ms": 15,
+      "body": {
+        "ok": true,
+        "event": "review-decided",
+        "knowledge_id": "22222222-aaaa-bbbb-cccc-000000000001",
+        "status": "UNDER_REVIEW",
+        "decision": "APPROVE"
+      }
+    },
+    {
+      "step": "cb.review_decided_4",
+      "http": 200,
+      "ms": 16,
+      "body": {
+        "ok": true,
+        "event": "review-decided",
+        "knowledge_id": "22222222-aaaa-bbbb-cccc-000000000001",
+        "status": "UNDER_REVIEW",
+        "decision": "APPROVE"
+      }
+    },
+    {
+      "step": "cb.review_decided_5",
+      "http": 200,
+      "ms": 15,
+      "body": {
+        "ok": true,
+        "event": "review-decided",
+        "knowledge_id": "22222222-aaaa-bbbb-cccc-000000000001",
+        "status": "UNDER_REVIEW",
+        "decision": "APPROVE"
+      }
+    },
+    {
+      "step": "monitor.history",
+      "http": 200,
+      "ms": 18,
+      "body": {
+        "ok": true,
+        "data": {
+          "id": "0436b135-7bae-4cf3-920d-866784ea3390",
+          "flow_key": "kms.knowledge.lifecycle.v2",
+          "flow_version": 2,
+          "subject_type": "knowledge",
+          "subject_id": "22222222-aaaa-bbbb-cccc-000000000001",
+          "current_node": "st.under_review",
+          "status": "ACTIVE",
+          "org_path": null,
+          "org_id": null,
+          "runtime_context": {
+            "formData": {
+              "knowledge_id": "22222222-aaaa-bbbb-cccc-000000000001",
+              "round_snapshot": {
+                "expert_count": 1,
+                "max_auto_replace": 3
+              }
+            },
+            "lastSent": {
+              "at": "2026-12-07T09:34:03.833Z",
+              "method": "POST",
+              "endpoint": "/api/v1/kms/internal/flow/round-entered",
+              "responseBody": {
+                "ok": true,
+                "event": "round-entered",
+                "seats": 5,
+                "status": "UNDER_REVIEW",
+                "knowledge_id": "22222222-aaaa-bbbb-cccc-000000000001",
+                "round_snapshot_id": "d0a58d11-4633-4a87-b65a-30cc2cd0414f"
+              },
+              "responseStatus": 200
+            },
+            "startedAt": "2026-12-07T09:34:03.650Z",
+            "startedBy": "11111111-aaaa-bbbb-cccc-000000000001",
+            "startedByRole": "apps.kms.roles.author@IR2O2"
+          },
+          "form_data": {},
+          "created_by": null,
+          "created_at": "2026-12-07T06:04:03.650Z",
+          "updated_at": "2026-12-07T06:04:03.881Z",
+          "region_id": null,
+          "district_id": null,
+          "workspace_id": "cb6aa868-3e9b-4484-bb66-888e954a1e0e",
+          "flow_name": "چرخه عمر دانش — ۱۷ وضعیت (قرارداد Runtime v2)",
+          "domain": "kms",
+          "tasks": [
+            {
+              "id": "cc74711d-6272-4637-8c6e-a1c6fdc6a329",
+              "instance_id": "0436b135-7bae-4cf3-920d-866784ea3390",
+              "assigned_role": "apps.kms.roles.author@IR2O2",
+              "assigned_user_id": null,
+              "status": "COMPLETED",
+              "input_data": {},
+              "output_data": {},
+              "decision": null,
+              "comment": null,
+              "due_at": null,
+              "started_at": null,
+              "completed_at": null,
+              "created_at": "2026-12-07T06:04:03.664Z",
+              "updated_at": "2026-12-07T06:04:03.681Z",
+              "node_id": "st.draft",
+              "task_key": "kms.f01.submit.form.v2",
+              "flow_key": "kms.knowledge.lifecycle.v2",
+              "subject_type": "knowledge",
+              "subject_id": "22222222-aaaa-bbbb-cccc-000000000001",
+              "flow_name": "چرخه عمر دانش — ۱۷ وضعیت (قرارداد Runtime v2)"
+            }
+          ],
+          "history": [
+            {
+              "id": "9701380e-7068-4139-aa6f-c55265bcb071",
+              "instance_id": "0436b135-7bae-4cf3-920d-866784ea3390",
+              "from_node": "enter_under_review",
+              "to_node": "st.under_review",
+              "action": "advance",
+              "actor_id": "11111111-aaaa-bbbb-cccc-000000000001",
+              "actor_role": "apps.kms.roles.author@IR2O2",
+              "data": {
+                "payload": {}
+              },
+              "created_at": "2026-12-07T06:04:03.890Z"
+            },
+            {
+              "id": "62554297-4193-4e27-a8b8-61a18cb229de",
+              "instance_id": "0436b135-7bae-4cf3-920d-866784ea3390",
+              "from_node": "cb_submit_standard",
+              "to_node": "enter_under_review",
+              "action": "advance",
+              "actor_id": "11111111-aaaa-bbbb-cccc-000000000001",
+              "actor_role": "apps.kms.roles.author@IR2O2",
+              "data": {
+                "payload": {}
+              },
+              "created_at": "2026-12-07T06:04:03.811Z"
+            },
+            {
+              "id": "fc384baa-ff09-48a3-82b5-198d5b492619",
+              "instance_id": "0436b135-7bae-4cf3-920d-866784ea3390",
+              "from_node": "st.draft",
+              "to_node": "cb_submit_standard",
+              "action": "SUBMIT_STANDARD",
+              "actor_id": "11111111-aaaa-bbbb-cccc-000000000001",
+              "actor_role": "apps.kms.roles.author@IR2O2",
+              "data": {
+                "payload": {}
+              },
+              "created_at": "2026-12-07T06:04:03.698Z"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

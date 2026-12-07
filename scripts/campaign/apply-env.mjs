@@ -79,7 +79,9 @@ export function buildEnvFiles(cfg) {
       ...flowDb,
       BASE_ENTITY_URL: 'http://127.0.0.1:4001',
       FLOW_RUNTIME_INTERNAL_SECRET: flowSecret,
-      FLOW_RUNTIME_SEND_BASE_URL: 'http://127.0.0.1:4012',
+      // task.send callbacks hit the KMS service internal port directly (x-internal-secret),
+      // NEVER the user-session Gateway :4000. (lesson WORKFLOW-015)
+      FLOW_RUNTIME_SEND_BASE_URL: 'http://127.0.0.1:4032',
       REDIS_URL: redis,
     },
     'services/general/04-flow-monitor/.env': {

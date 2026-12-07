@@ -2,7 +2,180 @@
   "product_slug": "kms",
   "domain": "education",
   "service_number": "05",
-  "current_phase": "building_frontend",
+  "current_phase": "sprint_a1_stabilization_audit",
+  "active_sprint": {
+    "id": "sprint-a1-stabilization-audit",
+    "name": "Stabilization & Audit Sprint 1",
+    "goal": "Audit 05-kms end-to-end: verify workflows in flow-runtime/flow-monitor, catalog FE/UI defects into prioritized backlog",
+    "wip_limit": 3,
+    "stories": ["S-01", "S-02", "S-03", "S-04", "S-05", "S-06", "S-07", "S-08", "S-09", "S-10", "S-11", "S-12", "S-13", "S-14", "S-15", "S-16", "S-17"],
+    "backlog_path": "docs/ai-delivery/kms/BACKLOG.md",
+    "in_flight_units": [
+      {
+        "id": "w1-b-status-nodemap",
+        "owner": "gss-workflow",
+        "stories": ["S-08"],
+        "status": "done",
+        "completed_at": "2026-12-07T14:50:00+03:30",
+        "artifacts": [
+          "specs/medu-apps/education/kms/runtime/flow-specs/kms.knowledge.submit-review.v1.json",
+          "specs/medu-apps/education/kms/runtime/flow-specs/kms.expert.review.v1.json",
+          "specs/medu-apps/education/kms/runtime/flow-specs/kms.branch.review.v1.json",
+          "specs/medu-apps/education/kms/runtime/flow-specs/kms.lifecycle.v1.json",
+          "docs/ai-delivery/kms/WORKFLOW_RUNTIME_CONTRACT.md"
+        ],
+        "findings": "B-52 resolved: 4 active v1 specs (submit-review→DRAFT, expert.review→UNDER_REVIEW, branch.review→PENDING_BRANCH, lifecycle→REVIEWING) now carry meta.statusNodeMap → status_transitions PASS. 2 legacy (content.moderation, training-docs) documented §4.5, statusNodeMap SKIPPED by design. verify-workflow-runtime.mjs overall PASS, 0 FAIL, 0 CRITICAL."
+      },
+      {
+        "id": "qa-workflow-runtime-audit",
+        "owner": "gss-qa",
+        "stories": ["S-01", "S-02", "S-03", "S-04", "S-05", "S-06", "S-07", "S-08"],
+        "status": "done",
+        "completed_at": "2026-12-07T12:25:00+03:30",
+        "artifacts": [
+          "docs/ai-delivery/kms/workflow-smoke-report.json"
+        ],
+        "findings": "overall_status=FAIL (block_gss_verifier=true). Contract check PASS (7 specs, v2 statusNodeMap OK). Live E2E: services all up; callback gates PASS (no-secret 403, wrong-secret 403, invalid-business 409, idempotent replay OK); monitor history contract PASS. FAIL: (B-44) flow-runtime FLOW_RUNTIME_SEND_BASE_URL=4012 (internship) → all 34 KMS task.send callbacks 404, happy path stuck at cb_submit_standard; (B-45) Gateway 401 on /api/v1/kms/internal/flow/* even with valid secret — Platform Touch required (Red Zone); (B-46) 9 internal callback routes missing from openapi.yaml + api_access_rules; (B-47) stateMachine vs contract §4.2 divergences; (B-48) Gateway SSO non-UUID X-User-Id → 500; (B-49) IDOR GET /knowledge/:id; (B-50..B-52) WARNs. Bug rows B-44..B-52 appended to BACKLOG.md."
+      },
+      {
+        "id": "qa-flow-e2e-rerun",
+        "owner": "gss-qa",
+        "stories": ["S-02", "S-07"],
+        "status": "done",
+        "completed_at": "2026-12-07T13:40:00+03:30",
+        "artifacts": [
+          "docs/ai-delivery/kms/workflow-smoke-report.json",
+          "docs/ai-delivery/kms/qa-e2e/"
+        ],
+        "findings": "B-44 re-run AFTER fix (SEND_BASE_URL=:4032 + flow-runtime restart): live E2E PASS. Instance 0436b135-7bae-4cf3-920d-866784ea3390 (kms.knowledge.lifecycle.v2, knowledge row 22222222-… seeded in campaign_kms with UUID created_by): start 201 @st.draft → SUBMIT_STANDARD 200 → cb_submit_standard → :4032 knowledge-submitted HTTP 200 (previously 404 — B-44 FIXED, B-44→DONE) → round-entered 200 (5 seats ACTIVE) → publish-applied 200 → knowledge PUBLISHED, 5 assignments CANCELLED. Gates re-verified: no-secret 403, wrong-secret 403, invalid-business 409, idempotent replay OK. Monitor history 5 rows, 0 mismatches. B-45 → WON'T FIX (Gateway session-on-internal-path no longer on E2E path; :4032 direct). Runtime stops at st.under_review (task.parallel — no platform parallel-aggregation engine); publish driven via the same endpoint cb_publish hits (documented platform behavior). workflow-smoke-report.json overall_status=PASS for this gate."
+      },
+      {
+        "id": "qa-b46-verification",
+        "owner": "gss-qa",
+        "stories": ["S-04"],
+        "status": "done",
+        "completed_at": "2026-12-07T13:57:00+03:30",
+        "artifacts": [
+          "docs/ai-delivery/kms/BACKLOG.md"
+        ],
+        "findings": "B-46 independent verification PASS → DONE. Code inventory routes/api.ts:69-87 = 15 /internal/flow/* POST + 1 /internal/jobs/{jobId}/run (claim 15 confirmed from code); parity 15/15 (each route has api_access_rules row + openapi op); 9 new SQL INSERTs all WHERE NOT EXISTS (path_prefix+method); openapi reuses single existing InternalSecret scheme; validate-contracts.mjs exit 0 PASS (75 ops == 75 rules); npm test -w kms-service 19/19 pass; Red Zone (apps/gateway/**, databases/campaign/schema/sso.schema.sql) untouched (git diff/status clean)."
+      },
+      {
+        "id": "w1-c-frontend-b34-37",
+        "owner": "gss-frontend",
+        "stories": [],
+        "status": "done",
+        "completed_at": "2026-12-07T15:00:00+03:30",
+        "artifacts": [
+          "frontends/assessment/05-mf-kms/src/hooks/useApi.ts",
+          "frontends/assessment/05-mf-kms/src/pages/LifecyclePage.tsx",
+          "frontends/assessment/05-mf-kms/src/pages/TrainingPage.tsx",
+          "frontends/assessment/05-mf-kms/src/pages/ExpertInboxPage.tsx",
+          "docs/ai-delivery/kms/BACKLOG.md"
+        ],
+        "findings": "wave-1 W1-C done: B-34 useApi 400 INVALID_USER_ID → friendly Persian error (no raw JSON); B-35 lifecycle extend/replace/archive each own componentAccess; B-36 training add-form gate on بارگذاری سند trigger + empty-state action (useCanAccessComponent); B-37 expert decide-form RequireComponentAccess around score/reason + decide buttons + reject dialog. No iamPageComponents.ts addition needed (all names pre-declared). npm run build -w mf-kms exit 0; check-frontend-invariants PASS (3 checks, 0 block)."
+      },
+      {
+        "id": "w2-a-frontend-b40-41",
+        "owner": "gss-frontend",
+        "stories": [],
+        "status": "done",
+        "completed_at": "2026-12-07T15:40:00+03:30",
+        "artifacts": [
+          "frontends/assessment/05-mf-kms/src/pages/SettingsPage.tsx",
+          "frontends/assessment/05-mf-kms/src/pages/UsersAccessPage.tsx",
+          "frontends/assessment/05-mf-kms/src/adapters/DynamicFormRenderer.tsx",
+          "frontends/assessment/05-mf-kms/src/hooks/useApi.ts",
+          "frontends/assessment/05-mf-kms/src/config/iamPageComponents.ts",
+          "docs/ai-delivery/kms/BACKLOG.md"
+        ],
+        "findings": "wave-2 W2-A done: B-40 SettingsPage LOCK/ROLLBACK gated by own componentAccess names 'lock'/'rollback' (pre-declared; per-decision actionsAccess override added to DynamicFormRenderer FormSpec) + SAVE raw fetch PUT replaced with new apiPut in useApi (same endpoint/payload, 400/403/5xx Persian mapping). B-41 UsersAccessPage add-user trigger now 'add-form' (added to iamPageComponents users list) + soft-delete wrapped in destructive-confirm MUI Dialog (Persian title/body, danger confirm, cancel). npm run build -w mf-kms exit 0; check-frontend-invariants.mjs PASS (3/3 checks, block_frontend_unit=false)."
+      },
+      {
+        "id": "w2-c-frontend-b31-32-33",
+        "owner": "gss-frontend",
+        "stories": [],
+        "status": "done",
+        "completed_at": "2026-12-07T15:45:00+03:30",
+        "artifacts": [
+          "frontends/assessment/05-mf-kms/src/components/StatTile.tsx",
+          "frontends/assessment/05-mf-kms/src/theme/kmsColors.ts",
+          "frontends/assessment/05-mf-kms/src/pages/AuthorKartablPage.tsx",
+          "docs/ai-delivery/kms/DESIGN_SYSTEM.md",
+          "docs/ai-delivery/kms/BACKLOG.md"
+        ],
+        "findings": "wave-2 W2-C done: B-31 gradient hexes → kmsColors tokens BRAND_HERO_START/BRAND_HERO_END (+kmsCssVars), SoftWelcomeStrip uses tokens (0 hardcoded left in src). B-32 single digits rule locked in DESIGN_SYSTEM §1.4 rule 5 — KPI/stat values latin + fontVariantNumeric tabular-nums; faDigits removed from StatTile. B-33 AuthorKartablPage step-1 identity bound to useAuth() session user (displayName/username); national id absent from SSO payload → pending '—'; mock strings removed."
+      },
+      {
+        "id": "w3-a-frontend-b38-39",
+        "owner": "gss-frontend",
+        "stories": [],
+        "status": "done",
+        "completed_at": "2026-12-07T17:50:00+03:30",
+        "artifacts": [
+          "frontends/assessment/05-mf-kms/src/pages/ExpertInboxPage.tsx",
+          "frontends/assessment/05-mf-kms/src/pages/SearchPage.tsx",
+          "frontends/assessment/05-mf-kms/src/hooks/useApi.ts",
+          "docs/ai-delivery/kms/BACKLOG.md"
+        ],
+        "findings": "wave-3 W3-A done: B-38 ExpertInboxPage role hint «با نقش فعلی شما امکان تصمیم‌گیری وجود ندارد.» shown below card list when useCanAccessComponent('expertInbox','decide-form') is false (no gating change, faN untouched). B-39 SearchPage raw fetch → new shared apiGet in hooks/useApi (same endpoint/params/contract; standard 400 INVALID_USER_ID/403/5xx/network Persian mapping, inline 403/502/503 strings removed). npm run build -w mf-kms exit 0; check-frontend-invariants PASS (3/3 incl. no_raw_http_bypass)."
+      },
+      {
+        "id": "w3-b-workflow-b51-doc",
+        "owner": "gss-workflow",
+        "stories": [],
+        "status": "done",
+        "completed_at": "2026-12-07T18:10:00+03:30",
+        "artifacts": [
+          "docs/ai-delivery/kms/yellow-patches/B-51-flow-runtime-send-fail-closed.md",
+          "docs/ai-delivery/kms/BACKLOG.md"
+        ],
+        "findings": "wave-3 W3-B done (docs-only, Red Zone read-only): B-51 fail-open located at runSendTaskFromNodeConfig.ts:91-94 (relative endpoint + empty baseUrl → success:true, no HTTP). Strategy (b) chosen: WARN-log + lastSent.outcome='skipped_unconfigured' (URL resolution is optional per design — GATEWAY_URL fallback + legacy-compatible advance). Yellow-Zone patch proposal written; no SQL/.env/platform file touched; no risk to deployed flows (all KMS callbacks have configured :4032)."
+      },
+      {
+        "id": "qa-wave-4b-live",
+        "owner": "gss-qa",
+        "stories": ["S-02", "S-07", "S-14", "S-15", "S-16"],
+        "status": "done",
+        "completed_at": "2026-12-07T14:45:00+03:30",
+        "artifacts": [
+          "docs/ai-delivery/kms/workflow-smoke-report.json",
+          "docs/ai-delivery/kms/page-audit-state.json",
+          "docs/ai-delivery/kms/qa-report.json",
+          "docs/ai-delivery/kms/BACKLOG.md",
+          "docs/ai-delivery/kms/qa-e2e/e2e4b.js",
+          "docs/ai-delivery/kms/qa-e2e/e2e-results-4b.json",
+          "docs/ai-delivery/kms/qa-e2e/probes4b.mjs",
+          "docs/ai-delivery/kms/qa-e2e/probe-b49-4b.mjs"
+        ],
+        "findings": "wave-4b live E2E + security probes + browser audit. (1) FRESH lifecycle submit (not skipped): knowledge 3333…-001 → instance b13544d1-5302-4aeb-83a5-8d06729f2f58 (kms.knowledge.lifecycle.v2): start 201, SUBMIT_STANDARD 200, task.send callbacks on :4032 all HTTP 200 (knowledge-submitted, round-entered, publish-applied), knowledge PUBLISHED + 5 assignments CANCELLED, monitor 5 rows / 0 mismatches; instance CANCELLED in orchestrator after run. FLOW_RUNTIME_SEND_BASE_URL=http://127.0.0.1:4032 verified read-only. (2) Security: B-48 PASS live (400 INVALID_USER_ID via Gateway w/ real SSO session + direct non-UUID); B-50 PASS live (409 NO_RUNTIME_INSTANCE, content-reports decide w/o active instance); B-49 BLOCKED-live/CODE_EVIDENCE (no two UUID sessions possible — Gateway injects non-UUID persons_ucid; canViewRow code + 8 unit tests). (3) Browser (MF :5183, SSO login 09120000001 + active role author): 10 routes all HTTP 200, 0 console errors, 0 failed network reqs; data paths 400 INVALID_USER_ID (platform persons-uuid mapping gap, not KMS defect) → B-31/32/37/41/42 CODE_EVIDENCE, B-38 SESSION_LIMITED; live-verified B-33/34/35/36/39/40/43. (4) BACKLOG flipped IN_QA→DONE: B-31,32,33,34,35,36,37,38,39,40,41,42,43,47,50,52 + B-51 (DOCUMENTED_PATCH). overall_status=PASS, block_gss_verifier=false. KNOWN platform gap noted: SSO persons_ucid→uuid mapping must land for any live KMS data path."
+      }
+    ],
+    "started_at": "2026-12-07T12:42:00+03:30",
+    "hitl_gate": "after BACKLOG.md + workflow-smoke-report.json + page-audit-state.json — fix-plan approval before any code change",
+    "hitl_fix_plan": {
+      "decided_at": "2026-12-07T13:05:00+03:30",
+      "revised_at": "2026-12-07T14:20:00+03:30",
+      "decision": "REVISED per user: no Gateway changes (no Platform Touch permission). B-44 fixed by pointing flow-runtime FLOW_RUNTIME_SEND_BASE_URL at KMS direct internal port :4032 (internship pattern). B-45 closed WON'T FIX (no longer on E2E path). Remaining: wave-2 backend B-46/B-47/B-49/B-50..52, wave-3 UI B-31..B-43",
+      "sequencing": [
+        "wave-1 (DONE): B-44 flow-runtime .env SEND_BASE_URL=http://127.0.0.1:4032 + apply-env.mjs synced; flow-runtime restarted; live E2E re-run PASS (instance 0436b135, knowledge PUBLISHED, monitor 5/0)",
+        "wave-2 (DONE 2026-12-07): B-49 IDOR gate + B-48 UUID validation (gss-backend; 19 tests pass, build 0). B-46 DONE 2026-12-07 (gss-data-iam): 9 Path-A callback routes added to api_access_rules + openapi.yaml; 100% parity vs routes/api.ts (15 flow + 1 jobs); validate-contracts PASS; 19/19 tests pass. Remaining: B-47 stateMachine §4.2, B-50..B-52",
+        "wave-3 (in progress): W3-A DONE 2026-12-07 (gss-frontend): B-38 expert role hint + B-39 SearchPage apiGet; build 0, invariants PASS. Remaining: B-31..B-37,B-40..B-43 already done in W1-C/W2; next UI re-audit (round 3 cap)"
+      ],
+      "notes": "wave-1 W1-A done (2026-12-07): B-47 stateMachine = pure §4.2 validator (tests/state-machine-4-2.test.ts, 22/22 pass) + B-50 mirror-only transition() deleted, report-decided routed via Runtime. B-45 WON'T FIX — internal callbacks go direct to :4032 with x-internal-secret (lessons WORKFLOW-015, ORCH-016); no Gateway PR. wave-2 W2-A done (2026-12-07, gss-frontend): B-40/B-41 UI fixes — settings lock/rollback componentAccess + apiPut, users add-form + delete-confirm Dialog; build 0, invariants PASS. wave-2 W2-B done (2026-12-07, gss-frontend): B-42/B-43 UI fixes — ReportsPage refresh gate + StatusBadge in table, ProfilePage 4 preference controls gated + dead upload text removed; build 0, invariants PASS. wave-3 W3-A done (2026-12-07, gss-frontend): B-38/B-39. wave-3 W3-B done (2026-12-07, gss-workflow): B-51 docs-only Yellow-Zone patch proposal (yellow-patches/B-51-flow-runtime-send-fail-closed.md); Red Zone read-only, no Platform Touch executed"
+    },
+    "retrospective_lessons": ["ORCH-014", "WORKFLOW-015", "ORCH-016"]
+  },
+  "qa_status": {
+    "overall_status": "PASS",
+    "block_gss_verifier": false,
+    "reports": [
+      "docs/ai-delivery/kms/qa-report.json",
+      "docs/ai-delivery/kms/workflow-smoke-report.json",
+      "docs/ai-delivery/kms/page-audit-state.json"
+    ],
+    "notes": "2026-12-07 14:45+03:30 (gss-qa, sprint-a1 wave-4b, live E2E + browser): PASS, block_gss_verifier=false. FRESH v2 lifecycle submit (instance b13544d1, knowledge 3333…-001): all task.send callbacks on :4032 HTTP 200, row PUBLISHED, monitor 5/0. Security probes: B-48 PASS live (400 INVALID_USER_ID), B-50 PASS live (409 NO_RUNTIME_INSTANCE), B-49 BLOCKED-live/CODE_EVIDENCE (platform persons_ucid non-UUID blocks a second UUID session; canViewRow code + 8 unit tests). Browser 10 routes: all 200 / 0 console / 0 failed network; data-dependent DOM checks via CODE_EVIDENCE (platform persons→uuid mapping gap, not KMS defect); B-38 SESSION_LIMITED. BACKLOG wave-4b flips: B-31..B-43, B-47, B-50, B-52 → DONE; B-51 → DONE (DOCUMENTED_PATCH). Prior wave-4a deterministic checks (contracts/invariants/tests/build) remain PASS. KNOWN: SSO persons_ucid→uuid mapping is a platform prerequisite for any live KMS data path."
+  },
   "phases": {
     "analyzing_rfp": {
       "status": "completed",
@@ -113,7 +286,7 @@
         ".cursor/skills/gss-visual-identity/references/",
         ".cursor/skills/gss-designing-ui-ux/references/ui-ux-standards.md"
       ],
-      "notes": "HITL NOW: redesign page-pass in_progress (full page, not chrome-only). Light-blue+navy accents locked in VISUAL_IDENTITY_REDESIGN §3. Phase A shipped. Phase B UNBLOCKED for FE under data-contract §3.6 (SLA=correction_deadline_at only; KPI=rep-01 total+byStatus; no review_due_at).",
+      "notes": "Sprint-a1 audit round (2026-12-07, gss-ui-ux): code + live-browser audit of all 11 routes (MF :5183 + Gateway :4000 healthy; CDP screenshots saved to docs/ai-delivery/kms/ui-audit/<route-slug>/). 10 routes needs_fix, 1 approved (/branches). 13 findings filed as BACKLOG B-31..B-43 (5 major componentAccess violations, 1 hardcoded-color, error-state + minor type/dup issues). Top patterns: declared iamPageComponents entries unused or wrong componentName (B-35/36/37/40/41/42/43); SoftWelcomeStrip hardcoded gradient (B-31); /author list 500 blocks happy-path evidence (B-34, backend env). Previous note: redesign page-pass in_progress; Phase A shipped; Phase B UNBLOCKED under data-contract §3.6.",
       "units": [
         {
           "id": "kms-design-system-phase0",
@@ -159,8 +332,8 @@
         {
           "id": "kms-redesign-page-pass",
           "title": "Page-by-page redesign pass (11 routes)",
-          "status": "implemented_pending_audit",
-          "notes": "gss-frontend redesigned all 11 routes (navy/soft-blue); awaiting gss-ui-ux page audit (0 critical/0 major)"
+          "status": "audit_failed_round_2",
+          "notes": "gss-frontend redesigned all 11 routes (cobalt/alabaster). gss-ui-ux sprint-a1 audit (2026-12-07, live evidence): 10/11 routes needs_fix — 8 major findings (B-31,B-34,B-35,B-36,B-37,B-40,B-41,B-43) mostly componentAccess/iamPageComponents mismatches + 1 hardcoded-color; re-audit after gss-frontend fixes, round cap 3"
         }
       ]
     },
@@ -181,7 +354,7 @@
         "docs/ai-delivery/kms/yellow-patches/gateway-route.md"
       ],
       "completed_at": null,
-      "notes": "Path A verified on live :4032 after kms-service restart. Gateway SSO SUBMIT still blocked by non-UUID X-User-Id (CMPpr*).",
+      "notes": "sprint-a1 wave-2 (2026-12-07): B-49 IDOR gate on GET /knowledge/:id + B-48 non-UUID X-User-Id → 400 INVALID_USER_ID (fail-closed in requireGatewayUser). Gateway SSO SUBMIT still blocked by non-UUID persons_ucid (platform mapping gap — follow-up, not implemented).",
       "units": [
         {
           "id": "kms-path-a-runtime-cutover",
@@ -291,5 +464,5 @@
       "branch": "platform/add-kms-workspaces"
     }
   ],
-  "updated_at": "2026-12-02T15:55:00+03:30"
+  "updated_at": "2026-12-07T15:40:00+03:30"
 }

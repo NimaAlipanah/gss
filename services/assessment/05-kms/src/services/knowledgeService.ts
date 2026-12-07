@@ -6,6 +6,7 @@ import {
   listAllKnowledge,
   listKnowledgeByAuthor,
   searchPublishedKnowledge,
+  listActiveAssignments,
   updateKnowledgeFields,
   type KnowledgeRow,
 } from "../lib/store";
@@ -196,28 +197,81 @@ export async function resubmitCorrection(
   return { ok: true, flowInstanceId: row.flow_instance_id };
 }
 
-export async function getById(id: string, role: string) {
+/**
+ * IDOR gate (fail-closed, B-49). Unpublished rows to non-entitled viewers → 404
+ * (consistent choice to avoid id enumeration). Entitlement:
+ * - author: own rows (any status)
+ * - expert: rows with an active review assignment to them
+ * - knowledge_manager / kms_team_manager / system_admin: any row (management view)
+ * - reader: PUBLISHED only
+ */
+export function canViewRow(
+  row: Pick<KnowledgeRow, "status" | "created_by">,
+  role: string,
+  viewer?: { userId: string },
+  assignedToViewer = false
+): boolean {
+  if (row.status === "PUBLISHED") return true;
+  if (/system_admin|knowledge_manager|kms_team_manager/.test(role)) return true;
+  if (role.includes("author")) return row.created_by === viewer?.userId;
+  if (role.includes("expert")) return assignedToViewer;
+  return false; // reader & unknown roles: published only
+}
+
+function notFound() {
+  return Object.assign(new Error("یافت نشد"), { status: 404 });
+}
+
+export async function getById(
+  id: string,
+  role: string,
+  viewer?: { userId: string }
+) {
   const row = await getKnowledge(id);
-  if (!row) throw Object.assign(new Error("یافت نشد"), { status: 404 });
+  if (!row) throw notFound();
+  const assigned = role.includes("expert")
+    ? (await listActiveAssignments(id)).some((a) => a.expert_id === viewer?.userId)
+    : false;
+  if (!canViewRow(row, role, viewer, assigned)) throw notFound();
   return pickDto(role, row);
 }
 
-/** Mirror-only transition — prefer Runtime path for domain decisions. */
-export async function transition(
-  id: string,
-  to: KnowledgeStatus,
+/**
+ * B-50: domain status changes ONLY via Runtime advance (§1.4). No mirror-only
+ * mutator may exist; the `lifecycle-transition` callback persists the DB mirror.
+ */
+export async function advanceKnowledgeStatus(
   userId: string,
-  meta?: Record<string, unknown>
+  id: string,
+  decision: string,
+  identity: FlowIdentity,
+  formData?: Record<string, unknown>
 ) {
   const row = await getKnowledge(id);
   if (!row) throw Object.assign(new Error("یافت نشد"), { status: 404 });
-  assertTransition(row.status, to);
-  const prev = row.status;
-  const patch: Partial<KnowledgeRow> = { status: to };
-  if (meta?.return_reason) patch.return_reason = String(meta.return_reason);
-  if (meta?.final_score != null) patch.final_score = Number(meta.final_score);
-  if (meta?.expiry_date != null) patch.expiry_date = String(meta.expiry_date);
-  const updated = await updateKnowledgeFields(id, patch);
-  await audit("knowledge.transition", "knowledge", id, userId, prev, to);
-  return updated!;
+  assertNotNeedsReconcile(row);
+  if (row.flow_key) assertEngineAllowed(row, "v2");
+  else if (!row.flow_instance_id) {
+    /* fall through to NO_RUNTIME_INSTANCE */
+  }
+  if (!row.flow_instance_id) {
+    throw Object.assign(new Error("Instance Runtime لازم است"), {
+      status: 409,
+      code: "NO_RUNTIME_INSTANCE",
+    });
+  }
+  const adv = await advanceKnowledgeFlow({
+    instanceId: row.flow_instance_id,
+    identity: { ...identity, workspaceId: workspaceIdForFlow(identity.workspaceId) },
+    decision,
+    knowledgeId: id,
+    formData,
+  });
+  if (!adv.ok) {
+    throw Object.assign(new Error(adv.error || "پیشروی Flow Runtime ناموفق"), {
+      status: adv.status || 503,
+    });
+  }
+  await audit("knowledge.runtime_advance", "knowledge", id, userId, row.status, decision);
+  return { ok: true, knowledge_id: id, decision, flowInstanceId: row.flow_instance_id, pending_callback: true };
 }

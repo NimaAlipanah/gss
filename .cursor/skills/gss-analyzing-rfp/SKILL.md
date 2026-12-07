@@ -22,7 +22,15 @@ Reads one RFP/SOW and produces a machine-usable PRD package. This phase decides 
 |---|---|
 | `PRD.md` | Human-readable PRD (sections below) |
 | `requirements.json` | Machine-readable requirements, schema in `assets/requirements-schema.json` |
+| `BACKLOG.md` | Initial MoSCoW backlog table (see below) — one row per requirement, Story ID `S-<nn>` |
 | `open-questions.md` | Every ambiguity raised to the user, with the answer (or `unanswered` status) |
+
+### `BACKLOG.md` (initial backlog)
+
+One table, columns: `Story ID` (`S-01`, `S-02`, … stable forever), `Epic`, `MoSCoW` (`Must` / `Should` / `Could` / `Won't`), `Sprint` (`sprint-0` / `unscheduled`), `Status` (`BACKLOG`), `Gherkin Acceptance Criteria` (the requirement's Gherkin scenarios).
+
+- **Must-Have rows must be <= 60% of total rows.** When extracting, re-balance: if Must rows exceed 60%, move the weakest Musts to `Should` and record the move in `open-questions.md` as a flagged assumption.
+- The hub (`gss-orchestrating-delivery`) owns this file afterwards; Phase 1 only creates the initial version.
 
 ## `PRD.md` sections
 
@@ -50,7 +58,7 @@ Reads one RFP/SOW and produces a machine-usable PRD package. This phase decides 
 - `product`: `slug`, `domain`, `source_rfp` (path), `extracted_at`.
 - `roles[]`: `id`, `label`, `duties[]`, `org_level_hint` (2–5 or `unknown`).
 - `entities[]`: `name`, `fields[]`, `relationships[]`.
-- `requirements[]`: `id` (`FR-###` / `NFR-###`), `text`, `source_ref` (RFP section + page), `acceptance_criteria[]`, `status` (`stated` | `assumption` | `open`).
+- `requirements[]`: `id` (`FR-###` / `NFR-###`), `text`, `source_ref` (RFP section + page), `moscow` (`Must` | `Should` | `Could` | `Wont`), `epic_id`, `sprint_slice`, `acceptance_criteria` — **Gherkin objects** `{ scenario, given[], when[], then[] }`, `status` (`stated` | `assumption` | `open`).
 - `flows[]`: `name`, `trigger`, `actors[]`, `steps[]`, `terminal_states[]`.
 - `forms[]`: `name`, `fields[]`, `decisions[]`.
 - `open_questions[]`: mirrored in `open-questions.md`.
@@ -59,6 +67,8 @@ Reads one RFP/SOW and produces a machine-usable PRD package. This phase decides 
 
 - [ ] `PRD.md` has all 10 sections; `requirements.json` validates against `assets/requirements-schema.json`.
 - [ ] 100% of `requirements[]` have `source_ref`; zero unmarked assumptions.
+- [ ] 100% of `requirements[]` carry `moscow`, `epic_id`, `sprint_slice`, and at least one Gherkin `{ scenario, given, when, then }`.
+- [ ] `BACKLOG.md` exists; Must-Have rows <= 60% of total rows (count shown as evidence).
 - [ ] All life-critical questions asked; each entry in `open-questions.md` has an answer or is flagged `unanswered` with a blocking note.
 - [ ] No technical decision (port, DB, flow engine, service number) appears in any artifact.
 - [ ] Every recursive unit `approved` (`0 critical, 0 major`) before phase exit.

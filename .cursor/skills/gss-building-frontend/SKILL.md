@@ -64,8 +64,23 @@ Record it in `state.json` → `yellow_zone_patches[]`.
 - Review/approval node → kartabl page: `DataGrid` of items pending for the caller role; detail page with form + APPROVE/REJECT/RETURN (RETURN takes a comment).
 - `task.send` → status badge in lists + timeline in detail (who, when, decision).
 
+## Invariants check (deterministic gate)
+
+Before any page unit is approved, run:
+
+`node .cursor/skills/gss-building-frontend/scripts/check-frontend-invariants.mjs --mf frontends/<area>/<NN>-mf-<product_slug>`
+
+Exit 0 required (JSON report on stdout; `--out` to save). The script checks, read-only:
+
+1. `shared_ui_guard` — `AuthGuard` / `RouteSectionGuard` imported from the shared-ui package in `App.tsx`/`main.tsx`.
+2. `no_raw_http_bypass` — no `fetch`/`axios` call to an absolute service URL (`http(s)://localhost:NNNN`); all API traffic via the `/api` proxy to Gateway `:4000`.
+3. `rtl_compliance` — `index.html` carries `dir="rtl"` (or `lang="fa"`) and Vazirmatn is referenced.
+
+Any `FAIL` blocks the frontend unit (fix, re-run, exit 0). Do not mark a page unit `approved` while the script fails.
+
 ## Verification (Evidence over Claims)
 
+- [ ] `check-frontend-invariants.mjs` exits 0 (saved JSON report).
 - [ ] `vite build` exits 0 (saved output).
 - [ ] Every PRD/ARCHITECTURE page exists and routes; forms render from form-specs (screenshot or render check).
 - [ ] `componentAccess` present on all sensitive controls (grep count vs control list).
@@ -80,5 +95,5 @@ Hub breaks the MF into units; this skill runs **one page/route at a time**. Sche
 - **Unit:** one page/route (kartabl, inbox, settings, search, …) including its `iamPageComponents` entries and API hooks — never a whole-app rewrite in one unit.
 - **Board:** implementation review with `gss-designing-ui-ux` four-lens board (UI/UX/System/Graphic) via Hub — do not self-approve visual quality.
 - **Consistency:** locked `DESIGN_SYSTEM.md` + `gss-visual-identity` + `gss-designing-ui-ux/references/ui-ux-standards.md`; prefer `packages/shared-ui` (`AuthGuard`, `DynamicFormRenderer`/`DynamicFormWithSubmit`, `SpecPresentationView`, `componentAccess`); RTL; proxy `/api` → Gateway `:4000` only.
-- **Loop:** build page → hand to UI/UX audit unit → fix filed critical/major (max **3** rounds) → next page. After 3 failures → `blocked` + Hub `ask questions`.
-- **Exit unit:** UI/UX page `approved` (`0 critical, 0 major`) **and** `vite build` (or unit `tsc --noEmit`) exit `0`.
+- **Loop:** build page → invariants check exit 0 → hand to UI/UX audit unit (part of QA gate) → fix filed critical/major (max **3** rounds) → next page. After 3 failures → `blocked` + Hub `ask questions`.
+- **Exit unit:** `check-frontend-invariants.mjs` exit `0` **and** UI/UX page `approved` (`0 critical, 0 major`) **and** `vite build` (or unit `tsc --noEmit`) exit `0`.

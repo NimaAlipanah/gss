@@ -21,7 +21,16 @@ export function useApi<T>(url: string | null) {
     setError(null);
     fetch(url, { credentials: "include" })
       .then(async (r) => {
-        if (!r.ok) throw new Error(errorFromStatus(r.status, "خطا در دریافت اطلاعات"));
+        if (!r.ok) {
+          // B-34: non-UUID X-User-Id → 400 INVALID_USER_ID (SSO mapping gap), not 500.
+          if (r.status === 400) {
+            const j = await r.json().catch(() => null) as { code?: string } | null;
+            if (j?.code === "INVALID_USER_ID") {
+              throw new Error("شناسه کاربری معتبر نیست — با پشتیبانی تماس بگیرید");
+            }
+          }
+          throw new Error(errorFromStatus(r.status, "خطا در دریافت اطلاعات"));
+        }
         return r.json() as Promise<T>;
       })
       .then(setData)
@@ -39,6 +48,37 @@ export function useApi<T>(url: string | null) {
   useEffect(() => { reload(); }, [reload]);
 
   return { data, loading, error, reload, setData };
+}
+
+export async function apiPut<T>(url: string, body: unknown): Promise<T> {
+  const r = await fetch(url, {
+    method: "PUT",
+    credentials: "include",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  if (!r.ok) {
+    const j = await r.json().catch(() => ({}));
+    throw new Error(
+      errorFromStatus(r.status, (j as { message?: string }).message || "عملیات ناموفق بود")
+    );
+  }
+  return r.json() as Promise<T>;
+}
+
+export async function apiGet<T>(url: string): Promise<T> {
+  const r = await fetch(url, { credentials: "include" });
+  if (!r.ok) {
+    // B-34: non-UUID X-User-Id → 400 INVALID_USER_ID (SSO mapping gap), not 500.
+    if (r.status === 400) {
+      const j = await r.json().catch(() => null) as { code?: string } | null;
+      if (j?.code === "INVALID_USER_ID") {
+        throw new Error("شناسه کاربری معتبر نیست — با پشتیبانی تماس بگیرید");
+      }
+    }
+    throw new Error(errorFromStatus(r.status, "خطا در دریافت اطلاعات"));
+  }
+  return r.json() as Promise<T>;
 }
 
 export async function apiPost<T>(url: string, body: unknown): Promise<T> {

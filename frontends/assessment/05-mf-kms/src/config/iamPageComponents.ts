@@ -7,8 +7,8 @@ export const iamPageComponents = {
   settings: { routePath: "/kms#/settings", components: ["edit-form", "lock", "rollback"] },
   training: { routePath: "/kms#/training", components: ["add-form", "status-actions"] },
   lifecycle: { routePath: "/kms#/lifecycle", components: ["extend", "archive", "replace"] },
-  users: { routePath: "/kms#/users", components: ["user-list", "activate", "deactivate", "soft-delete"] },
-  reports: { routePath: "/kms#/reports", components: ["export-json", "report-view"] },
+  users: { routePath: "/kms#/users", components: ["user-list", "add-form", "activate", "deactivate", "soft-delete"] },
+  reports: { routePath: "/kms#/reports", components: ["export-json", "report-view", "refresh"] },
   profile: { routePath: "/kms#/profile", components: ["theme", "font", "density", "calendar"] },
 } as const;
 

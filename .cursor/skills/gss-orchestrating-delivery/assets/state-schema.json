@@ -2,7 +2,7 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "gss-orchestrating-delivery/state-schema.json",
   "title": "GSS Delivery State",
-  "description": "Single source of truth for a GSS delivery, persisted at docs/ai-delivery/<product_slug>/state.json",
+  "description": "Single source of truth for a GSS delivery, persisted at docs/ai-delivery/<product_slug>/state.json. Solo-Developer Scrumban: active_sprint + qa_status track the iterative vertical-slice sprints and the mandatory gss-qa gate before gss-verifier.",
   "type": "object",
   "required": ["product_slug", "domain", "service_number", "current_phase", "phases", "hitl_approvals"],
   "properties": {
@@ -32,10 +32,82 @@
         "designing_ui_ux",
         "building_backend",
         "building_frontend",
+        "qa_gate",
         "verifying_delivery",
         "gate_2",
         "done"
       ]
+    },
+    "active_sprint": {
+      "type": "object",
+      "description": "Current Scrumban sprint. Sprint 0 = walking skeleton; sprint-01+ = 1-3 day vertical-slice sprints. Full backlog: docs/ai-delivery/<product_slug>/BACKLOG.md; sprint goals: docs/ai-delivery/<product_slug>/sprints/sprint-XX.md.",
+      "properties": {
+        "sprint_id": {
+          "type": "string",
+          "description": "Sprint identifier: 'sprint-0' (walking skeleton) or 'sprint-XX' (iterative).",
+          "pattern": "^sprint-(0|\\d{2})$"
+        },
+        "goal": {
+          "type": "string",
+          "description": "One-line sprint goal, mirrored in sprints/sprint-XX.md."
+        },
+        "wip_limit": {
+          "type": "integer",
+          "description": "Maximum concurrent subagent units/worktrees. Hub must not dispatch beyond this. Fixed at 3 by the Scrumban policy.",
+          "const": 3,
+          "default": 3
+        },
+        "story_ids": {
+          "type": "array",
+          "description": "Story IDs from BACKLOG.md scheduled in this sprint (max 3 = wip_limit).",
+          "items": {
+            "type": "string",
+            "pattern": "^S-\\d{2,}$"
+          },
+          "maxItems": 3
+        },
+        "retrospective_lessons": {
+          "type": "array",
+          "description": "Lesson IDs recorded via gss-general-knowledge/scripts/record-lesson.mjs during this sprint (fail-then-retry, user corrections, sprint retrospective).",
+          "items": {
+            "type": "string",
+            "description": "Lesson ID, e.g. ORCH-001 or QA-004, unique in references/platform-knowledge-base.md."
+          }
+        }
+      },
+      "required": ["sprint_id", "goal", "wip_limit", "story_ids", "retrospective_lessons"]
+    },
+    "qa_status": {
+      "type": "object",
+      "description": "Verdict of the mandatory gss-qa gate (docs/ai-delivery/<product_slug>/qa-report.json + workflow-smoke-report.json). gss-verifier must not start unless overall_status == PASS and block_gss_verifier == false.",
+      "properties": {
+        "overall_status": {
+          "type": "string",
+          "enum": ["PENDING", "PASS", "FAIL", "CRITICAL"],
+          "description": "Aggregated verdict of qa-report.json and workflow-smoke-report.json."
+        },
+        "block_gss_verifier": {
+          "type": "boolean",
+          "description": "True while any QA gate item is FAIL/CRITICAL or reports have not been produced."
+        },
+        "qa_report_path": {
+          "type": "string",
+          "description": "Repo-relative path to qa-report.json.",
+          "default": "docs/ai-delivery/<product_slug>/qa-report.json"
+        },
+        "workflow_smoke_report_path": {
+          "type": "string",
+          "description": "Repo-relative path to workflow-smoke-report.json.",
+          "default": "docs/ai-delivery/<product_slug>/workflow-smoke-report.json"
+        },
+        "last_run_at": { "type": "string", "format": "date-time" },
+        "findings_routed_to": {
+          "type": "array",
+          "description": "Subagents the failing findings were routed to for fixes (e.g. gss-backend).",
+          "items": { "type": "string" }
+        }
+      },
+      "required": ["overall_status", "block_gss_verifier"]
     },
     "phases": {
       "type": "object",
@@ -49,6 +121,7 @@
         "designing_ui_ux",
         "building_backend",
         "building_frontend",
+        "qa_gate",
         "verifying_delivery"
       ],
       "properties": {
@@ -60,6 +133,7 @@
         "designing_ui_ux": { "$ref": "#/definitions/phase" },
         "building_backend": { "$ref": "#/definitions/phase" },
         "building_frontend": { "$ref": "#/definitions/phase" },
+        "qa_gate": { "$ref": "#/definitions/phase" },
         "verifying_delivery": { "$ref": "#/definitions/phase" }
       }
     },
@@ -99,7 +173,7 @@
           "type": "integer",
           "minimum": 0,
           "maximum": 2,
-          "description": "Retries attempted. Phase must go to 'blocked' and ask the user after 2 failures."
+          "description": "Retries attempted. Phase must go to 'blocked' and ask the user after 2 failures. Fail-then-retry also triggers the gss-general-knowledge meta-learning hook."
         },
         "artifacts": {
           "type": "array",
@@ -111,7 +185,7 @@
         "completed_at": { "type": "string", "format": "date-time" },
         "units": {
           "type": "array",
-          "description": "Recursive specialist units for this phase. Schema: assets/unit-review-schema.json. Phase cannot complete while any unit is not approved.",
+          "description": "Recursive specialist units for this phase. Schema: assets/unit-review-schema.json. Phase cannot complete while any unit is not approved. Dispatch respects wip_limit (3) from active_sprint.",
           "items": { "type": "object" }
         }
       }

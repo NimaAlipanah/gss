@@ -1,0 +1,2 @@
+UPDATE flow_instances SET status='CANCELLED', updated_at=now() WHERE flow_key='kms.knowledge.lifecycle.v2' AND status IN ('ACTIVE','COMPLETED') AND subject_id IN (SELECT id FROM (VALUES ('d02a5372-822e-4bcc-a530-8446c771893b'),('22222222-aaaa-bbbb-cccc-000000000001')) v(id));
+SELECT id, status, current_node, subject_id FROM flow_instances WHERE flow_key='kms.knowledge.lifecycle.v2' ORDER BY created_at DESC LIMIT 5;

@@ -7,6 +7,8 @@ import { SpecPresentationView } from "../adapters/SpecPresentationView";
 import { LoadingSpinner, EmptyBlock, ErrorBlock } from "../shared-ui/StateViews";
 import { PageHeader } from "../components/PageHeader";
 import { StatTile } from "../components/StatTile";
+import { StatusBadge } from "../components/StatusBadge";
+import { STATUS_META } from "../config/statusMeta";
 import { RequireComponentAccess } from "../adapters/RequireComponentAccess";
 import { access } from "../config/iamPageComponents";
 import { API } from "../config/apiEndpoints";
@@ -149,7 +151,7 @@ export function ReportsPage() {
         <Typography fontWeight={700} sx={{ color: TEXT_PRIMARY }}>
           {activeMeta?.title || active}
         </Typography>
-        <RequireComponentAccess componentAccess={access("reports", "export-json")}>
+        <RequireComponentAccess componentAccess={access("reports", "refresh")}>
           <Button variant="secondary" size="small" onClick={() => { void load(active); }}>
             نوسازی
           </Button>
@@ -187,7 +189,9 @@ export function ReportsPage() {
                 <TableBody>
                   {rows.map((r) => (
                     <TableRow key={r.key} hover>
-                      <TableCell>{r.key}</TableCell>
+                      <TableCell sx={{ whiteSpace: "nowrap" }}>
+                        {STATUS_META[r.key] ? <StatusBadge status={r.key} /> : r.key}
+                      </TableCell>
                       <TableCell>{r.value}</TableCell>
                     </TableRow>
                   ))}

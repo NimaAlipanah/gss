@@ -4,6 +4,8 @@ import {
 import { useEffect, useState } from "react";
 import { useAuth } from "@integrated-systems/shared-ui";
 import { PageHeader } from "../components/PageHeader";
+import { RequireComponentAccess } from "../adapters/RequireComponentAccess";
+import { access } from "../config/iamPageComponents";
 import { roleLabelFa } from "../config/roleLabels";
 import {
   BG_SUBTLE, BG_SURFACE, BORDER_HAIRLINE, BRAND_PRIMARY, BRAND_SOFT,
@@ -181,9 +183,6 @@ export function ProfilePage() {
             >
               {name.slice(0, 1)}
             </Avatar>
-            <Typography variant="caption" sx={{ color: BRAND_PRIMARY, fontWeight: 600 }}>
-              بارگذاری تصویر
-            </Typography>
             <Typography fontWeight={700} sx={{ color: TEXT_PRIMARY }}>{name}</Typography>
             <Chip size="small" label={roleFa} sx={{ bgcolor: BRAND_SOFT, color: BRAND_PRIMARY, fontWeight: 600 }} />
             <Typography variant="body2" sx={{ color: TEXT_SECONDARY, textAlign: "center" }}>
@@ -221,48 +220,56 @@ export function ProfilePage() {
             ترجیحات نمایش
           </Typography>
           <Stack spacing={3}>
-            <Segmented
-              label="تم رنگی"
-              value={prefs.theme}
-              options={[
-                { value: "light", label: "روشن" },
-                { value: "dark", label: "تیره" },
-              ]}
-              onChange={(theme) => setPrefs((p) => ({ ...p, theme }))}
-            />
+            <RequireComponentAccess componentAccess={access("profile", "theme")}>
+              <Segmented
+                label="تم رنگی"
+                value={prefs.theme}
+                options={[
+                  { value: "light", label: "روشن" },
+                  { value: "dark", label: "تیره" },
+                ]}
+                onChange={(theme) => setPrefs((p) => ({ ...p, theme }))}
+              />
+            </RequireComponentAccess>
 
-            <Segmented
-              label="فشردگی نمایش"
-              value={prefs.density}
-              options={[
-                { value: "comfortable", label: "عادی" },
-                { value: "compact", label: "فشرده" },
-              ]}
-              onChange={(density) => setPrefs((p) => ({ ...p, density }))}
-            />
+            <RequireComponentAccess componentAccess={access("profile", "density")}>
+              <Segmented
+                label="فشردگی نمایش"
+                value={prefs.density}
+                options={[
+                  { value: "comfortable", label: "عادی" },
+                  { value: "compact", label: "فشرده" },
+                ]}
+                onChange={(density) => setPrefs((p) => ({ ...p, density }))}
+              />
+            </RequireComponentAccess>
 
-            <Segmented
-              label="تقویم"
-              value={prefs.calendar}
-              options={[
-                { value: "jalali", label: "شمسی" },
-                { value: "gregorian", label: "میلادی" },
-              ]}
-              onChange={(calendar) => setPrefs((p) => ({ ...p, calendar }))}
-            />
+            <RequireComponentAccess componentAccess={access("profile", "calendar")}>
+              <Segmented
+                label="تقویم"
+                value={prefs.calendar}
+                options={[
+                  { value: "jalali", label: "شمسی" },
+                  { value: "gregorian", label: "میلادی" },
+                ]}
+                onChange={(calendar) => setPrefs((p) => ({ ...p, calendar }))}
+              />
+            </RequireComponentAccess>
 
-            <TextField
-              select
-              label="اندازه فونت"
-              size="small"
-              value={prefs.fontSize}
-              onChange={(e) => setPrefs((p) => ({ ...p, fontSize: e.target.value as Prefs["fontSize"] }))}
-              sx={{ maxWidth: 200 }}
-            >
-              <MenuItem value="sm">کوچک</MenuItem>
-              <MenuItem value="md">متوسط</MenuItem>
-              <MenuItem value="lg">بزرگ</MenuItem>
-            </TextField>
+            <RequireComponentAccess componentAccess={access("profile", "font")}>
+              <TextField
+                select
+                label="اندازه فونت"
+                size="small"
+                value={prefs.fontSize}
+                onChange={(e) => setPrefs((p) => ({ ...p, fontSize: e.target.value as Prefs["fontSize"] }))}
+                sx={{ maxWidth: 200 }}
+              >
+                <MenuItem value="sm">کوچک</MenuItem>
+                <MenuItem value="md">متوسط</MenuItem>
+                <MenuItem value="lg">بزرگ</MenuItem>
+              </TextField>
+            </RequireComponentAccess>
 
             <Typography variant="body2" sx={{ color: TEXT_SECONDARY }}>
               ترجیحات فقط روی همین مرورگر ذخیره می‌شوند و از تنظیمات سازمانی جدا هستند.

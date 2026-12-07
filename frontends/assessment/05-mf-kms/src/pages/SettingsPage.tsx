@@ -4,7 +4,7 @@ import { DynamicFormRenderer, type FormSpec } from "../adapters/DynamicFormRende
 import { PageHeader } from "../components/PageHeader";
 import { RequireComponentAccess } from "../adapters/RequireComponentAccess";
 import { access } from "../config/iamPageComponents";
-import { apiPost } from "../hooks/useApi";
+import { apiPost, apiPut } from "../hooks/useApi";
 import { API } from "../config/apiEndpoints";
 import {
   BG_SURFACE, BORDER_HAIRLINE, BRAND_PRIMARY, SHADOW_CARD, TEXT_PRIMARY,
@@ -28,6 +28,7 @@ function formFor(layer: string): FormSpec {
         ],
       }],
       decisions: ["SAVE", "LOCK", "ROLLBACK"],
+    actionsAccess: { LOCK: "lock", ROLLBACK: "rollback" },
     },
   };
 }
@@ -86,12 +87,7 @@ export function SettingsPage() {
               onDecision={async (d, values) => {
                 const key = String(values.key || "demo");
                 if (d === "SAVE") {
-                  await fetch(`${API.settings}/${key}`, {
-                    method: "PUT",
-                    credentials: "include",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ layer: values.layer || layer, value: values.value }),
-                  });
+                  await apiPut(`${API.settings}/${key}`, { layer: values.layer || layer, value: values.value });
                 } else if (d === "LOCK") await apiPost(`${API.settings}/${key}/lock`, {});
                 else await apiPost(`${API.settings}/${key}/rollback`, { history_index: 0 });
               }}

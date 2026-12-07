@@ -8,6 +8,11 @@
   "terminalNodes": [
     "end_ok"
   ],
+  "meta": {
+    "statusNodeMap": {
+      "UNDER_REVIEW": "form_main"
+    }
+  },
   "nodes": {
     "start": {
       "id": "start",

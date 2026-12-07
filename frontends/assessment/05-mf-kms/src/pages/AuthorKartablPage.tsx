@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { Box, Button, Paper, Step, StepLabel, Stepper, Typography, Stack, Tab, Tabs } from "@mui/material";
 import LockOutlinedIcon from "@mui/icons-material/LockOutlined";
 import { DynamicFormRenderer, type FormSpec } from "../adapters/DynamicFormRenderer";
+import { useAuth } from "@integrated-systems/shared-ui";
 import { LoadingBlock, EmptyBlock, ErrorBlock } from "../shared-ui/StateViews";
 import { PageHeader } from "../components/PageHeader";
 import { KnowledgeCaseCard } from "../components/KnowledgeCaseCard";
@@ -73,10 +74,16 @@ const LIST_TABS = [
 ];
 
 export function AuthorKartablPage() {
+  const { user } = useAuth();
   const { data, loading, error, reload } = useApi<{ items: AuthorItem[] }>(API.knowledge);
   const [pageTab, setPageTab] = useState(0);
   const [step, setStep] = useState(0);
-  const [draft, setDraft] = useState<Record<string, unknown>>({ full_name: "کاربر نمونه", national_id: "۰۰۱۲۳۴۵۶۷۸" });
+  const [draft, setDraft] = useState<Record<string, unknown>>({
+    // B-33: identity comes from the session user (SSO), never mock text.
+    // The SSO session has no national id → pending placeholder "—".
+    full_name: user?.displayName || user?.username || "—",
+    national_id: "—",
+  });
   const [busy, setBusy] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [saveHint, setSaveHint] = useState<string | null>(null);

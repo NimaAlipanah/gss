@@ -1251,6 +1251,177 @@ paths:
         '200': { description: Applied }
         '401': { description: Unauthorized }
 
+  /api/v1/kms/internal/flow/round-entered:
+    post:
+      tags: [internal-flow]
+      summary: کال‌بک ورود به دور (server-to-server از 03-2-flow-runtime)
+      operationId: flowRoundEntered
+      security:
+        - InternalSecret: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FlowCallbackBody'
+      responses:
+        '200': { description: Applied or no-op idempotent }
+        '401': { description: Missing/invalid internal secret }
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/v1/kms/internal/flow/publish-applied:
+    post:
+      tags: [internal-flow]
+      summary: کال‌بک اعمال انتشار (server-to-server از 03-2-flow-runtime)
+      operationId: flowPublishApplied
+      security:
+        - InternalSecret: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FlowCallbackBody'
+      responses:
+        '200': { description: Applied or no-op idempotent }
+        '401': { description: Missing/invalid internal secret }
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/v1/kms/internal/flow/merge-applied:
+    post:
+      tags: [internal-flow]
+      summary: کال‌بک اعمال ادغام (server-to-server از 03-2-flow-runtime)
+      operationId: flowMergeApplied
+      security:
+        - InternalSecret: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FlowCallbackBody'
+      responses:
+        '200': { description: Applied or no-op idempotent }
+        '401': { description: Missing/invalid internal secret }
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/v1/kms/internal/flow/expert-replaced:
+    post:
+      tags: [internal-flow]
+      summary: کال‌بک جایگزینی خبره (server-to-server از 03-2-flow-runtime)
+      operationId: flowExpertReplaced
+      security:
+        - InternalSecret: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FlowCallbackBody'
+      responses:
+        '200': { description: Applied or no-op idempotent }
+        '401': { description: Missing/invalid internal secret }
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/v1/kms/internal/flow/km-queue-opened:
+    post:
+      tags: [internal-flow]
+      summary: کال‌بک باز شدن صف KM (server-to-server از 03-2-flow-runtime)
+      operationId: flowKmQueueOpened
+      security:
+        - InternalSecret: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FlowCallbackBody'
+      responses:
+        '200': { description: Applied or no-op idempotent }
+        '401': { description: Missing/invalid internal secret }
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/v1/kms/internal/flow/km-expert-limit-decided:
+    post:
+      tags: [internal-flow]
+      summary: کال‌بک تصمیم سقف خبرگان KM (server-to-server از 03-2-flow-runtime)
+      operationId: flowKmExpertLimitDecided
+      security:
+        - InternalSecret: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FlowCallbackBody'
+      responses:
+        '200': { description: Applied or no-op idempotent }
+        '401': { description: Missing/invalid internal secret }
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/v1/kms/internal/flow/correction-deadline:
+    post:
+      tags: [internal-flow]
+      summary: کال‌بک ضرب‌الاجل اصلاح (server-to-server از 03-2-flow-runtime)
+      operationId: flowCorrectionDeadline
+      security:
+        - InternalSecret: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FlowCallbackBody'
+      responses:
+        '200': { description: Applied or no-op idempotent }
+        '401': { description: Missing/invalid internal secret }
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/v1/kms/internal/flow/majority-resolved:
+    post:
+      tags: [internal-flow]
+      summary: کال‌بک اکثریت آرا (server-to-server از 03-2-flow-runtime)
+      operationId: flowMajorityResolved
+      security:
+        - InternalSecret: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FlowCallbackBody'
+      responses:
+        '200': { description: Applied or no-op idempotent }
+        '401': { description: Missing/invalid internal secret }
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/v1/kms/internal/flow/sla-event:
+    post:
+      tags: [internal-flow]
+      summary: کال‌بک رویداد SLA (server-to-server از 03-2-flow-runtime)
+      operationId: flowSlaEvent
+      security:
+        - InternalSecret: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FlowCallbackBody'
+      responses:
+        '200': { description: Applied or no-op idempotent }
+        '401': { description: Missing/invalid internal secret }
+        '409':
+          $ref: '#/components/responses/Conflict'
+
   /api/v1/kms/internal/jobs/{jobId}/run:
     parameters:
       - name: jobId

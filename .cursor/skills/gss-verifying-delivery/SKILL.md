@@ -11,6 +11,15 @@ metadata:
 
 Final auditor. Builds everything, checks every invariant, runs the smoke, writes the delivery report, and **stops for the human** (Gate #2).
 
+## Entry condition — QA gate (hard)
+
+Before ANY Phase 5 check runs, verify the `gss-qa` gate output:
+
+- `docs/ai-delivery/<product_slug>/qa-report.json` exists with `overall_status == "PASS"` and `block_gss_verifier == false`.
+- `docs/ai-delivery/<product_slug>/workflow-smoke-report.json` exists with `overall_status == "PASS"` and `block_gss_verifier == false`.
+
+If either file is missing or not `PASS`: **stop immediately.** Status `blocked`, report the missing/failing QA gate to the Hub, and do NOT generate `delivery-report.md` or `yellow-patches/`. The Hub routes findings to `gss-qa`/owning subagents first. Only after both reports are `PASS` does Phase 5 proceed. Record the verified QA verdict in `state.json.qa_status`.
+
 ## Git push / PR / MR — hard ban
 
 - **NEVER** run `git push` or open a PR/MR in any phase (including after Gate #2 approval), unless the user **explicitly** names the action with words like «push» or «باز کردن MR/PR».
@@ -44,11 +53,15 @@ Final auditor. Builds everything, checks every invariant, runs the smoke, writes
 
 ## Output
 
+Only after the QA gate entry condition passes, produce:
+
 - `docs/ai-delivery/<product_slug>/delivery-report.md`:
+  - QA gate section: both QA report paths + their `overall_status` (PASS) as evidence
   - Per-check table with pass/fail + evidence (command + decisive output line)
   - Files created, grouped by zone (Green / Yellow documented / Red: none)
   - Smoke summary: X/Y passed; failures with severity + repro steps
   - The 20% human remainder (real external integrations, branding, production deploy, domain edge cases)
+- `docs/ai-delivery/<product_slug>/yellow-patches/` — only generated after the QA gate passes (never before).
 - `state.json`: `phases.verifying_delivery.status` + artifacts + evidence.
 
 ## HITL Gate #2 (mandatory stop)
@@ -60,13 +73,14 @@ Final auditor. Builds everything, checks every invariant, runs the smoke, writes
 
 ## Refusal conditions
 
-If any mandatory check fails or evidence is missing, status is `failed` (or `blocked` after 2 retries → ask the user). No partial `completed`.
+- **QA gate not PASS** (`qa-report.json` / `workflow-smoke-report.json` missing or not `PASS`): status `blocked` immediately — no checks run, no `delivery-report.md`, no `yellow-patches/`.
+- If any mandatory check fails or evidence is missing, status is `failed` (or `blocked` after 2 retries → ask the user). No partial `completed`.
 
 ## Recursive Specialist Loop
 
 Hub breaks verification into units; this skill runs **one delivery gate at a time**. Schema: `gss-orchestrating-delivery/assets/unit-review-schema.json`.
 
-- **Unit:** one delivery gate from `## Checks` (backend build, frontend build, API↔ACL 1:1, Gate H, zones, security DoD, or smoke path) with its evidence block.
+- **Unit:** the QA gate entry condition, or one delivery gate from `## Checks` (backend build, frontend build, API↔ACL 1:1, Gate H, zones, security DoD, or smoke path) with its evidence block.
 - **Board:** `QA Engineer`, `Security Auditor`, `Release/Boundary Reviewer`.
 - **Consistency:** Green-only product diff; Yellow only as documented patches; Red untouched; security DoD and zone rules match `.cursor/rules/gss-is-invariants.mdc` / fail-closed; no push/PR unless user named it.
 - **Loop:** run gate → board review → fix product/docs if critical/major > 0 (max **3** rounds) → next gate. After 3 failures → `blocked` + Hub `ask questions`.

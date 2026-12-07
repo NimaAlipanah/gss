@@ -8,7 +8,7 @@ import { DynamicFormRenderer, type FormSpec } from "../adapters/DynamicFormRende
 import { LoadingBlock, EmptyBlock, ErrorBlock } from "../shared-ui/StateViews";
 import { PageHeader } from "../components/PageHeader";
 import { KnowledgeCaseCard } from "../components/KnowledgeCaseCard";
-import { apiPost } from "../hooks/useApi";
+import { apiGet, apiPost } from "../hooks/useApi";
 import { access } from "../config/iamPageComponents";
 import {
   BG_CANVAS, BG_SURFACE, BORDER_HAIRLINE, BRAND_PRIMARY, SHADOW_CARD,
@@ -53,13 +53,10 @@ export function SearchPage() {
   const search = async () => {
     setLoading(true); setError(null); setSearched(true);
     try {
-      const r = await fetch(`/api/v1/kms/knowledge/search?q=${encodeURIComponent(q)}`, { credentials: "include" });
-      if (!r.ok) {
-        if (r.status === 403) throw new Error("شما با نقش فعلی به این بخش دسترسی ندارید.");
-        if (r.status === 502 || r.status === 503) throw new Error("سرویس مدیریت دانش موقتاً در دسترس نیست.");
-        throw new Error("جستجو ناموفق بود");
-      }
-      const j = await r.json();
+      // B-39: shared apiGet → auth headers + standard 400/403/5xx/network Persian mapping.
+      const j = await apiGet<{ items?: SearchItem[] }>(
+        `/api/v1/kms/knowledge/search?q=${encodeURIComponent(q)}`
+      );
       setItems(j.items || []);
     } catch (e) {
       const msg = e instanceof Error ? e.message : "خطا";

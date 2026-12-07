@@ -20,6 +20,8 @@ export type FormSpec = {
     settings?: { dir?: string };
     sections: { id: string; title: string; fields: FormField[] }[];
     decisions?: string[];
+    /** Optional per-decision componentName override (routePath inherited from componentAccess). */
+    actionsAccess?: Record<string, string>;
   };
 };
 
@@ -109,7 +111,11 @@ export function DynamicFormRenderer({ spec, initialValues, onDecision, component
           <Button
             key={d}
             variant={buttonVariant(d)}
-            componentAccess={componentAccess}
+            componentAccess={
+              componentAccess && spec.spec.actionsAccess?.[d]
+                ? { ...componentAccess, componentName: spec.spec.actionsAccess[d] }
+                : componentAccess
+            }
             onClick={() => onDecision?.(d, values)}
           >
             {decisionLabel(d)}

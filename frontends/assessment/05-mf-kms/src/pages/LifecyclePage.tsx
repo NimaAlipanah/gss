@@ -92,11 +92,11 @@ export function LifecyclePage() {
             <RequireComponentAccess componentAccess={access("lifecycle", "extend")}>
               <Button variant="primary" onClick={() => setMode("extend")}>تمدید اعتبار</Button>
             </RequireComponentAccess>
-            <RequireComponentAccess componentAccess={access("lifecycle", "extend")}>
+            <RequireComponentAccess componentAccess={access("lifecycle", "replace")}>
               <Button variant="secondary" onClick={() => setMode("replace")}>جایگزینی</Button>
             </RequireComponentAccess>
             <Box sx={{ minWidth: 24 }} />
-            <RequireComponentAccess componentAccess={access("lifecycle", "extend")}>
+            <RequireComponentAccess componentAccess={access("lifecycle", "archive")}>
               <Button variant="danger" onClick={() => setMode("archive")}>آرشیو</Button>
             </RequireComponentAccess>
           </Stack>

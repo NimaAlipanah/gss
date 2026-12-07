@@ -1,6 +1,7 @@
 import {
-  Avatar, Box, Chip, IconButton, InputAdornment, Paper, Stack, Table, TableBody, TableCell,
-  TableContainer, TableHead, TableRow, TextField, Typography,
+  Avatar, Box, Chip, Dialog, DialogActions, DialogContent, DialogContentText, DialogTitle,
+  IconButton, InputAdornment, Paper, Stack, Table, TableBody, TableCell, TableContainer,
+  TableHead, TableRow, TextField, Typography,
 } from "@mui/material";
 import { useMemo, useState } from "react";
 import SearchOutlinedIcon from "@mui/icons-material/SearchOutlined";
@@ -14,7 +15,7 @@ import { RequireComponentAccess } from "../adapters/RequireComponentAccess";
 import { access } from "../config/iamPageComponents";
 import { roleLabelFa } from "../config/roleLabels";
 import {
-  BG_SUBTLE, BG_SURFACE, BORDER_HAIRLINE, BRAND_PRIMARY, BRAND_SOFT, NEUTRAL,
+  BG_SUBTLE, BG_SURFACE, BORDER_HAIRLINE, BRAND_PRIMARY, BRAND_SOFT, DANGER, NEUTRAL,
   SHADOW_CARD, SUCCESS, TEXT_MUTED, TEXT_PRIMARY, TEXT_SECONDARY,
 } from "../theme/kmsColors";
 
@@ -44,6 +45,7 @@ export function UsersAccessPage() {
   const [rows, setRows] = useState(INITIAL);
   const [q, setQ] = useState("");
   const [statusFilter, setStatusFilter] = useState<"ALL" | "active" | "inactive">("ALL");
+  const [deleteTarget, setDeleteTarget] = useState<UserRow | null>(null);
 
   const setActive = (id: string, active: boolean) => {
     setRows((prev) => prev.map((r) => (r.id === id ? { ...r, active } : r)));
@@ -95,7 +97,7 @@ export function UsersAccessPage() {
             alignItems: "center",
           }}
         >
-          <RequireComponentAccess componentAccess={access("users", "activate")}>
+          <RequireComponentAccess componentAccess={access("users", "add-form")}>
             <Button variant="primary" size="small" startIcon={<AddIcon />}>
               افزودن کاربر جدید
             </Button>
@@ -231,7 +233,7 @@ export function UsersAccessPage() {
                           <IconButton
                             size="small"
                             aria-label="بیشتر"
-                            onClick={() => softDelete(r.id)}
+                            onClick={() => setDeleteTarget(r)}
                             sx={{ color: TEXT_SECONDARY }}
                           >
                             <MoreVertIcon fontSize="small" />
@@ -249,6 +251,32 @@ export function UsersAccessPage() {
       <Typography variant="caption" sx={{ color: TEXT_MUTED, mt: 1.5 }} display="block">
         پیش‌نمایش محلی؛ layout برای اتصال API آماده است.
       </Typography>
+
+      <Dialog open={!!deleteTarget} onClose={() => setDeleteTarget(null)}>
+        <DialogTitle sx={{ color: DANGER.text, fontWeight: 700 }}>
+          تأیید حذف کاربر
+        </DialogTitle>
+        <DialogContent>
+          <DialogContentText sx={{ color: TEXT_SECONDARY }}>
+            آیا از حذف منطقی کاربر «{deleteTarget?.name}» مطمئن هستید؟ این عملیات قابل بازگشت است اما کاربر
+            تا زمان بازگردانی، دسترسی نخواهد داشت.
+          </DialogContentText>
+        </DialogContent>
+        <DialogActions>
+          <Button variant="secondary" onClick={() => setDeleteTarget(null)}>
+            انصراف
+          </Button>
+          <Button
+            variant="danger"
+            onClick={() => {
+              if (deleteTarget) softDelete(deleteTarget.id);
+              setDeleteTarget(null);
+            }}
+          >
+            حذف کاربر
+          </Button>
+        </DialogActions>
+      </Dialog>
     </>
   );
 }

@@ -11,6 +11,11 @@ metadata:
 
 Four-lens board: **UI Designer / UX Designer / System Designer / Graphic Designer**. Does not replace `gss-building-frontend` coding — locks visual language, audits live pages, and returns fix tasks to the frontend skill.
 
+## Sequencing (deterministic gate)
+
+- **Before `gss-frontend`:** Phase 0 below (lock `DESIGN_SYSTEM.md` + page specs, init `page-audit-state.json`) is a HARD prerequisite — no FE page unit is dispatched until Phase 0 is `approved`.
+- **After `gss-frontend`:** post-implementation visual/accessibility audits (per-page screenshot/DOM/Console/Network review, `page-audit-state.json` entries) run as part of the **QA review gate** (`gss-qa`), i.e. after each page is built. The audit loop below is that gate's visual half.
+
 ## Inputs
 
 - `docs/ai-delivery/<product_slug>/ARCHITECTURE.md` + PRD pages/roles

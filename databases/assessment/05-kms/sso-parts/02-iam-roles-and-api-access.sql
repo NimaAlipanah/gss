@@ -430,3 +430,58 @@ WHERE NOT EXISTS (
   SELECT 1 FROM api_access_rules WHERE path_prefix = '/api/v1/kms/internal/jobs/{jobId}/run' AND method = 'POST'
 );
 
+-- B-46 (sprint-a1): Path-A flow callbacks — same internal secret + role as above
+INSERT INTO api_access_rules (path_prefix, method, allowed_roles, is_public, created_at, updated_at)
+SELECT '/api/v1/kms/internal/flow/round-entered', 'POST', '["apps.kms.roles.flow_runtime_internal@IR2O2"]'::jsonb, false, NOW(), NOW()
+WHERE NOT EXISTS (
+  SELECT 1 FROM api_access_rules WHERE path_prefix = '/api/v1/kms/internal/flow/round-entered' AND method = 'POST'
+);
+
+INSERT INTO api_access_rules (path_prefix, method, allowed_roles, is_public, created_at, updated_at)
+SELECT '/api/v1/kms/internal/flow/publish-applied', 'POST', '["apps.kms.roles.flow_runtime_internal@IR2O2"]'::jsonb, false, NOW(), NOW()
+WHERE NOT EXISTS (
+  SELECT 1 FROM api_access_rules WHERE path_prefix = '/api/v1/kms/internal/flow/publish-applied' AND method = 'POST'
+);
+
+INSERT INTO api_access_rules (path_prefix, method, allowed_roles, is_public, created_at, updated_at)
+SELECT '/api/v1/kms/internal/flow/merge-applied', 'POST', '["apps.kms.roles.flow_runtime_internal@IR2O2"]'::jsonb, false, NOW(), NOW()
+WHERE NOT EXISTS (
+  SELECT 1 FROM api_access_rules WHERE path_prefix = '/api/v1/kms/internal/flow/merge-applied' AND method = 'POST'
+);
+
+INSERT INTO api_access_rules (path_prefix, method, allowed_roles, is_public, created_at, updated_at)
+SELECT '/api/v1/kms/internal/flow/expert-replaced', 'POST', '["apps.kms.roles.flow_runtime_internal@IR2O2"]'::jsonb, false, NOW(), NOW()
+WHERE NOT EXISTS (
+  SELECT 1 FROM api_access_rules WHERE path_prefix = '/api/v1/kms/internal/flow/expert-replaced' AND method = 'POST'
+);
+
+INSERT INTO api_access_rules (path_prefix, method, allowed_roles, is_public, created_at, updated_at)
+SELECT '/api/v1/kms/internal/flow/km-queue-opened', 'POST', '["apps.kms.roles.flow_runtime_internal@IR2O2"]'::jsonb, false, NOW(), NOW()
+WHERE NOT EXISTS (
+  SELECT 1 FROM api_access_rules WHERE path_prefix = '/api/v1/kms/internal/flow/km-queue-opened' AND method = 'POST'
+);
+
+INSERT INTO api_access_rules (path_prefix, method, allowed_roles, is_public, created_at, updated_at)
+SELECT '/api/v1/kms/internal/flow/km-expert-limit-decided', 'POST', '["apps.kms.roles.flow_runtime_internal@IR2O2"]'::jsonb, false, NOW(), NOW()
+WHERE NOT EXISTS (
+  SELECT 1 FROM api_access_rules WHERE path_prefix = '/api/v1/kms/internal/flow/km-expert-limit-decided' AND method = 'POST'
+);
+
+INSERT INTO api_access_rules (path_prefix, method, allowed_roles, is_public, created_at, updated_at)
+SELECT '/api/v1/kms/internal/flow/correction-deadline', 'POST', '["apps.kms.roles.flow_runtime_internal@IR2O2"]'::jsonb, false, NOW(), NOW()
+WHERE NOT EXISTS (
+  SELECT 1 FROM api_access_rules WHERE path_prefix = '/api/v1/kms/internal/flow/correction-deadline' AND method = 'POST'
+);
+
+INSERT INTO api_access_rules (path_prefix, method, allowed_roles, is_public, created_at, updated_at)
+SELECT '/api/v1/kms/internal/flow/majority-resolved', 'POST', '["apps.kms.roles.flow_runtime_internal@IR2O2"]'::jsonb, false, NOW(), NOW()
+WHERE NOT EXISTS (
+  SELECT 1 FROM api_access_rules WHERE path_prefix = '/api/v1/kms/internal/flow/majority-resolved' AND method = 'POST'
+);
+
+INSERT INTO api_access_rules (path_prefix, method, allowed_roles, is_public, created_at, updated_at)
+SELECT '/api/v1/kms/internal/flow/sla-event', 'POST', '["apps.kms.roles.flow_runtime_internal@IR2O2"]'::jsonb, false, NOW(), NOW()
+WHERE NOT EXISTS (
+  SELECT 1 FROM api_access_rules WHERE path_prefix = '/api/v1/kms/internal/flow/sla-event' AND method = 'POST'
+);
+

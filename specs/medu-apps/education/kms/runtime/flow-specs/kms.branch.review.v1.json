@@ -8,6 +8,11 @@
   "terminalNodes": [
     "end_ok"
   ],
+  "meta": {
+    "statusNodeMap": {
+      "PENDING_BRANCH": "form_main"
+    }
+  },
   "nodes": {
     "start": {
       "id": "start",

@@ -1,0 +1,167 @@
+{
+  "product": "kms",
+  "generated_at": "2026-12-07T08:41:52.674Z",
+  "overall_status": "PASS",
+  "block_gss_verifier": false,
+  "flow_specs": [
+    "C:\\Integrated System\\integrated-system-campaign-second\\specs\\medu-apps\\education\\kms\\runtime\\flow-specs\\kms.branch.review.v1.json",
+    "C:\\Integrated System\\integrated-system-campaign-second\\specs\\medu-apps\\education\\kms\\runtime\\flow-specs\\kms.content.moderation.v1.json",
+    "C:\\Integrated System\\integrated-system-campaign-second\\specs\\medu-apps\\education\\kms\\runtime\\flow-specs\\kms.expert.review.v1.json",
+    "C:\\Integrated System\\integrated-system-campaign-second\\specs\\medu-apps\\education\\kms\\runtime\\flow-specs\\kms.knowledge.lifecycle.v2.json",
+    "C:\\Integrated System\\integrated-system-campaign-second\\specs\\medu-apps\\education\\kms\\runtime\\flow-specs\\kms.knowledge.submit-review.v1.json",
+    "C:\\Integrated System\\integrated-system-campaign-second\\specs\\medu-apps\\education\\kms\\runtime\\flow-specs\\kms.lifecycle.v1.json",
+    "C:\\Integrated System\\integrated-system-campaign-second\\specs\\medu-apps\\education\\kms\\runtime\\flow-specs\\kms.training-docs.v1.json"
+  ],
+  "checks": [
+    {
+      "id": "contract_exists",
+      "status": "PASS",
+      "detail": "Contract parsed; transition table present (44 candidate edge rows)"
+    },
+    {
+      "id": "kms.branch.review.v1::dangling_refs",
+      "status": "PASS",
+      "detail": "All next/branch targets resolve"
+    },
+    {
+      "id": "kms.branch.review.v1::terminal_nodes",
+      "status": "PASS",
+      "detail": "All terminalNodes defined"
+    },
+    {
+      "id": "kms.branch.review.v1::status_transitions",
+      "status": "SKIPPED",
+      "detail": "flow-spec has no meta.statusNodeMap; cannot cross-check against contract statuses"
+    },
+    {
+      "id": "kms.branch.review.v1::callback_rules",
+      "status": "PASS",
+      "detail": "1 callback(s) all carry x-internal-secret + internal endpoint"
+    },
+    {
+      "id": "kms.content.moderation.v1::dangling_refs",
+      "status": "PASS",
+      "detail": "All next/branch targets resolve"
+    },
+    {
+      "id": "kms.content.moderation.v1::terminal_nodes",
+      "status": "PASS",
+      "detail": "All terminalNodes defined"
+    },
+    {
+      "id": "kms.content.moderation.v1::status_transitions",
+      "status": "SKIPPED",
+      "detail": "flow-spec has no meta.statusNodeMap; cannot cross-check against contract statuses"
+    },
+    {
+      "id": "kms.content.moderation.v1::callback_rules",
+      "status": "PASS",
+      "detail": "1 callback(s) all carry x-internal-secret + internal endpoint"
+    },
+    {
+      "id": "kms.expert.review.v1::dangling_refs",
+      "status": "PASS",
+      "detail": "All next/branch targets resolve"
+    },
+    {
+      "id": "kms.expert.review.v1::terminal_nodes",
+      "status": "PASS",
+      "detail": "All terminalNodes defined"
+    },
+    {
+      "id": "kms.expert.review.v1::status_transitions",
+      "status": "SKIPPED",
+      "detail": "flow-spec has no meta.statusNodeMap; cannot cross-check against contract statuses"
+    },
+    {
+      "id": "kms.expert.review.v1::callback_rules",
+      "status": "PASS",
+      "detail": "1 callback(s) all carry x-internal-secret + internal endpoint"
+    },
+    {
+      "id": "kms.knowledge.lifecycle.v2::dangling_refs",
+      "status": "PASS",
+      "detail": "All next/branch targets resolve"
+    },
+    {
+      "id": "kms.knowledge.lifecycle.v2::terminal_nodes",
+      "status": "PASS",
+      "detail": "All terminalNodes defined"
+    },
+    {
+      "id": "kms.knowledge.lifecycle.v2::status_transitions",
+      "status": "PASS",
+      "detail": "State-node transitions consistent with statusNodeMap"
+    },
+    {
+      "id": "kms.knowledge.lifecycle.v2::callback_rules",
+      "status": "PASS",
+      "detail": "34 callback(s) all carry x-internal-secret + internal endpoint"
+    },
+    {
+      "id": "kms.knowledge.submit-review.v1::dangling_refs",
+      "status": "PASS",
+      "detail": "All next/branch targets resolve"
+    },
+    {
+      "id": "kms.knowledge.submit-review.v1::terminal_nodes",
+      "status": "PASS",
+      "detail": "All terminalNodes defined"
+    },
+    {
+      "id": "kms.knowledge.submit-review.v1::status_transitions",
+      "status": "SKIPPED",
+      "detail": "flow-spec has no meta.statusNodeMap; cannot cross-check against contract statuses"
+    },
+    {
+      "id": "kms.knowledge.submit-review.v1::callback_rules",
+      "status": "PASS",
+      "detail": "1 callback(s) all carry x-internal-secret + internal endpoint"
+    },
+    {
+      "id": "kms.lifecycle.v1::dangling_refs",
+      "status": "PASS",
+      "detail": "All next/branch targets resolve"
+    },
+    {
+      "id": "kms.lifecycle.v1::terminal_nodes",
+      "status": "PASS",
+      "detail": "All terminalNodes defined"
+    },
+    {
+      "id": "kms.lifecycle.v1::status_transitions",
+      "status": "SKIPPED",
+      "detail": "flow-spec has no meta.statusNodeMap; cannot cross-check against contract statuses"
+    },
+    {
+      "id": "kms.lifecycle.v1::callback_rules",
+      "status": "PASS",
+      "detail": "1 callback(s) all carry x-internal-secret + internal endpoint"
+    },
+    {
+      "id": "kms.training-docs.v1::dangling_refs",
+      "status": "PASS",
+      "detail": "All next/branch targets resolve"
+    },
+    {
+      "id": "kms.training-docs.v1::terminal_nodes",
+      "status": "PASS",
+      "detail": "All terminalNodes defined"
+    },
+    {
+      "id": "kms.training-docs.v1::status_transitions",
+      "status": "SKIPPED",
+      "detail": "flow-spec has no meta.statusNodeMap; cannot cross-check against contract statuses"
+    },
+    {
+      "id": "kms.training-docs.v1::callback_rules",
+      "status": "PASS",
+      "detail": "1 callback(s) all carry x-internal-secret + internal endpoint"
+    },
+    {
+      "id": "monitor_history_compat",
+      "status": "PASS",
+      "detail": "monitor StateHistory contract (instance_id, from_node/to_node, action, changed_at/created_at) compatible with flow-admin state_history"
+    }
+  ]
+}

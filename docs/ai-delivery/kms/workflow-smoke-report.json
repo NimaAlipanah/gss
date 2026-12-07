@@ -1,0 +1,127 @@
+{
+  "product": "kms",
+  "generated_at": "2026-12-07T14:35:00+03:30",
+  "overall_status": "PASS",
+  "block_gss_verifier": false,
+  "sprint": "sprint-a1-stabilization-audit",
+  "contract_check": {
+    "product": "kms",
+    "generated_at": "2026-12-07T08:41:52.674Z",
+    "overall_status": "PASS",
+    "block_gss_verifier": false,
+    "flow_specs": [
+      "specs/medu-apps/education/kms/runtime/flow-specs/kms.branch.review.v1.json",
+      "specs/medu-apps/education/kms/runtime/flow-specs/kms.content.moderation.v1.json",
+      "specs/medu-apps/education/kms/runtime/flow-specs/kms.expert.review.v1.json",
+      "specs/medu-apps/education/kms/runtime/flow-specs/kms.knowledge.lifecycle.v2.json",
+      "specs/medu-apps/education/kms/runtime/flow-specs/kms.knowledge.submit-review.v1.json",
+      "specs/medu-apps/education/kms/runtime/flow-specs/kms.lifecycle.v1.json",
+      "specs/medu-apps/education/kms/runtime/flow-specs/kms.training-docs.v1.json"
+    ],
+    "checks": [
+      { "id": "contract_exists", "status": "PASS", "detail": "Contract parsed; transition table present (44 candidate edge rows)" },
+      { "id": "kms.branch.review.v1::dangling_refs", "status": "PASS", "detail": "All next/branch targets resolve" },
+      { "id": "kms.branch.review.v1::terminal_nodes", "status": "PASS", "detail": "All terminalNodes defined" },
+      { "id": "kms.branch.review.v1::status_transitions", "status": "PASS", "detail": "statusNodeMap added (W1-B); transitions consistent" },
+      { "id": "kms.branch.review.v1::callback_rules", "status": "PASS", "detail": "1 callback(s) all carry x-internal-secret + internal endpoint" },
+      { "id": "kms.content.moderation.v1::dangling_refs", "status": "PASS", "detail": "All next/branch targets resolve" },
+      { "id": "kms.content.moderation.v1::terminal_nodes", "status": "PASS", "detail": "All terminalNodes defined" },
+      { "id": "kms.content.moderation.v1::status_transitions", "status": "SKIPPED", "detail": "legacy v1, no meta.statusNodeMap — documented §4.5 (B-52)" },
+      { "id": "kms.content.moderation.v1::callback_rules", "status": "PASS", "detail": "1 callback(s) all carry x-internal-secret + internal endpoint" },
+      { "id": "kms.expert.review.v1::dangling_refs", "status": "PASS", "detail": "All next/branch targets resolve" },
+      { "id": "kms.expert.review.v1::terminal_nodes", "status": "PASS", "detail": "All terminalNodes defined" },
+      { "id": "kms.expert.review.v1::status_transitions", "status": "PASS", "detail": "statusNodeMap added (W1-B); transitions consistent" },
+      { "id": "kms.expert.review.v1::callback_rules", "status": "PASS", "detail": "1 callback(s) all carry x-internal-secret + internal endpoint" },
+      { "id": "kms.knowledge.lifecycle.v2::dangling_refs", "status": "PASS", "detail": "All next/branch targets resolve" },
+      { "id": "kms.knowledge.lifecycle.v2::terminal_nodes", "status": "PASS", "detail": "All terminalNodes defined" },
+      { "id": "kms.knowledge.lifecycle.v2::status_transitions", "status": "PASS", "detail": "State-node transitions consistent with statusNodeMap" },
+      { "id": "kms.knowledge.lifecycle.v2::callback_rules", "status": "PASS", "detail": "34 callback(s) all carry x-internal-secret + internal endpoint" },
+      { "id": "kms.knowledge.submit-review.v1::dangling_refs", "status": "PASS", "detail": "All next/branch targets resolve" },
+      { "id": "kms.knowledge.submit-review.v1::terminal_nodes", "status": "PASS", "detail": "All terminalNodes defined" },
+      { "id": "kms.knowledge.submit-review.v1::status_transitions", "status": "PASS", "detail": "statusNodeMap added (W1-B); transitions consistent" },
+      { "id": "kms.knowledge.submit-review.v1::callback_rules", "status": "PASS", "detail": "1 callback(s) all carry x-internal-secret + internal endpoint" },
+      { "id": "kms.lifecycle.v1::dangling_refs", "status": "PASS", "detail": "All next/branch targets resolve" },
+      { "id": "kms.lifecycle.v1::terminal_nodes", "status": "PASS", "detail": "All terminalNodes defined" },
+      { "id": "kms.lifecycle.v1::status_transitions", "status": "PASS", "detail": "statusNodeMap added (W1-B); transitions consistent" },
+      { "id": "kms.lifecycle.v1::callback_rules", "status": "PASS", "detail": "1 callback(s) all carry x-internal-secret + internal endpoint" },
+      { "id": "kms.training-docs.v1::dangling_refs", "status": "PASS", "detail": "All next/branch targets resolve" },
+      { "id": "kms.training-docs.v1::terminal_nodes", "status": "PASS", "detail": "All terminalNodes defined" },
+      { "id": "kms.training-docs.v1::status_transitions", "status": "SKIPPED", "detail": "legacy v1, no meta.statusNodeMap — documented §4.5 (B-52)" },
+      { "id": "kms.training-docs.v1::callback_rules", "status": "PASS", "detail": "1 callback(s) all carry x-internal-secret + internal endpoint" },
+      { "id": "monitor_history_compat", "status": "PASS", "detail": "monitor StateHistory contract (instance_id, from_node/to_node, action, changed_at/created_at) compatible with flow-admin state_history" }
+    ],
+    "source_file": "docs/ai-delivery/kms/workflow-smoke-report-contract.json"
+  },
+  "live_e2e": {
+    "status": "PASS",
+    "rerun_after": "B-44 fix verified in prior run; wave-4b FRESH submit re-run with a new knowledge row",
+    "services_up": {
+      "gateway_4000": "up (HTTP 200 /health)",
+      "kms_4032": "up (HTTP 200 /health) — started in background for this run (was down)",
+      "flow_runtime_4021": "up (HTTP 200 /health) — started via docs/ai-delivery/kms/qa-e2e/start-runtime.bat (was down)",
+      "flow_monitor_4023": "up (HTTP 200 /health)",
+      "postgres_5434": "up (docker integrated-system-campaign-second-postgres-1)",
+      "redis_6380": "up (docker integrated-system-campaign-second-redis-1)"
+    },
+    "env_verified": "services/general/03-2-flow-runtime/.env (read-only): FLOW_RUNTIME_SEND_BASE_URL=http://127.0.0.1:4032 — as required; not edited",
+    "fresh_submit": "RAN (not skipped)",
+    "instance_id": "b13544d1-5302-4aeb-83a5-8d06729f2f58",
+    "instance_knowledge_id": "33333333-aaaa-bbbb-cccc-000000000001",
+    "flow_key": "kms.knowledge.lifecycle.v2",
+    "node_reached": "st.under_review (runtime, task.parallel) / PUBLISHED (knowledge DB mirror via publish-applied — platform has no parallel-seat aggregation engine, same documented behavior as B-44 run)",
+    "callback_codes": {
+      "knowledge_submitted": 200,
+      "round_entered": 200,
+      "publish_applied": 200
+    },
+    "callback_evidence": "runtimeContext.lastSent on instance: cb_submit_standard → POST :4032/api/v1/kms/internal/flow/knowledge-submitted responseStatus=200 {status:UNDER_REVIEW}; enter_under_review → round-entered responseStatus=200 {seats:5, status:UNDER_REVIEW, round_snapshot_id:b2ccd2ed-…}; publish-applied 200 {status:PUBLISHED}",
+    "final_status": "PUBLISHED",
+    "db_mirror": "kms.knowledge 3333…: status=PUBLISHED, flow_key=kms.knowledge.lifecycle.v2; 5 review_assignments CANCELLED",
+    "monitor_rows": 5,
+    "mismatches": 0,
+    "monitor_history": "[{null→start START},{start→st.draft AUTO_ADVANCE},{st.draft→cb_submit_standard SUBMIT_STANDARD},{cb_submit_standard→enter_under_review advance},{enter_under_review→st.under_review advance}] — matches transitions taken",
+    "cleanup": "instance b13544d1 marked CANCELLED in campaign_flow_orchestrator.flow_instances after publish (keeps active-instance list clean; mirror status PUBLISHED retained as evidence)",
+    "notes": "Fresh submit executed via product flow: start (UUID author session headers, X-Workspace-Id=cb6aa868-…) → SUBMIT_STANDARD → task.send callbacks landed on :4032 directly (B-44 fix still holding). All 3 required callbacks HTTP 200; 0 status mismatches vs DB."
+  },
+  "wave_4b": {
+    "timestamp": "2026-12-07T14:35:00+03:30",
+    "instance_id": "b13544d1-5302-4aeb-83a5-8d06729f2f58",
+    "callback_codes": { "knowledge_submitted": 200, "round_entered": 200, "publish_applied": 200 },
+    "final_status": "PUBLISHED",
+    "monitor_row_count": 5,
+    "mismatches": 0
+  },
+  "code_level": {
+    "status": "FAIL",
+    "checks": [
+      { "id": "internal_secret_enforcement", "status": "PASS", "detail": "middleware/internalSecret.ts requireInternalSecret: fail-closed 403; live re-verified prior run (no-secret 403 / wrong-secret 403); wave-4b fresh run reused the same guarded endpoints" },
+      { "id": "business_gate", "status": "PASS", "detail": "flowCallbackService gateKnowledge: knowledge must exist (409), instance correlation checked, stripAuthority strips status/target_status/final_score/*_bypass/gateOk/isLocked; live-verified (invalid knowledge → 409, publish-applied derived server-side)" },
+      { "id": "idempotency", "status": "PASS", "detail": "claimIdempotencyKey INSERT … kms.flow_idempotency; replay → {idempotent:true} (verified prior run)" },
+      { "id": "dual_engine_block", "status": "PASS", "detail": "flowEngine.assertEngineAllowed → 409 DUAL_ENGINE_BLOCKED both directions; reviewService.decide rejects v1 cases and missing-instance cases (409 NO_RUNTIME_INSTANCE)" },
+      { "id": "state_machine_vs_contract_4_2", "status": "PASS", "detail": "B-47 fixed (W1-A): stateMachine.ts now pure §4.2 validator; tests/state-machine-4-2.test.ts: 20 §4.2 pairs accepted, 9 non-§4.2 rejected" },
+      { "id": "openapi_vs_api_access_rules", "status": "PASS", "detail": "B-46 fixed: 15/15 internal routes have api_access_rules row + openapi op; validate-contracts.mjs PASS (75 ops == 75 rules)" },
+      { "id": "flow_data_seeds", "status": "PASS", "detail": "seed-workflow-kms-v2-runtime-contract.sql idempotent; flowKey=kms.knowledge.lifecycle.v2 PUBLISHED v2; expertCountSeedN=5; 34 callbacks carry secret" },
+      { "id": "flow_runtime_callback_header", "status": "PASS", "detail": "runSendTaskFromNodeConfig sends x-internal-secret when env set; internal-flow.routes.ts verifies secret before any handler" },
+      { "id": "flow_monitor_history_contract", "status": "PASS", "detail": "04-mf-flow-monitor StateHistory compatible; live re-verified on instance b13544d1 (5 rows, 0 mismatches)" },
+      { "id": "runtime_send_base_url", "status": "PASS", "detail": "services/general/03-2-flow-runtime/.env FLOW_RUNTIME_SEND_BASE_URL=http://127.0.0.1:4032 — live re-verified: wave-4b fresh task.send callbacks landed on :4032 with HTTP 200" },
+      { "id": "gateway_submit_500_uuid", "status": "PASS", "detail": "B-48: non-UUID X-User-Id → 400 {code:INVALID_USER_ID} live re-verified via Gateway with a real SSO session (persons_ucid CMPpr0001 injected by Gateway → KMS returns 400, not 500). Platform follow-up (persons_ucid→uuid mapping) remains a platform item, not KMS." }
+    ],
+    "note": "overall code_level FAIL in prior run came from B-47/B-46/B-48 rows; all three now PASS. Remaining known platform gap: SSO persons_ucid (non-UUID) is the session id the Gateway injects as X-User-Id — KMS fail-closes with 400 (B-34 UI mapping) until the platform mapping lands. This blocks every live browser data path, not the service contract."
+  },
+  "bug_rows_appended": ["B-44", "B-45", "B-46", "B-47", "B-48", "B-49", "B-50", "B-51", "B-52"],
+  "bug_status_updates": {
+    "B-44": "DONE — wave-4b FRESH submit re-verified: instance b13544d1, callbacks 200/200/200 on :4032, PUBLISHED, 5 monitor rows, 0 mismatches",
+    "B-45": "WON'T FIX — made unnecessary by B-44 env change (SEND_BASE_URL → :4032 direct); Platform Touch no longer required"
+  },
+  "platform_touch_required": [
+    "NONE for the workflow E2E path. KNOWN platform gap (tracked, not a KMS defect): SSO/Gateway injects persons_ucid (non-UUID) as X-User-Id; KMS fail-closes 400 INVALID_USER_ID until the platform persons_ucid→uuid mapping lands. Blocks live browser data paths only."
+  ],
+  "evidence_files": [
+    "docs/ai-delivery/kms/qa-e2e/e2e4b.js",
+    "docs/ai-delivery/kms/qa-e2e/e2e-results-4b.json",
+    "docs/ai-delivery/kms/qa-e2e/insert4b.sql",
+    "docs/ai-delivery/kms/qa-e2e/probes4b.mjs",
+    "docs/ai-delivery/kms/qa-e2e/probe-b49-4b.mjs",
+    "docs/ai-delivery/kms/qa-e2e/seed-b49.sql"
+  ]
+}

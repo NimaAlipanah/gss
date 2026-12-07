@@ -27,12 +27,6 @@ import {
 import { isOrgLevelsEnabled } from "../lib/routing";
 import { inquireParticipant } from "../integrations/baseEntityClient";
 import { handleFlowCallback } from "../services/flowCallbackService";
-import { advanceKnowledgeFlow } from "../integrations/flowRuntimeClient";
-import {
-  assertEngineAllowed,
-  assertNotNeedsReconcile,
-  workspaceIdForFlow,
-} from "../lib/flowEngine";
 
 const R = {
   admin: "apps.kms.roles.system_admin",
@@ -125,7 +119,7 @@ export function buildApiRouter(): Router {
     "/knowledge/:id",
     requireAnyRole(R.author, R.expert, R.reader, R.km, R.tm, R.admin),
     asyncHandler(async (req, res) =>
-      ok(res, await knowledge.getById(String(req.params.id), req.user!.activeRole))
+      ok(res, await knowledge.getById(String(req.params.id), req.user!.activeRole, req.user!))
     )
   );
   r.put(
@@ -202,47 +196,19 @@ export function buildApiRouter(): Router {
   const lifecycleAdvance = (decision: string) =>
     asyncHandler(async (req, res) => {
       const u = req.user!;
-      const kid = String(req.params.id);
-      const row = await getKnowledge(kid);
-      if (!row) throw Object.assign(new Error("یافت نشد"), { status: 404 });
-      assertNotNeedsReconcile(row);
-      if (row.flow_key) assertEngineAllowed(row, "v2");
-      else if (!row.flow_instance_id) {
-        /* fall through to NO_RUNTIME_INSTANCE */
-      }
-      if (!row.flow_instance_id) {
-        throw Object.assign(new Error("Instance Runtime لازم است"), {
-          status: 409,
-          code: "NO_RUNTIME_INSTANCE",
-        });
-      }
-      const adv = await advanceKnowledgeFlow({
-        instanceId: row.flow_instance_id,
-        identity: {
+      ok(
+        res,
+        await knowledge.advanceKnowledgeStatus(u.userId, String(req.params.id), decision, {
           userId: u.userId,
           activeRole: u.activeRole,
           roles: u.roles,
-          workspaceId: workspaceIdForFlow(u.workspaceId || String(req.header("X-Workspace-Id") || "")),
-        },
-        decision,
-        knowledgeId: kid,
-        formData: {
+          workspaceId: u.workspaceId || String(req.header("X-Workspace-Id") || ""),
+        }, {
           new_expiry_date: req.body?.new_expiry_date,
           replacement_knowledge_id: req.body?.replacement_knowledge_id,
-        },
-      });
-      if (!adv.ok) {
-        throw Object.assign(new Error(adv.error || "پیشروی Flow Runtime ناموفق"), {
-          status: adv.status || 503,
-        });
-      }
-      ok(res, {
-        ok: true,
-        knowledge_id: kid,
-        decision,
-        flowInstanceId: row.flow_instance_id,
-        pending_callback: true,
-      });
+        }),
+        202
+      );
     });
   r.post("/knowledge/:id/lifecycle/extend", requireAnyRole(R.km), lifecycleAdvance("EXTEND"));
   r.post("/knowledge/:id/lifecycle/archive", requireAnyRole(R.km), lifecycleAdvance("ARCHIVE"));
@@ -293,7 +259,7 @@ export function buildApiRouter(): Router {
     "/reviews/:knowledgeId",
     requireAnyRole(R.expert),
     asyncHandler(async (req, res) =>
-      ok(res, await knowledge.getById(String(req.params.knowledgeId), "expert"))
+      ok(res, await knowledge.getById(String(req.params.knowledgeId), "expert", req.user!))
     )
   );
   r.post(
@@ -446,7 +412,14 @@ export function buildApiRouter(): Router {
         await engagement.decideReport(
           String(req.params.id),
           String(req.body?.decision),
-          req.user!.userId
+          req.user!.userId,
+          {
+            userId: req.user!.userId,
+            activeRole: req.user!.activeRole,
+            roles: req.user!.roles,
+            workspaceId:
+              req.user!.workspaceId || String(req.header("X-Workspace-Id") || ""),
+          }
         )
       )
     )

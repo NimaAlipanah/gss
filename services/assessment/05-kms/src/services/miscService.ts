@@ -27,7 +27,8 @@ import {
   getFeatureFlag,
 } from "../lib/store";
 import { putSetting, effectiveSetting } from "../lib/settingsEngine";
-import { transition } from "./knowledgeService";
+import { advanceKnowledgeStatus } from "./knowledgeService";
+import type { FlowIdentity } from "../integrations/flowRuntimeClient";
 
 export const branches = {
   list: async () => listBranches("active"),
@@ -92,11 +93,25 @@ export const engagement = {
     if (!c) throw Object.assign(new Error("یافت نشد"), { status: 404 });
     return c;
   },
-  decideReport: async (id: string, decision: string, userId: string) => {
+  decideReport: async (
+    id: string,
+    decision: string,
+    userId: string,
+    identity?: FlowIdentity
+  ) => {
     const r = await getReport(id);
     if (!r) throw Object.assign(new Error("یافت نشد"), { status: 404 });
     const updated = await updateReport(id, { decision, decision_by: userId });
-    if (decision === "approve") await transition(String(r.knowledge_id), "BLOCKED", userId);
+    // B-50: PUBLISHED→BLOCKED (e.report_block) only via Runtime; fail-closed without instance.
+    if (decision === "approve") {
+      if (!identity) {
+        throw Object.assign(
+          new Error("Runtime identity برای تصمیم report لازم است"),
+          { status: 409, code: "FLOW_IDENTITY_REQUIRED" }
+        );
+      }
+      await advanceKnowledgeStatus(userId, String(r.knowledge_id), "REPORT_BLOCK", identity);
+    }
     return updated;
   },
 };

@@ -1,12 +1,13 @@
 import { useState } from "react";
 import { Box, Paper, Stack, Typography } from "@mui/material";
-import { Button } from "@integrated-systems/shared-ui";
+import { Button, useCanAccessComponent } from "@integrated-systems/shared-ui";
 import { DynamicFormRenderer, type FormSpec } from "../adapters/DynamicFormRenderer";
 import { API } from "../config/apiEndpoints";
 import { apiPost, useApi } from "../hooks/useApi";
 import { LoadingSpinner, EmptyBlock, ErrorBlock } from "../shared-ui/StateViews";
 import { PageHeader } from "../components/PageHeader";
 import { KnowledgeCaseCard } from "../components/KnowledgeCaseCard";
+import { RequireComponentAccess } from "../adapters/RequireComponentAccess";
 import { access } from "../config/iamPageComponents";
 import {
   BG_SURFACE, BORDER_HAIRLINE, SHADOW_CARD, TEXT_PRIMARY,
@@ -38,6 +39,7 @@ const STATUS_MAP: Record<string, string> = {
 };
 
 export function TrainingPage() {
+  const canAdd = useCanAccessComponent("/kms#/training", "add-form");
   const { data, loading, error, reload } = useApi<{ items: { id: string; title: string; status: string; version?: string }[] }>(API.training);
   const [showForm, setShowForm] = useState(false);
   const items = data?.items || [];
@@ -63,9 +65,11 @@ export function TrainingPage() {
         }}
       >
         <Typography fontWeight={700} sx={{ color: TEXT_PRIMARY }}>فهرست اسناد</Typography>
-        <Button variant="primary" size="small" onClick={() => setShowForm((v) => !v)}>
-          {showForm ? "بستن فرم" : "بارگذاری سند"}
-        </Button>
+        <RequireComponentAccess componentAccess={access("training", "add-form")}>
+          <Button variant="primary" size="small" onClick={() => setShowForm((v) => !v)}>
+            {showForm ? "بستن فرم" : "بارگذاری سند"}
+          </Button>
+        </RequireComponentAccess>
       </Box>
 
       {showForm && (
@@ -96,8 +100,8 @@ export function TrainingPage() {
         <EmptyBlock
           message="سندی ثبت نشده است"
           helper="با بارگذاری سند آموزشی جدید، فهرست اینجا پر می‌شود."
-          actionLabel="بارگذاری سند"
-          onAction={() => setShowForm(true)}
+          actionLabel={canAdd ? "بارگذاری سند" : undefined}
+          onAction={canAdd ? () => setShowForm(true) : undefined}
         />
       )}
       <Stack spacing={1.5}>

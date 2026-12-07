@@ -8,12 +8,9 @@ import GavelOutlinedIcon from "@mui/icons-material/GavelOutlined";
 import UndoOutlinedIcon from "@mui/icons-material/UndoOutlined";
 import { Link as RouterLink } from "react-router-dom";
 import {
-  BORDER_HAIRLINE, BRAND_PRIMARY, BRAND_SOFT, INFO, NEUTRAL, SHADOW_CARD,
+  BORDER_HAIRLINE, BRAND_HERO_END, BRAND_HERO_START, BRAND_PRIMARY, BRAND_SOFT, INFO, NEUTRAL, SHADOW_CARD,
   SUCCESS, TEXT_PRIMARY, TEXT_SECONDARY, WARNING, DANGER, BG_SURFACE,
 } from "../theme/kmsColors";
-
-const faDigits = (n: number) =>
-  String(n).replace(/\d/g, (d) => "۰۱۲۳۴۵۶۷۸۹"[Number(d)]);
 
 export type StatTileAccent = "success" | "info" | "warning" | "navy" | "primary" | "error" | "neutral";
 
@@ -75,10 +72,11 @@ export function StatTile({
           fontWeight: 800,
           lineHeight: 1.15,
           fontFeatureSettings: '"tnum"',
+          fontVariantNumeric: "tabular-nums",
           color: TEXT_PRIMARY,
         }}
       >
-        {faDigits(value)}
+        {value}
       </Typography>
     </Box>
   );
@@ -117,7 +115,7 @@ export function SoftWelcomeStrip({ children }: { children: React.ReactNode }) {
   return (
     <Box
       sx={{
-        background: `linear-gradient(135deg, #1e3a5f 0%, #1e40af 45%, ${BRAND_PRIMARY} 100%)`,
+        background: `linear-gradient(135deg, ${BRAND_HERO_START} 0%, ${BRAND_HERO_END} 45%, ${BRAND_PRIMARY} 100%)`,
         borderRadius: 2.5,
         px: { xs: 2.5, md: 3.5 },
         py: { xs: 2.5, md: 3 },

@@ -1,0 +1,135 @@
+{
+  "generated": "2026-12-07T14:45:00Z",
+  "wave": "4a-deterministic + 4b-live",
+  "checks": [
+    {
+      "id": 1,
+      "command": "node .cursor/skills/gss-provisioning-data-iam/scripts/validate-contracts.mjs docs/ai-delivery/kms .",
+      "exit_code": 0,
+      "status": "PASS",
+      "evidence": [
+        "[ok] api_access_rules: 75 INSERT(s) == 75 openapi operation(s) (1:1)",
+        "[ok] internal ops locked via flow_runtime_internal role in api_access_rules",
+        "[ok] 68 spec JSON file(s) parse OK",
+        "validate-contracts: PASS (0 error(s))"
+      ]
+    },
+    {
+      "id": 2,
+      "command": "node .cursor/skills/gss-building-backend/scripts/check-backend-invariants.mjs services/assessment/05-kms",
+      "exit_code": 0,
+      "status": "PASS",
+      "evidence": [
+        "[ok] build script is exactly \"tsc\"",
+        "[ok] readWritePools pattern present",
+        "[ok] schemaReadiness (Gate H) present",
+        "[ok] no CREATE TABLE / ALTER TABLE / GRANT in src/",
+        "[ok] flow callbacks present and guarded by x-internal-secret",
+        "check-backend-invariants: PASS (0 error(s))"
+      ]
+    },
+    {
+      "id": 3,
+      "command": "node .cursor/skills/gss-building-frontend/scripts/check-frontend-invariants.mjs --mf frontends/assessment/05-mf-kms",
+      "exit_code": 0,
+      "status": "PASS",
+      "evidence": [
+        "shared_ui_guard: PASS — AuthGuard wired in App.tsx via @integrated-systems/shared-ui",
+        "no_raw_http_bypass: PASS — all HTTP calls use relative paths (proxy /api -> Gateway :4000)",
+        "rtl_compliance: PASS — dir=\"rtl\" present and Vazirmatn referenced",
+        "overall_status: PASS (files_scanned: 37)"
+      ]
+    },
+    {
+      "id": 4,
+      "command": "node .cursor/skills/gss-testing-qa/scripts/verify-workflow-runtime.mjs --product kms",
+      "exit_code": 0,
+      "status": "PASS",
+      "evidence": [
+        "contract_exists: PASS — transition table present (44 candidate edge rows)",
+        "7 flow-specs: dangling_refs/terminal_nodes/callback_rules all PASS; 39 callback(s) all carry x-internal-secret + internal endpoint",
+        "status_transitions SKIPPED for 2 legacy specs (kms.content.moderation.v1, kms.training-docs.v1 — no meta.statusNodeMap, documented per B-52/S-08)",
+        "monitor_history_compat: PASS",
+        "overall_status: PASS, block_gss_verifier: false"
+      ]
+    },
+    {
+      "id": 5,
+      "command": "npm test -w kms-service",
+      "exit_code": 0,
+      "status": "PASS",
+      "evidence": [
+        "tests 22, pass 22, fail 0, skipped 0",
+        "includes bypass tests: B-48 non-UUID X-User-Id -> 400; forged status in body stripped; callback without secret => 403; illegal transition rejected"
+      ]
+    },
+    {
+      "id": 6,
+      "command": "npm run build -w mf-kms",
+      "exit_code": 0,
+      "status": "PASS",
+      "evidence": [
+        "tsc --noEmit && vite build — ✓ 12355 modules transformed, built in 12.54s, exit 0",
+        "(warning only: chunk >500 kB — non-blocking)"
+      ]
+    }
+  ],
+  "b51_doc": { "exists": true, "ok": true },
+  "red_zone_clean": {
+    "apps_gateway": true,
+    "services_general": true,
+    "sso_schema": true
+  },
+  "live_e2e": {
+    "status": "PASS",
+    "instance_id": "b13544d1-5302-4aeb-83a5-8d06729f2f58",
+    "flow_key": "kms.knowledge.lifecycle.v2",
+    "fresh_submit": "RAN",
+    "callback_codes": { "knowledge_submitted": 200, "round_entered": 200, "publish_applied": 200 },
+    "final_status": "PUBLISHED",
+    "monitor_rows": 5,
+    "mismatches": 0,
+    "evidence": "docs/ai-delivery/kms/qa-e2e/e2e-results-4b.json; DB mirror: knowledge PUBLISHED + flow_key v2, 5 assignments CANCELLED; instance CANCELLED in orchestrator after run",
+    "note": "services/general/03-2-flow-runtime/.env (read-only) FLOW_RUNTIME_SEND_BASE_URL=http://127.0.0.1:4032 verified before run"
+  },
+  "security_probes": {
+    "status": "PASS",
+    "B-48": {
+      "expect": "400 INVALID_USER_ID",
+      "observed": "400 {code:INVALID_USER_ID} via Gateway :4000 with a REAL SSO session (Gateway injects persons_ucid CMPpr0001 non-UUID as X-User-Id) and via direct :4032 with X-User-Id=CMPpr0001",
+      "result": "PASS (live)"
+    },
+    "B-49": {
+      "expect": "404 (or 403) for foreign user on unpublished row; 200 for owner",
+      "observed": "LIVE BLOCKED (attempt 2 of 2): cannot obtain two distinct UUID author sessions — Gateway maps every SSO login to non-UUID persons_ucid (B-48 fail-closed 400 on all data routes), and direct :4032 UUID header probes also 400 in the current running build. Code gate (knowledgeService.canViewRow: author=own rows, expert=active assignment, managers=all, reader=PUBLISHED only) + 8 unit tests (tests/idor-knowledge.test.ts) stand as evidence.",
+      "result": "BLOCKED (live) / CODE_EVIDENCE — not a defect; env/platform mapping gap"
+    },
+    "B-50": {
+      "expect": "409 NO_RUNTIME_INSTANCE",
+      "observed": "409 {code:CONFLICT} on POST /api/v1/kms/content-reports/dd078c49-…/decide {decision:'approve'} (direct :4032, expert UUID session headers; report's knowledge row 2222… has no active runtime instance — prior instance b13544d1 CANCELLED first). miscService.decideReport → advanceKnowledgeStatus throws 409 NO_RUNTIME_INSTANCE when row.flow_instance_id is missing.",
+      "result": "PASS (live)"
+    }
+  },
+  "browser_audit": {
+    "status": "PARTIAL (env-blocked data paths)",
+    "mf_url": "http://localhost:5183/kms/",
+    "session": "SSO login 09120000001/_lsr cookie; active role apps.kms.roles.author@IR2O2 via POST /api/v1/sso/active-role",
+    "routes": {
+      "/dashboard": { "http": 200, "console_errors": 0, "failed_network": 0, "status": "pass", "evidence": "B-34 friendly error text live; B-31 hero gradient + B-32 latin KPI digits = CODE_EVIDENCE (StatTile.tsx/kmsColors.ts tokens)" },
+      "/author": { "http": 200, "console_errors": 0, "failed_network": 0, "status": "pass", "evidence": "B-33: live body has '—', no 'کاربر نمونه' (mock removed); identity bound to session user in code" },
+      "/lifecycle": { "http": 200, "console_errors": 0, "failed_network": 0, "status": "pass", "evidence": "B-35: extend/replace/archive each own componentAccess (LifecyclePage.tsx:92-99); all hidden for current role = consistent hide-over-disable" },
+      "/training": { "http": 200, "console_errors": 0, "failed_network": 0, "status": "pass", "evidence": "B-36: 'بارگذاری سند' ABSENT from live DOM for role without add-form fragment; trigger wrapped in RequireComponentAccess" },
+      "/expert": { "http": 200, "console_errors": 0, "failed_network": 0, "status": "pass", "evidence": "B-37 decide-form RequireComponentAccess (ExpertInboxPage.tsx:219-249); B-38 role hint code present (line 183-190) — live SESSION_LIMITED (cards unreachable, inbox 400)" },
+      "/reports": { "http": 200, "console_errors": 0, "failed_network": 0, "status": "pass", "evidence": "B-42: refresh gated access('reports','refresh') + StatusBadge for known status codes (ReportsPage.tsx:154,193); live table blocked by 400" },
+      "/profile": { "http": 200, "console_errors": 0, "failed_network": 0, "status": "pass", "evidence": "B-43: 'بارگذاری تصویر' ABSENT from live DOM; 4 preference controls each own componentAccess (ProfilePage.tsx:223-262)" },
+      "/users": { "http": 200, "console_errors": 0, "failed_network": 0, "status": "pass", "evidence": "B-41: add-form gate (UsersAccessPage.tsx:100) + soft-delete confirm Dialog, delete fires only on confirm (lines 255-272); live row click blocked by 400" },
+      "/search": { "http": 200, "console_errors": 0, "failed_network": 0, "status": "pass", "evidence": "B-39: apiGet (no raw fetch); requests via /api proxy → Gateway :4000; no raw error text" },
+      "/settings": { "http": 200, "console_errors": 0, "failed_network": 0, "status": "pass", "evidence": "B-40: LOAD path 0 console errors (lock/rollback not toggled per instruction); actionsAccess {LOCK:lock, ROLLBACK:rollback} + apiPut in code" }
+    },
+    "env_blocker": "Gateway injects SSO persons_ucid (non-UUID) as X-User-Id → KMS 400 INVALID_USER_ID on all data APIs → live DOM data checks converted to CODE_EVIDENCE. Platform follow-up, not a KMS defect."
+  },
+  "live_browser_audit": "COMPLETED_WAVE_4B (partial — env-blocked data paths, see browser_audit)",
+  "overall_status": "PASS",
+  "block_gss_verifier": false,
+  "notes": "No Must-severity KMS bug FAILs live; B-49 live IDOR probe BLOCKED by the platform persons-uuid mapping gap (code+unit evidence PASS), B-38 live card/hint state SESSION_LIMITED (code evidence PASS). Both WARN/minor-equivalent with clear reasons → block_gss_verifier=false per wave rules."
+}

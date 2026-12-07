@@ -18,6 +18,10 @@ export const BRAND_PRIMARY = "#2563EB";
 export const BRAND_HOVER = "#1D4ED8";
 export const BRAND_SOFT = "#EFF6FF";
 
+/** Hero gradient stops (SoftWelcomeStrip) — B-31: no hardcoded hex in components */
+export const BRAND_HERO_START = "#1E3A5F";
+export const BRAND_HERO_END = "#1E40AF";
+
 export const SUCCESS = { text: "#15803D", bg: "#F0FDF4", border: "#BBF7D0" } as const;
 export const INFO = { text: "#1D4ED8", bg: "#EFF6FF", border: "#BFDBFE" } as const;
 export const WARNING = { text: "#B45309", bg: "#FFFBEB", border: "#FDE68A" } as const;
@@ -52,6 +56,8 @@ export const kmsCssVars: Record<string, string> = {
   "--brand-primary": BRAND_PRIMARY,
   "--brand-hover": BRAND_HOVER,
   "--brand-soft": BRAND_SOFT,
+  "--brand-hero-start": BRAND_HERO_START,
+  "--brand-hero-end": BRAND_HERO_END,
   "--success-text": SUCCESS.text,
   "--success-bg": SUCCESS.bg,
   "--success-border": SUCCESS.border,
