@@ -13,6 +13,9 @@ Four-lens board: **UI Designer / UX Designer / System Designer / Graphic Designe
 
 ## Sequencing (deterministic gate)
 
+- **Design Modes:**
+  - **Mode A (New Build / Phase 0 Lock):** Base `DESIGN_SYSTEM.md` on `.cursor/skills/gss-visual-identity/SKILL.md` and seed `page-audit-state.json`.
+  - **Mode B (Visual Redesign Wave):** Apply `.cursor/skills/senior-ui-ux-redesign/SKILL.md` (diagnose the 5 failure modes on live UI first; 60-30-10 token logic). **Mandatory HITL Stop:** if Mode B overrides a locked `DESIGN_SYSTEM.md` (e.g. IS cyan `#0284c7` vs Cobalt `#2563EB`), stop and require explicit HITL approval before unlocking or editing `DESIGN_SYSTEM.md`.
 - **Before `gss-frontend`:** Phase 0 below (lock `DESIGN_SYSTEM.md` + page specs, init `page-audit-state.json`) is a HARD prerequisite — no FE page unit is dispatched until Phase 0 is `approved`.
 - **After `gss-frontend`:** post-implementation visual/accessibility audits (per-page screenshot/DOM/Console/Network review, `page-audit-state.json` entries) run as part of the **QA review gate** (`gss-qa`), i.e. after each page is built. The audit loop below is that gate's visual half.
 

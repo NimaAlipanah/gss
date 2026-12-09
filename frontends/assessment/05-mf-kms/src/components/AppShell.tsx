@@ -111,7 +111,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   const maxW = contentMaxWidth(loc.pathname);
   const showCrumb = loc.pathname !== "/";
-  const roleFa = roleLabelFa(user?.activeRole);
+  const effectiveRole = user?.activeRole || (user?.roles?.length === 1 ? user.roles[0] : null);
+  const roleFa = roleLabelFa(effectiveRole);
   const displayName = user?.displayName || user?.username || "";
 
   const drawer = (

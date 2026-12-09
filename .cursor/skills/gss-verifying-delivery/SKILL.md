@@ -18,7 +18,7 @@ Before ANY Phase 5 check runs, verify the `gss-qa` gate output:
 - `docs/ai-delivery/<product_slug>/qa-report.json` exists with `overall_status == "PASS"` and `block_gss_verifier == false`.
 - `docs/ai-delivery/<product_slug>/workflow-smoke-report.json` exists with `overall_status == "PASS"` and `block_gss_verifier == false`.
 
-If either file is missing or not `PASS`: **stop immediately.** Status `blocked`, report the missing/failing QA gate to the Hub, and do NOT generate `delivery-report.md` or `yellow-patches/`. The Hub routes findings to `gss-qa`/owning subagents first. Only after both reports are `PASS` does Phase 5 proceed. Record the verified QA verdict in `state.json.qa_status`.
+If either file is missing or not `PASS`: **stop immediately.** Status `blocked`, report the missing/failing QA gate to the Hub, and do NOT generate `delivery-report.md` or sign off `yellow-patches/`. The Hub routes findings to `gss-qa`/owning subagents first. Only after both reports are `PASS` does Phase 5 proceed. Record the verified QA verdict in `state.json.qa_status`.
 
 ## Git push / PR / MR — hard ban
 
@@ -61,7 +61,7 @@ Only after the QA gate entry condition passes, produce:
   - Files created, grouped by zone (Green / Yellow documented / Red: none)
   - Smoke summary: X/Y passed; failures with severity + repro steps
   - The 20% human remainder (real external integrations, branding, production deploy, domain edge cases)
-- `docs/ai-delivery/<product_slug>/yellow-patches/` — only generated after the QA gate passes (never before).
+- `docs/ai-delivery/<product_slug>/yellow-patches/` — authored during Phases 3a/4a/4b by specialist agents (`gss-workspace`, `gss-backend`, `gss-frontend`, `gss-workflow`) and audited/verified (not first generated) by `gss-verifier` after the QA gate passes.
 - `state.json`: `phases.verifying_delivery.status` + artifacts + evidence.
 
 ## HITL Gate #2 (mandatory stop)

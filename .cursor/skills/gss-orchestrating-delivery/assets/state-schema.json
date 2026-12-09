@@ -44,8 +44,8 @@
       "properties": {
         "sprint_id": {
           "type": "string",
-          "description": "Sprint identifier: 'sprint-0' (walking skeleton) or 'sprint-XX' (iterative).",
-          "pattern": "^sprint-(0|\\d{2})$"
+          "description": "Sprint identifier: 'sprint-0' (walking skeleton), 'sprint-XX' (iterative), or 'sprint-a1' (audit/stabilization).",
+          "pattern": "^sprint-(0|[a-z]?\\d+)$"
         },
         "goal": {
           "type": "string",
@@ -57,12 +57,19 @@
           "const": 3,
           "default": 3
         },
+        "in_flight_units": {
+          "type": "array",
+          "description": "Active/tracked concurrent subagent units in the current sprint (must respect wip_limit for active units).",
+          "items": {
+            "type": "object"
+          }
+        },
         "story_ids": {
           "type": "array",
-          "description": "Story IDs from BACKLOG.md scheduled in this sprint (max 3 = wip_limit).",
+          "description": "Story or bug IDs from BACKLOG.md scheduled in this sprint.",
           "items": {
             "type": "string",
-            "pattern": "^S-\\d{2,}$"
+            "pattern": "^(S|B)-\\d{2,}$"
           },
           "maxItems": 3
         },

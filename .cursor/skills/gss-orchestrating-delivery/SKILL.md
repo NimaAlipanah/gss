@@ -9,7 +9,7 @@ metadata:
 
 # GSS Orchestrating Delivery (سرگماشته)
 
-Central hub of the GSS pipeline. Does not build anything itself — dispatches fresh sub-agents with isolated context, validates their artifacts, and stops at the two HITL gates.
+Central hub of the GSS pipeline. Does not build anything itself — dispatches subagents under context-agnostic scope discipline (shared-context and fresh-subagent-safe), validates their artifacts, and stops at the two HITL gates.
 
 ## Git push / PR / MR — hard ban
 
@@ -41,7 +41,7 @@ RFP
 
 ### Cursor subagents (project)
 
-Hub delegates via `.cursor/agents/` (isolated context). Each agent reads its skill first:
+Hub delegates via `.cursor/agents/` (context-agnostic scope discipline: shared-context and fresh-subagent-safe). Each agent reads its skill first:
 
 | Subagent | Skill |
 |---|---|
@@ -106,7 +106,7 @@ Rules: the hub owns the table; subagents never edit it. A story moves to `IN_QA`
 
 ## Communication: Hub-and-Spoke, file-based
 
-- **Hub** = this orchestrator. **Spokes** = one fresh sub-agent per unit (isolated context, no memory carry-over between units).
+- **Hub** = this orchestrator. **Spokes** = subagents dispatched per unit under context-agnostic scope discipline (shared-context and fresh-subagent-safe; no implicit memory carry-over).
 - **State file** (single source of truth): `docs/ai-delivery/<product_slug>/state.json` — schema in `assets/state-schema.json`.
 - **Backlog file**: `docs/ai-delivery/<product_slug>/BACKLOG.md` — single backlog (above).
 - On each unit start: read `state.json` + `BACKLOG.md`, spawn the sub-agent with the 4 mandatory prompt fields (above).

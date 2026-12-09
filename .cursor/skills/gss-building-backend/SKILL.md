@@ -16,7 +16,7 @@ Implements the product service inside the Phase-3a skeleton. **Runs in parallel 
 - `docs/ai-delivery/<product_slug>/ARCHITECTURE.md` + `openapi.yaml` (locked)
 - `databases/<area>/<NN>-<product_slug>/<product_slug>.schema.sql`
 - `specs/medu-apps/<domain>/<product_slug>/` (flow-specs, form-specs, entity-core-specs)
-- `.cursor/rules/gss-is-invariants.mdc` + `reference/is-campaign/.cursor/rules/product-api-security-fail-closed.mdc`
+- `.cursor/rules/gss-is-invariants.mdc` + `.cursor/rules/product-api-security-fail-closed.mdc`
 
 ## Output — `services/<area>/<NN>-<product_slug>/`
 

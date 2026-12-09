@@ -71,13 +71,13 @@ Every GSS subagent, **before starting work**, reads exactly one section of `refe
 | `gss-building-workflows` | `[WORKFLOW]` |
 | `gss-building-backend` | `[BACKEND]` |
 | `gss-building-frontend`, `gss-designing-ui-ux`, `gss-visual-identity` | `[FRONTEND]` |
-| `gss-verifying-delivery` | `[QA]` |
+| `gss-qa`, `gss-testing-qa`, `gss-verifier`, `gss-verifying-delivery` | `[QA]` |
 
 Rules:
 
 - Read **only** the tagged section. Do not read the whole knowledge base; other domains' entries are not actionable for that role and waste context.
 - Treat each entry as binding: `Anti-Pattern` is what to avoid, `Rule` is what to do, `Check` is how the verifier will confirm it.
-- The verifier (`gss-verifying-delivery`) may read all sections — it audits every role.
+- `gss-verifying-delivery` reads ONLY `[QA]` (and `[ORCHESTRATOR]` if needed for gate/zone coordination) — never the full knowledge base (aligns with `.cursor/rules/gss-is-invariants.mdc` §10).
 - After a lesson is promoted, the next run of the owning subagent consumes it automatically. That is the recursion: fail once, generalize once, never fail the same way again.
 
 ## Recording a lesson

@@ -2,13 +2,13 @@
   "product_slug": "kms",
   "domain": "education",
   "service_number": "05",
-  "current_phase": "sprint_a1_stabilization_audit",
+  "current_phase": "verifying_delivery",
   "active_sprint": {
-    "id": "sprint-a1-stabilization-audit",
+    "sprint_id": "sprint-a1",
     "name": "Stabilization & Audit Sprint 1",
     "goal": "Audit 05-kms end-to-end: verify workflows in flow-runtime/flow-monitor, catalog FE/UI defects into prioritized backlog",
     "wip_limit": 3,
-    "stories": ["S-01", "S-02", "S-03", "S-04", "S-05", "S-06", "S-07", "S-08", "S-09", "S-10", "S-11", "S-12", "S-13", "S-14", "S-15", "S-16", "S-17"],
+    "story_ids": ["S-01", "S-02", "S-04"],
     "backlog_path": "docs/ai-delivery/kms/BACKLOG.md",
     "in_flight_units": [
       {
@@ -164,7 +164,7 @@
       ],
       "notes": "wave-1 W1-A done (2026-12-07): B-47 stateMachine = pure §4.2 validator (tests/state-machine-4-2.test.ts, 22/22 pass) + B-50 mirror-only transition() deleted, report-decided routed via Runtime. B-45 WON'T FIX — internal callbacks go direct to :4032 with x-internal-secret (lessons WORKFLOW-015, ORCH-016); no Gateway PR. wave-2 W2-A done (2026-12-07, gss-frontend): B-40/B-41 UI fixes — settings lock/rollback componentAccess + apiPut, users add-form + delete-confirm Dialog; build 0, invariants PASS. wave-2 W2-B done (2026-12-07, gss-frontend): B-42/B-43 UI fixes — ReportsPage refresh gate + StatusBadge in table, ProfilePage 4 preference controls gated + dead upload text removed; build 0, invariants PASS. wave-3 W3-A done (2026-12-07, gss-frontend): B-38/B-39. wave-3 W3-B done (2026-12-07, gss-workflow): B-51 docs-only Yellow-Zone patch proposal (yellow-patches/B-51-flow-runtime-send-fail-closed.md); Red Zone read-only, no Platform Touch executed"
     },
-    "retrospective_lessons": ["ORCH-014", "WORKFLOW-015", "ORCH-016"]
+    "retrospective_lessons": ["ORCH-014", "WORKFLOW-015", "ORCH-016", "DATAIAM-001", "QA-007"]
   },
   "qa_status": {
     "overall_status": "PASS",
@@ -406,14 +406,35 @@
       ],
       "notes": "HITL cobalt/alabaster redesign wave (senior-ui-ux-redesign + mockups): #2563EB primary, alabaster canvas, pill nav, KPI icon badges, unified kartabl card, users toolbar, profile segmented toggles; open for gss-ui-ux audit"
     },
+    "qa_gate": {
+      "status": "completed",
+      "retry_count": 0,
+      "artifacts": [
+        "docs/ai-delivery/kms/qa-report.json",
+        "docs/ai-delivery/kms/workflow-smoke-report.json",
+        "docs/ai-delivery/kms/page-audit-state.json"
+      ],
+      "completed_at": "2026-12-07T14:45:00+03:30"
+    },
     "verifying_delivery": {
       "status": "completed",
       "retry_count": 0,
       "artifacts": [
         "docs/ai-delivery/kms/delivery-report.md"
       ],
-      "completed_at": "2026-12-02T10:15:00+03:30",
-      "notes": "prior Gate 2 done; designing_ui_ux re-opened for formal Phase-0 lock + page audit"
+      "completed_at": "2026-12-09T10:19:00+03:30",
+      "evidence": [
+        "qa-gate: qa-report.json=PASS (block_gss_verifier=false), workflow-smoke-report.json=PASS (block_gss_verifier=false)",
+        "npm run build -w kms-service -> exit 0; dist from './x.js' matches = 0",
+        "npm test -w kms-service -> exit 0 (22/22 pass, 0 fail)",
+        "npm run build -w mf-kms -> exit 0 (12355 modules, 14.90s)",
+        "validate-contracts.mjs docs/ai-delivery/kms . -> exit 0 (75 ops == 75 api_access_rules, 17 internal locked, 68 specs OK)",
+        "check-backend-invariants.mjs services/assessment/05-kms -> exit 0 (PASS, Gate H read-only, x-internal-secret)",
+        "check-frontend-invariants.mjs --mf frontends/assessment/05-mf-kms -> exit 0 (PASS, 37 files, 3/3 checks)",
+        "verify-workflow-runtime.mjs --product kms -> exit 0 (PASS, block_gss_verifier=false, 7 specs, 39 callbacks)",
+        "check-delivery-boundaries.mjs . kms -> exit 0 (PASS: Green=1, Yellow=0, Red=0, other=18 uncommitted .cursor/** governance edits)"
+      ],
+      "notes": "Sprint-a1 Phase 5 re-verification complete (2026-12-09); stopped at mandatory HITL Gate #2 (pending). No git push / PR."
     }
   },
   "hitl_approvals": {
@@ -423,10 +444,8 @@
       "approved_at": "2026-12-02T09:01:00+03:30"
     },
     "gate_2": {
-      "status": "approved",
-      "approved_by": "بهره‌بردار",
-      "approved_at": "2026-12-02T10:15:00+03:30",
-      "notes": "prior delivery Gate 2; UI formal lock is separate Phase-0 under designing_ui_ux"
+      "status": "pending",
+      "notes": "Sprint-a1 re-verification complete (2026-12-09); awaiting human Gate #2 decision (prior delivery Gate #2 was approved 2026-12-02). No git push or PR/MR until explicit user command."
     },
     "workflow_runtime_contract": {
       "status": "approved",
@@ -462,7 +481,12 @@
       "path": "package.json",
       "purpose": "Add workspaces for 05-kms and 05-mf-kms",
       "branch": "platform/add-kms-workspaces"
+    },
+    {
+      "path": "services/general/03-2-flow-runtime/src/utils/runSendTaskFromNodeConfig.ts",
+      "purpose": "B-51 loud-warn on empty FLOW_RUNTIME_SEND_BASE_URL (docs/ai-delivery/kms/yellow-patches/B-51-flow-runtime-send-fail-closed.md)",
+      "branch": "platform/flow-runtime-send-fail-closed"
     }
   ],
-  "updated_at": "2026-12-07T15:40:00+03:30"
+  "updated_at": "2026-12-09T10:17:00+03:30"
 }

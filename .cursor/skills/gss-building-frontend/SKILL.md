@@ -17,7 +17,7 @@ Implements the product microfrontend inside the Phase-3a skeleton. **Runs in par
 - `frontend_access_sections` (from Phase 3b `sso-parts/02-iam-roles-and-api-access.sql`)
 - `specs/medu-apps/<domain>/<product_slug>/runtime/form-specs/` + `presentation-specs/`
 - Shared UI: `packages/shared-ui-base` (or `packages/shared-ui` in the campaign repo — pick the one present in the target repo)
-- Invariants: `.cursor/rules/gss-is-invariants.mdc` + `reference/is-campaign/.cursor/rules/shared-ui-iam-access.mdc`
+- Invariants: `.cursor/rules/gss-is-invariants.mdc` + `.cursor/rules/shared-ui-iam-access.mdc`
 
 ## Output — `frontends/<area>/<NN>-mf-<product_slug>/`
 
@@ -55,7 +55,9 @@ Record it in `state.json` → `yellow_zone_patches[]`.
 
 ## Instructions
 
-- Follow locked `docs/ai-delivery/<product_slug>/DESIGN_SYSTEM.md` (from `gss-designing-ui-ux` Phase 0), org visual contracts at `../gss-visual-identity/SKILL.md` (+ `references/`), and canonical standards at `../gss-designing-ui-ux/references/ui-ux-standards.md` (legacy copy under this skill's `references/` redirects there).
+- **Design Modes:**
+  - **Mode A (Standard IS Build):** Follow locked `docs/ai-delivery/<product_slug>/DESIGN_SYSTEM.md` (from `gss-designing-ui-ux` Phase 0), `.cursor/skills/gss-visual-identity/SKILL.md` (+ `references/`), and `.cursor/skills/gss-designing-ui-ux/references/ui-ux-standards.md`.
+  - **Mode B (Visual Redesign Wave):** Follow `.cursor/skills/senior-ui-ux-redesign/SKILL.md` (5-failure-mode diagnostic + 60-30-10 tokens). **Mandatory HITL Stop:** if Mode B tokens conflict with a locked `DESIGN_SYSTEM.md`, stop and obtain explicit HITL approval before modifying theme tokens.
 - Consume UI/UX audit tasks from `docs/ai-delivery/<product_slug>/page-audit-state.json`; fix `critical`/`major` before asking for re-audit.
 
 ## Page patterns (from flow-specs)
